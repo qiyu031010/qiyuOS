@@ -350,7 +350,7 @@ body.egg-dragging #eggTools{cursor:grabbing}
     <div class="qi-glass-frame"></div>
     <div class="qi-edge"></div>
   </div>
-  <button class="egg-back" id="eggBack"><span class="qi-glass-word">← 返回 qiyuOS 6.2</span></button>
+  <button class="egg-back" id="eggBack"><span class="qi-glass-word">← 返回 qiyuOS 6.2.2</span></button>
   <button class="egg-collapse" id="eggCollapse"><span class="qi-glass-word">收起</span></button>
   <div class="egg-tabs" id="eggTabs">
     <button class="egg-tab on" data-k="v05"><span class="qi-glass-word">DAMI beta5</span></button>
@@ -381,7 +381,7 @@ function dec(b64){
   return new TextDecoder('utf-8').decode(bytes);
 }
 var q=new URLSearchParams(location.search);
-var ver=q.get('v')||'6.2';
+var ver=q.get('v')||'6.2.2';
 document.getElementById('eggBack').querySelector('.qi-glass-word').textContent='← 返回 qiyuOS '+ver;
 /* 返回固定 dami.html */
 document.getElementById('eggBack').onclick=function(){
@@ -602,6 +602,6 @@ document.getElementById('eggTabs').addEventListener('click',function(e){
 });
 show('v05');
 </script>
-<script src="qiao.js"></script>
+<script src="yq.js"></script>
 </body>
 </html>
