@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+    <title>qiyuOS - 生物识别与密码</title>
+    <style>
+        @keyframes modalPopCentered {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8) translateY(30px); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(0); }
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+            outline: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            background: #101018;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        *:focus, *:active {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        /* ===== 手机容器（与DAMIPhone一致） ===== */
+        .phone {
+            width: 375px;
+            height: 667px;
+            border-radius: 38px;
+            background: #f0f0f6;
+            padding: 0;
+            box-shadow: 0 0 100px #0008;
+            opacity: 0;
+            transform: scale(0.8);
+            animation: phoneEnter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            transition: width 0.3s, height 0.3s, border-radius 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .phone.fullscreen-adaptive {
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        @keyframes phoneEnter {
+            to { opacity: 1; transform: scale(1); }
+        }
+        .screen {
+            width: 100%;
+            height: 100%;
+            border-radius: 38px;
+            overflow: hidden;
+            position: relative;
+            background: #f2f2f8;
+            transition: border-radius 0.3s;
+        }
+        .phone.fullscreen-adaptive .screen { border-radius: 0; }
+
+        /* ===== 状态栏 ===== */
+        .status-bar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 22px;
+            font-size: 14px;
+            font-weight: 500;
+            background: transparent;
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .status-left {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 1px;
+            color: #333;
+        }
+        .status-time {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            min-width: 36px;
+            text-align: left;
+        }
+        .status-right { font-size: 14px; display: flex; align-items: center; gap: 4px; }
+        .wifi-icon, .cellular-icon, .battery-wrap { height: 14px; display: flex; align-items: center; }
+        .wifi-icon { margin-top: -1.5px; }
+        .cellular-icon { margin-top: -3px; }
+        .wifi-icon svg { width: 16px; height: 20px; fill: none; stroke: #333; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .cellular-icon svg { width: 18px; height: 22px; fill: #333; }
+        .battery-wrap { gap: 2px; }
+        .battery-icon { width: 28px; height: 14px; border: 1.5px solid #333; border-radius: 3px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; }
+        .battery-icon::after { content: ''; position: absolute; right: -3px; top: 50%; transform: translateY(-50%); width: 2px; height: 5px; background: #333; border-radius: 0 1px 1px 0; }
+        .battery-level { position: absolute; left: 1px; top: 1px; bottom: 1px; background: #333; border-radius: 1px; transition: width 0.3s, background 0.3s; z-index: 0; max-width: 22px; }
+        .battery-level.low { background: #ff3b30; }
+        .battery-level.charging { background: #34c759; }
+        .battery-text { position: relative; z-index: 1; font-size: 10px; font-weight: 600; color: #fff; text-shadow: 0 0 2px #333; }
+        .battery-text.low { color: #333; text-shadow: none; }
+        .charging-icon { font-size: 12px; margin-left: 1px; }
+
+        /* ===== APP内容区域（与DAMIPhone设置一致） ===== */
+        .app-content {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            padding: 20px;
+            padding-top: 60px;
+            overflow-y: auto;
+            background: #f2f2f8;
+            z-index: 10;
+            transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease;
+        }
+        .app-content.hidden-left {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .app-content.hidden-right {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .app-content.active {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .app-top-title {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+        }
+        .back-top-btn,
+        .about-back {
+            font-size: 18px;
+            color: #007aff;
+            cursor: pointer;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+        .store-item {
+            padding: 14px;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.05);
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .store-item:active { transform: scale(0.98); }
+        .store-item .item-label { font-size: 15px; color: #1a1a20; }
+        .store-item .item-desc { font-size: 12px; color: #888; margin-top: 2px; }
+        .store-item .item-arrow { color: #c7c7cc; font-size: 16px; }
+        .store-item .item-value { font-size: 13px; color: #888; }
+        .store-item.danger { color: #ff3b30; }
+        .store-item.danger .item-label { color: #ff3b30; }
+        .display-hint {
+            font-size: 12px;
+            color: #888;
+            margin: 10px 0 5px;
+            padding-left: 5px;
+        }
+
+        /* ===== 开关（与DAMIPhone一致） ===== */
+        .switch {
+            width: 44px;
+            height: 24px;
+            border-radius: 12px;
+            background: #007aff;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .switch.off { background: #ccc; }
+        .switch::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            position: absolute;
+            top: 2px;
+            left: 22px;
+            transition: left 0.2s;
+        }
+        .switch.off::after { left: 2px; }
+
+        /* ===== 按钮（与DAMIPhone一致） ===== */
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 10px;
+            background: #007aff;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .btn:active { transform: scale(0.96); opacity: 0.85; }
+        .btn-danger {
+            background: #ff3b30;
+        }
+
+        /* ===== 返回按钮（参考DAMIPhone玩机技巧） ===== */
+        .btn-back {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.07);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: #333;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            opacity: 0.7;
+            transition: transform 0.2s;
+            position: absolute;
+            top: 50px;
+            left: 20px;
+        }
+        .btn-back:active { transform: scale(1.8); }
+
+        /* ===== 密码输入覆盖层 ===== */
+        .password-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 100010;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 70px 30px 20px;
+            background: #f2f2f8;
+        }
+        .password-overlay.active {
+            display: flex;
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .pwd-back-btn {
+            position: absolute;
+            top: 50px;
+            left: 20px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.06);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: none;
+            color: #333;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            transition: transform 0.2s;
+        }
+        .pwd-back-btn:active { transform: scale(0.9); }
+        .pwd-page-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a20;
+            margin-bottom: 8px;
+            text-align: center;
+            margin-top: 40px;
+        }
+        .pwd-page-desc {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .pwd-dots {
+            display: flex;
+            gap: 16px;
+            margin: 30px 0 20px;
+        }
+        .pwd-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(0,0,0,0.3);
+            background: transparent;
+            transition: all 0.2s;
+        }
+        .pwd-dot.filled {
+            background: #1a1a20;
+            border-color: #1a1a20;
+        }
+        .pwd-keyboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 300px;
+            margin-top: auto;
+            padding-bottom: 10px;
+        }
+        .pwd-key {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 500;
+            color: #1a1a20;
+            background: rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            user-select: none;
+            margin: 0 auto;
+        }
+        .pwd-key:active {
+            transform: scale(0.92);
+            background: rgba(0,0,0,0.1);
+        }
+        .pwd-key-empty {
+            background: transparent;
+            cursor: default;
+            pointer-events: none;
+        }
+        .pwd-key-delete {
+            font-size: 20px;
+            color: #333;
+        }
+        .pwd-error-shake {
+            animation: pwdShake 0.4s ease;
+        }
+        @keyframes pwdShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        /* ===== Toast提示 ===== */
+        .toast {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            z-index: 99999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* ===== 弹窗遮罩（与激活.html一致，点击背景可关闭） ===== */
+        .dialog-mask {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 200000;
+            display: none;
+        }
+        .dialog-mask.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* ===== 弹窗（照抄DAMIPhone的reboot-dialog） ===== */
+        .dialog-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px;
+            z-index: 200001;
+            overflow: hidden;
+            padding: 20px 16px 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+            display: none;
+            animation: modalPopCentered 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            border: 1px solid rgba(255, 255, 255, 0.6) !important;
+        }
+        .dialog-box.show {
+            display: block;
+        }
+        .dialog-title {
+            text-align: center;
+            padding: 8px 0 18px;
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+        }
+        .dialog-text {
+            text-align: center;
+            padding: 0 0 18px;
+            font-size: 14px;
+            color: #555;
+            line-height: 1.5;
+        }
+        .dialog-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .dialog-btns button {
+            flex: 1;
+            text-align: center;
+            padding: 11px 6px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 10px;
+            font-weight: 500;
+            border: none;
+            transition: transform 0.15s;
+        }
+        .dialog-btns button:active { transform: scale(0.95); }
+        .dialog-cancel {
+            background: rgba(0,0,0,0.05);
+            color: #333;
+        }
+        .dialog-ok {
+            background: #007aff;
+            color: #fff;
+        }
+        .dialog-ok.danger {
+            background: #ff3b30;
+            color: #fff;
+        }
+
+        /* ===== 指纹录入界面（照抄激活.html） ===== */
+        .fingerprint-page {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            background: #f2f2f8;
+        }
+        .fingerprint-page.active {
+            display: flex;
+            animation: fadeIn 0.4s ease;
+        }
+        .fp-finger-area {
+            position: absolute;
+            left: 50%;
+            bottom: 120px;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.225);
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.2));
+        }
+        .fp-finger-area:active { transform: translateX(-50%) scale(0.92); }
+        .fp-finger-area.scanning { animation: fingerPulse 0.6s ease-in-out infinite; border-color: #007aff; }
+        @keyframes fingerPulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(0,122,255,0.3); }
+            50% { box-shadow: 0 0 0 12px rgba(0,122,255,0); }
+        }
+        .fp-finger-area.success { border-color: #34c759; background: rgba(52,199,89,0.15); animation: none; }
+        .fp-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            border-top-color: #007aff;
+            animation: fingerSpin 1s linear infinite;
+            pointer-events: none;
+            display: none;
+        }
+        @keyframes fingerSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+        .fp-finger-area.scanning .fp-ring { display: block; }
+        .fp-hint {
+            position: absolute;
+            top: 160px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a20;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .fp-progress {
+            position: absolute;
+            top: 195px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 13px;
+            color: #888;
+        }
+        .fp-cancel-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 40px;
+            background: rgba(0,0,0,0.05);
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .fp-cancel-btn:active { transform: translateX(-50%) scale(0.96); }
+
+        /* ===== 人脸识别界面 ===== */
+        .face-page {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            background: #f2f2f8;
+        }
+        .face-page.active {
+            display: flex;
+            animation: fadeIn 0.4s ease;
+        }
+        .face-camera-wrap {
+            position: absolute;
+            left: 50%;
+            top: 35%;
+            transform: translate(-50%, -50%);
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: rgba(0,0,0,0.08);
+            border: 2px solid rgba(0,0,0,0.12);
+        }
+        .face-camera-wrap video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        .face-ring {
+            position: absolute;
+            left: 50%;
+            top: 35%;
+            transform: translate(-50%, -50%);
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            border-top-color: #007aff;
+            animation: faceSpin 1.2s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes faceSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+        .face-hint {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #555;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .face-cancel-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 40px;
+            background: rgba(0,0,0,0.05);
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .face-cancel-btn:active { transform: translateX(-50%) scale(0.96); }
+
+        /* ===== 导航栏（底部小横条） ===== */
+        .nav-bar {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(0,0,0,0.15);
+            z-index: 100002;
+            cursor: pointer;
+            transition: width 0.2s ease, background 0.2s ease;
+        }
+        .nav-bar::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 0;
+            right: 0;
+            height: 8px;
+        }
+        .nav-bar:active {
+            width: 140px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        /* ===== 分隔标题 ===== */
+        .section-title {
+            font-size: 13px;
+            color: #888;
+            margin: 20px 0 6px 4px;
+            font-weight: 500;
+        }
+
+        /* ===== 系统设置：沉浸光感视效关闭（照抄DAMIPhone） ===== */
+        .screen.no-glass * {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .screen.no-glass .dialog-box {
+            background: rgb(255, 255, 255) !important;
+        }
+        .screen.no-glass .dialog-mask {
+            background: rgba(0, 0, 0, 0.2) !important;
+        }
+        .screen.no-glass .pwd-back-btn {
+            background: rgba(0,0,0,0.06) !important;
+        }
+        /* ===== 系统设置：高级动画效果关闭 ===== */
+        .reduce-motion .app-content,
+        .reduce-motion .password-overlay,
+        .reduce-motion .fingerprint-page,
+        .reduce-motion .face-page {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+        }
+        .reduce-motion .dialog-box,
+        .reduce-motion .dialog-mask {
+            animation-duration: 0.01ms !important;
+        }
+        .reduce-motion .fp-finger-area,
+        .reduce-motion .face-ring {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone" id="phone">
+        <div class="screen" id="screen">
+            <!-- 状态栏 -->
+            <div class="status-bar">
+                <div class="status-left">
+                    <span class="status-time" id="statusTime">12:00</span>
+                </div>
+                <div class="status-right">
+                    <span class="wifi-icon"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><circle cx="12" cy="20" r="1"></circle></svg></span>
+                    <span class="cellular-icon"><svg viewBox="0 0 24 24"><rect x="1" y="18" width="4" height="4" rx="1"></rect><rect x="7" y="14" width="4" height="8" rx="1"></rect><rect x="13" y="10" width="4" height="12" rx="1"></rect><rect x="19" y="6" width="4" height="16" rx="1"></rect></svg></span>
+                    <div class="battery-wrap"><div class="battery-icon" id="batteryIcon"><div class="battery-level" id="batteryLevel" style="width:22px;"></div><span class="battery-text" id="batteryText" style="display:none;"></span></div><span class="charging-icon" id="chargingIcon" style="display:none;">&#9889;</span></div>
+                </div>
+            </div>
+
+            <!-- ===== 主页面：生物识别与密码 ===== -->
+            <div class="app-content active" id="mainPage">
+                <div class="back-top-btn" id="mainBackBtn">< 返回</div>
+                <h3 class="app-top-title">生物识别与密码</h3>
+
+                <div class="section-title">解锁方式</div>
+
+                <div class="store-item" id="passwordItem">
+                    <div>
+                        <div class="item-label">密码解锁</div>
+                        <div class="item-desc" id="passwordStatus">未设置</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+
+                <div class="store-item" id="fingerprintItem">
+                    <div>
+                        <div class="item-label">指纹解锁</div>
+                        <div class="item-desc" id="fingerprintStatus">未录入</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+
+                <div class="store-item" id="faceItem">
+                    <div>
+                        <div class="item-label">人脸解锁</div>
+                        <div class="item-desc" id="faceStatus">未录入</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+
+                <div class="section-title">数据管理</div>
+
+                <div class="store-item danger" id="deleteAllBioItem">
+                    <div>
+                        <div class="item-label">删除所有生物识别数据</div>
+                        <div class="item-desc">清除已录入的指纹和人脸数据</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+            </div>
+
+            <!-- ===== 密码管理页面 ===== -->
+            <div class="app-content hidden-right" id="passwordPage">
+                <div class="back-top-btn" id="passwordBack">< 返回</div>
+                <h3 class="app-top-title">密码管理</h3>
+
+                <div class="store-item" id="changePasswordItem">
+                    <div>
+                        <div class="item-label">更改密码</div>
+                        <div class="item-desc">输入旧密码后设置新密码</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+
+                <div class="store-item danger" id="deletePasswordItem">
+                    <div>
+                        <div class="item-label">关闭密码</div>
+                        <div class="item-desc">移除密码解锁方式</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+            </div>
+
+            <!-- ===== 指纹管理页面 ===== -->
+            <div class="app-content hidden-right" id="fingerprintPage">
+                <div class="back-top-btn" id="fingerprintBack">< 返回</div>
+                <h3 class="app-top-title">指纹管理</h3>
+
+                <div class="store-item" id="addFingerprintItem">
+                    <div>
+                        <div class="item-label">录入新指纹</div>
+                        <div class="item-desc" id="fpCountDesc">已录入 0 个指纹</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+
+                <div id="fingerprintList"></div>
+
+                <div class="store-item danger" id="deleteAllFingerprintsItem" style="display:none;">
+                    <div>
+                        <div class="item-label">删除所有指纹</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+            </div>
+
+            <!-- ===== 人脸管理页面 ===== -->
+            <div class="app-content hidden-right" id="facePage">
+                <div class="back-top-btn" id="faceBack">< 返回</div>
+                <h3 class="app-top-title">人脸管理</h3>
+
+                <div class="store-item" id="addFaceItem">
+                    <div>
+                        <div class="item-label">录入人脸</div>
+                        <div class="item-desc" id="faceCountDesc">已录入 0 张人脸</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+
+                <div id="faceList"></div>
+
+                <div class="store-item danger" id="deleteAllFacesItem" style="display:none;">
+                    <div>
+                        <div class="item-label">删除所有人脸</div>
+                    </div>
+                    <span class="item-arrow">></span>
+                </div>
+            </div>
+
+            <!-- ===== 密码输入覆盖层（验证旧密码 / 设置新密码） ===== -->
+            <div class="password-overlay" id="passwordOverlay">
+                <button class="pwd-back-btn" id="pwdBackBtn">&#8249;</button>
+                <div class="pwd-page-title" id="pwdOverlayTitle">输入密码</div>
+                <div class="pwd-page-desc" id="pwdOverlayDesc">请输入当前密码</div>
+                <div class="pwd-dots" id="pwdDots">
+                    <span class="pwd-dot" id="pwdDot1"></span>
+                    <span class="pwd-dot" id="pwdDot2"></span>
+                    <span class="pwd-dot" id="pwdDot3"></span>
+                    <span class="pwd-dot" id="pwdDot4"></span>
+                    <span class="pwd-dot" id="pwdDot5"></span>
+                    <span class="pwd-dot" id="pwdDot6"></span>
+                </div>
+                <div class="pwd-keyboard">
+                    <div class="pwd-key" onclick="onPwdKey('1')">1</div>
+                    <div class="pwd-key" onclick="onPwdKey('2')">2</div>
+                    <div class="pwd-key" onclick="onPwdKey('3')">3</div>
+                    <div class="pwd-key" onclick="onPwdKey('4')">4</div>
+                    <div class="pwd-key" onclick="onPwdKey('5')">5</div>
+                    <div class="pwd-key" onclick="onPwdKey('6')">6</div>
+                    <div class="pwd-key" onclick="onPwdKey('7')">7</div>
+                    <div class="pwd-key" onclick="onPwdKey('8')">8</div>
+                    <div class="pwd-key" onclick="onPwdKey('9')">9</div>
+                    <div class="pwd-key pwd-key-empty"></div>
+                    <div class="pwd-key" onclick="onPwdKey('0')">0</div>
+                    <div class="pwd-key pwd-key-delete" onclick="onPwdDelete()">&#9003;</div>
+                </div>
+                <!-- 密码输入页底部小横条 -->
+                <div class="nav-bar" id="pwdNavBar"></div>
+            </div>
+
+            <!-- ===== 指纹录入界面 ===== -->
+            <div class="fingerprint-page" id="fpEnrollPage">
+                <div class="fp-finger-area" id="fpFingerArea">
+                    <div class="fp-ring"></div>
+                </div>
+                <div class="fp-hint" id="fpHint">请长按指纹传感器</div>
+                <div class="fp-progress" id="fpProgress"></div>
+                <button class="fp-cancel-btn" id="fpCancelBtn">取消</button>
+            </div>
+
+            <!-- ===== 人脸录入界面 ===== -->
+            <div class="face-page" id="faceEnrollPage">
+                <div class="face-camera-wrap">
+                    <video id="faceVideo" autoplay playsinline></video>
+                </div>
+                <div class="face-ring" id="faceRing"></div>
+                <div class="face-hint" id="faceHint">请将面部对准框内</div>
+                <button class="face-cancel-btn" id="faceCancelBtn">取消</button>
+            </div>
+
+            <!-- ===== 弹窗遮罩（点击背景可关闭，与激活.html一致） ===== -->
+            <div class="dialog-mask" id="dialogMask"></div>
+
+            <!-- ===== 弹窗 ===== -->
+            <div class="dialog-box" id="confirmDialog">
+                <div class="dialog-title" id="dialogTitle">确认</div>
+                <div class="dialog-text" id="dialogText">确定要执行此操作吗？</div>
+                <div class="dialog-btns">
+                    <button class="dialog-cancel" id="dialogCancel">取消</button>
+                    <button class="dialog-ok" id="dialogOk">确定</button>
+                </div>
+            </div>
+
+            <!-- Toast -->
+            <div class="toast" id="toast"></div>
+
+            <!-- 导航栏 -->
+            <div class="nav-bar" id="navBar"></div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // ===== 系统设置（光感视效、高级动画、全面屏自适应跟随damiSettings） =====
+        let glassEnabled = true;
+        let animationEnabled = true;
+        let fullscreenEnabled = true;
+
+        function loadSystemSettings() {
+            try {
+                const s = JSON.parse(localStorage.getItem('damiSettings'));
+                if (s) {
+                    glassEnabled = s.glass !== false;
+                    animationEnabled = s.animation !== false;
+                    fullscreenEnabled = s.fullscreen !== false;
+                }
+            } catch(e) {}
+            applyGlassSetting();
+            applyAnimationSetting();
+            applyFullscreenSetting();
+        }
+        function applyGlassSetting() {
+            const screen = document.getElementById('screen');
+            if (glassEnabled) screen.classList.remove('no-glass');
+            else screen.classList.add('no-glass');
+        }
+        function applyAnimationSetting() {
+            if (!animationEnabled) document.documentElement.classList.add('reduce-motion');
+            else document.documentElement.classList.remove('reduce-motion');
+        }
+        function applyFullscreenSetting() {
+            const phone = document.getElementById('phone');
+            if (fullscreenEnabled) phone.classList.add('fullscreen-adaptive');
+            else phone.classList.remove('fullscreen-adaptive');
+        }
+        loadSystemSettings();
+
+        // ===== 状态栏时间更新 =====
+        function updateStatusTime() {
+            const d = new Date();
+            const h = String(d.getHours()).padStart(2, '0');
+            const m = String(d.getMinutes()).padStart(2, '0');
+            const el = document.getElementById('statusTime');
+            if (el) el.textContent = `${h}:${m}`;
+        }
+        updateStatusTime();
+        setInterval(updateStatusTime, 1000);
+
+        // ===== 电池 =====
+        async function initBattery() {
+            try {
+                if (navigator.getBattery) {
+                    const battery = await navigator.getBattery();
+                    const update = () => {
+                        const lv = Math.round(battery.level * 100);
+                        const el = document.getElementById('batteryLevel');
+                        const tx = document.getElementById('batteryText');
+                        const ci = document.getElementById('chargingIcon');
+                        if (el) {
+                            el.style.width = (lv * 22 / 100) + 'px';
+                            el.classList.remove('low', 'charging');
+                            if (battery.charging) el.classList.add('charging');
+                            else if (lv <= 20) el.classList.add('low');
+                        }
+                        if (tx) {
+                            tx.innerText = lv;
+                            if (lv <= 20 && !battery.charging) tx.classList.add('low');
+                            else tx.classList.remove('low');
+                        }
+                        if (ci) ci.style.display = battery.charging ? 'inline' : 'none';
+                    };
+                    update();
+                    battery.addEventListener('levelchange', update);
+                    battery.addEventListener('chargingchange', update);
+                }
+            } catch(e) {}
+        }
+        initBattery();
+
+        // ===== 数据管理 =====
+        function getSavedPassword() { try { return localStorage.getItem('dami_password'); } catch(e) { return null; } }
+        function savePassword(pwd) { try { localStorage.setItem('dami_password', pwd); } catch(e) {} }
+        function removePassword() { try { localStorage.removeItem('dami_password'); } catch(e) {} }
+        function getFingerprints() { try { return JSON.parse(localStorage.getItem('dami_fingerprints') || '[]'); } catch(e) { return []; } }
+        function saveFingerprints(arr) { try { localStorage.setItem('dami_fingerprints', JSON.stringify(arr)); } catch(e) {} }
+        function getFaces() { try { return JSON.parse(localStorage.getItem('dami_faces') || '[]'); } catch(e) { return []; } }
+        function saveFaces(arr) { try { localStorage.setItem('dami_faces', JSON.stringify(arr)); } catch(e) {} }
+
+        // ===== Toast =====
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 1500);
+        }
+
+        // ===== 弹窗（带遮罩，点击背景可关闭，与激活.html一致） =====
+        let dialogCallback = null;
+        function showDialog(title, text, okText, okDanger, callback) {
+            const box = document.getElementById('confirmDialog');
+            const mask = document.getElementById('dialogMask');
+            document.getElementById('dialogTitle').textContent = title;
+            document.getElementById('dialogText').textContent = text;
+            const okBtn = document.getElementById('dialogOk');
+            okBtn.textContent = okText || '确定';
+            okBtn.className = okDanger ? 'dialog-ok danger' : 'dialog-ok';
+            dialogCallback = callback;
+            mask.classList.add('show');
+            box.classList.add('show');
+        }
+        function hideDialog() {
+            const box = document.getElementById('confirmDialog');
+            const mask = document.getElementById('dialogMask');
+            box.classList.remove('show');
+            mask.classList.remove('show');
+            dialogCallback = null;
+        }
+        document.getElementById('dialogCancel').onclick = hideDialog;
+        document.getElementById('dialogOk').onclick = () => {
+            if (dialogCallback) dialogCallback();
+            hideDialog();
+        };
+        // 点击遮罩背景关闭弹窗（与激活.html一致）
+        document.getElementById('dialogMask').onclick = hideDialog;
+
+        // ===== 页面导航 =====
+        let currentPage = 'main';
+        function navigateTo(pageId) {
+            const pages = document.querySelectorAll('.app-content');
+            pages.forEach(p => {
+                if (p.id === pageId) {
+                    p.classList.remove('hidden-left', 'hidden-right');
+                    p.classList.add('active');
+                } else if (p.classList.contains('active')) {
+                    p.classList.remove('active');
+                    p.classList.add('hidden-left');
+                } else {
+                    p.classList.remove('active');
+                    p.classList.add('hidden-right');
+                }
+            });
+            currentPage = pageId;
+        }
+
+        // ===== 更新状态显示 =====
+        function refreshStatus() {
+            const pwd = getSavedPassword();
+            document.getElementById('passwordStatus').textContent = pwd ? '已设置' : '未设置';
+
+            const fps = getFingerprints();
+            document.getElementById('fingerprintStatus').textContent = fps.length > 0 ? '已录入' : '未录入';
+
+            const faces = getFaces();
+            document.getElementById('faceStatus').textContent = faces.length > 0 ? '已录入' : '未录入';
+
+            // 指纹列表
+            const fpList = document.getElementById('fingerprintList');
+            fpList.innerHTML = '';
+            fps.forEach((fp, i) => {
+                const item = document.createElement('div');
+                item.className = 'store-item';
+                item.innerHTML = `<div><div class="item-label">${fp.name}</div><div class="item-desc">${fp.date}</div></div><span class="item-arrow" style="color:#ff3b30;cursor:pointer;" data-fp-index="${i}">删除</span>`;
+                item.querySelector('.item-arrow').onclick = (e) => {
+                    e.stopPropagation();
+                    showDialog('删除指纹', `确定要删除「${fp.name}」吗？`, '删除', true, () => {
+                        fps.splice(i, 1);
+                        saveFingerprints(fps);
+                        refreshStatus();
+                        showToast('指纹已删除');
+                    });
+                };
+                fpList.appendChild(item);
+            });
+            document.getElementById('fpCountDesc').textContent = `已录入 ${fps.length} 个指纹`;
+            document.getElementById('deleteAllFingerprintsItem').style.display = fps.length > 0 ? 'flex' : 'none';
+
+            // 人脸列表
+            const fList = document.getElementById('faceList');
+            fList.innerHTML = '';
+            faces.forEach((f, i) => {
+                const item = document.createElement('div');
+                item.className = 'store-item';
+                item.innerHTML = `<div><div class="item-label">${f.name}</div><div class="item-desc">${f.date}</div></div><span class="item-arrow" style="color:#ff3b30;cursor:pointer;" data-face-index="${i}">删除</span>`;
+                item.querySelector('.item-arrow').onclick = (e) => {
+                    e.stopPropagation();
+                    showDialog('删除人脸', `确定要删除「${f.name}」吗？`, '删除', true, () => {
+                        faces.splice(i, 1);
+                        saveFaces(faces);
+                        refreshStatus();
+                        showToast('人脸已删除');
+                    });
+                };
+                fList.appendChild(item);
+            });
+            document.getElementById('faceCountDesc').textContent = `已录入 ${faces.length} 张人脸`;
+            document.getElementById('deleteAllFacesItem').style.display = faces.length > 0 ? 'flex' : 'none';
+        }
+        refreshStatus();
+
+        // ===== 密码输入覆盖层逻辑 =====
+        let pwdInput = '';
+        let pwdMode = ''; // 'verifyOld', 'setNew', 'confirmNew'
+        let pwdOldValue = '';
+        let pwdNewValue = '';
+        let pwdSuccessCallback = null;
+
+        // 密码错误锁定机制
+        const MAX_PWD_ATTEMPTS = 5;
+        const LOCK_DURATION_MS = 60000; // 1分钟
+        function getPwdLockData() {
+            try {
+                return JSON.parse(localStorage.getItem('dami_pwd_lock') || '{"count":0,"lockedUntil":0}');
+            } catch(e) { return { count: 0, lockedUntil: 0 }; }
+        }
+        function savePwdLockData(data) {
+            try { localStorage.setItem('dami_pwd_lock', JSON.stringify(data)); } catch(e) {}
+        }
+        function isPwdLocked() {
+            const data = getPwdLockData();
+            return Date.now() < data.lockedUntil;
+        }
+        function getPwdLockRemaining() {
+            const data = getPwdLockData();
+            return Math.max(0, Math.ceil((data.lockedUntil - Date.now()) / 1000));
+        }
+        function recordPwdError() {
+            const data = getPwdLockData();
+            data.count = (data.count || 0) + 1;
+            if (data.count >= MAX_PWD_ATTEMPTS) {
+                data.lockedUntil = Date.now() + LOCK_DURATION_MS;
+                data.count = 0;
+            }
+            savePwdLockData(data);
+        }
+        function clearPwdLock() {
+            savePwdLockData({ count: 0, lockedUntil: 0 });
+        }
+
+        function updatePwdDots() {
+            for (let i = 1; i <= 6; i++) {
+                const dot = document.getElementById('pwdDot' + i);
+                if (i <= pwdInput.length) dot.classList.add('filled');
+                else dot.classList.remove('filled');
+            }
+        }
+        function openPwdOverlay(title, desc, mode, callback) {
+            pwdInput = '';
+            pwdMode = mode;
+            pwdSuccessCallback = callback;
+            document.getElementById('pwdOverlayTitle').textContent = title;
+            document.getElementById('pwdOverlayDesc').textContent = desc;
+            updatePwdDots();
+            document.getElementById('passwordOverlay').classList.add('active');
+        }
+        function closePwdOverlay() {
+            document.getElementById('passwordOverlay').classList.remove('active');
+            pwdInput = '';
+            updatePwdDots();
+        }
+
+        // 密码输入页返回按钮
+        document.getElementById('pwdBackBtn').onclick = () => {
+            closePwdOverlay();
+        };
+
+        // 密码输入页底部小横条 - 返回上一页
+        const pwdNavBar = document.getElementById('pwdNavBar');
+        let pwdNavBarStartY = 0;
+        pwdNavBar.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            pwdNavBarStartY = e.clientY;
+        });
+        pwdNavBar.addEventListener('mouseup', (e) => {
+            e.stopPropagation();
+            const dy = pwdNavBarStartY - e.clientY;
+            if (dy >= 30 || dy < 30) closePwdOverlay();
+        });
+        pwdNavBar.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            pwdNavBarStartY = e.touches[0].clientY;
+        }, { passive: true });
+        pwdNavBar.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            const dy = pwdNavBarStartY - e.changedTouches[0].clientY;
+            if (dy >= 30 || dy < 30) closePwdOverlay();
+        });
+
+        window.onPwdKey = function(key) {
+            // 检查是否被锁定
+            if (isPwdLocked()) {
+                const remaining = getPwdLockRemaining();
+                showDialog('密码已锁定', `密码输入错误次数过多，请 ${remaining} 秒后再试。`, '确定', false, () => {});
+                return;
+            }
+            if (pwdInput.length >= 6) return;
+            pwdInput += key;
+            updatePwdDots();
+            if (pwdInput.length === 6) {
+                setTimeout(() => {
+                    if (pwdMode === 'verifyOld') {
+                        const saved = getSavedPassword();
+                        if (saved && pwdInput === saved) {
+                            clearPwdLock();
+                            closePwdOverlay();
+                            if (pwdSuccessCallback) pwdSuccessCallback();
+                        } else {
+                            recordPwdError();
+                            shakePwd();
+                            if (isPwdLocked()) {
+                                const remaining = getPwdLockRemaining();
+                                showDialog('密码已锁定', `密码输入错误次数过多，请 ${remaining} 秒后再试。`, '确定', false, () => {});
+                            } else {
+                                showToast('密码错误');
+                            }
+                        }
+                    } else if (pwdMode === 'setNew') {
+                        pwdNewValue = pwdInput;
+                        closePwdOverlay();
+                        openPwdOverlay('确认密码', '请再次输入新密码', 'confirmNew', null);
+                    } else if (pwdMode === 'confirmNew') {
+                        if (pwdInput === pwdNewValue) {
+                            savePassword(pwdNewValue);
+                            closePwdOverlay();
+                            showToast('密码修改成功');
+                            refreshStatus();
+                        } else {
+                            showDialog('密码不一致', '两次输入的密码不一致，请重新设置。', '重试', false, () => {
+                                pwdInput = '';
+                                updatePwdDots();
+                                document.getElementById('pwdOverlayTitle').textContent = '设置密码';
+                                document.getElementById('pwdOverlayDesc').textContent = '请输入新的解锁密码';
+                                pwdMode = 'setNew';
+                            });
+                        }
+                    }
+                }, 200);
+            }
+        };
+        window.onPwdDelete = function() {
+            pwdInput = pwdInput.slice(0, -1);
+            updatePwdDots();
+        };
+        function shakePwd() {
+            const dots = document.getElementById('pwdDots');
+            dots.classList.remove('pwd-error-shake');
+            void dots.offsetWidth;
+            dots.classList.add('pwd-error-shake');
+            pwdInput = '';
+            updatePwdDots();
+        }
+
+        // ===== 主页面交互 =====
+        // 主页面返回按钮（返回DAMIPhone）
+        document.getElementById('mainBackBtn').onclick = () => {
+            window.location.href = 'DAMIPhone.html';
+        };
+
+        // 密码管理
+        document.getElementById('passwordItem').onclick = () => {
+            navigateTo('passwordPage');
+        };
+        document.getElementById('passwordBack').onclick = () => {
+            navigateTo('mainPage');
+        };
+
+        // 更改密码
+        document.getElementById('changePasswordItem').onclick = () => {
+            const pwd = getSavedPassword();
+            if (pwd) {
+                openPwdOverlay('输入旧密码', '请输入当前密码以继续', 'verifyOld', () => {
+                    pwdOldValue = '';
+                    pwdNewValue = '';
+                    openPwdOverlay('设置密码', '请输入新的解锁密码', 'setNew', null);
+                });
+            } else {
+                pwdNewValue = '';
+                openPwdOverlay('设置密码', '请输入新的解锁密码', 'setNew', null);
+            }
+        };
+
+        // 关闭密码（需要先验证旧密码）
+        document.getElementById('deletePasswordItem').onclick = () => {
+            const pwd = getSavedPassword();
+            if (pwd) {
+                // 有密码，先验证旧密码
+                openPwdOverlay('输入密码', '请输入当前密码以继续', 'verifyOld', () => {
+                    // 验证成功后弹出确认关闭弹框
+                    showDialog('关闭密码', '关闭密码后，任何人都可以解锁设备。确定要关闭吗？', '关闭密码', true, () => {
+                        removePassword();
+                        refreshStatus();
+                        showToast('密码已关闭');
+                    });
+                });
+            } else {
+                // 没有密码，直接关闭
+                showDialog('关闭密码', '关闭密码后，任何人都可以解锁设备。确定要关闭吗？', '关闭密码', true, () => {
+                    removePassword();
+                    refreshStatus();
+                    showToast('密码已关闭');
+                });
+            }
+        };
+
+        // 指纹管理
+        document.getElementById('fingerprintItem').onclick = () => {
+            navigateTo('fingerprintPage');
+        };
+        document.getElementById('fingerprintBack').onclick = () => {
+            navigateTo('mainPage');
+        };
+
+        // 录入新指纹
+        document.getElementById('addFingerprintItem').onclick = () => {
+            startFingerprintEnroll();
+        };
+
+        // 删除所有指纹
+        document.getElementById('deleteAllFingerprintsItem').onclick = () => {
+            showDialog('删除所有指纹', '确定要删除所有已录入的指纹吗？删除后无法恢复。', '全部删除', true, () => {
+                saveFingerprints([]);
+                refreshStatus();
+                showToast('所有指纹已删除');
+            });
+        };
+
+        // 人脸管理
+        document.getElementById('faceItem').onclick = () => {
+            navigateTo('facePage');
+        };
+        document.getElementById('faceBack').onclick = () => {
+            navigateTo('mainPage');
+        };
+
+        // 录入人脸
+        document.getElementById('addFaceItem').onclick = () => {
+            startFaceEnroll();
+        };
+
+        // 删除所有人脸
+        document.getElementById('deleteAllFacesItem').onclick = () => {
+            showDialog('删除所有人脸', '确定要删除所有已录入的人脸吗？删除后无法恢复。', '全部删除', true, () => {
+                saveFaces([]);
+                refreshStatus();
+                showToast('所有人脸已删除');
+            });
+        };
+
+        // 删除所有生物识别数据
+        document.getElementById('deleteAllBioItem').onclick = () => {
+            showDialog('删除所有生物识别数据', '确定要删除所有已录入的指纹和人脸数据吗？此操作不可撤销。', '全部删除', true, () => {
+                saveFingerprints([]);
+                saveFaces([]);
+                refreshStatus();
+                showToast('所有生物识别数据已删除');
+            });
+        };
+
+        // ===== 指纹录入流程（照抄激活.html） =====
+        let fingerStep = 0;
+        const totalFingerSteps = 5;
+        let fpLongPressTimer = null;
+        let fpIsPressing = false;
+
+        function startFingerprintEnroll() {
+            fingerStep = 0;
+            const page = document.getElementById('fpEnrollPage');
+            const hint = document.getElementById('fpHint');
+            const area = document.getElementById('fpFingerArea');
+            const progress = document.getElementById('fpProgress');
+            hint.textContent = '请长按指纹传感器';
+            area.classList.remove('scanning', 'success');
+            progress.textContent = '';
+            page.classList.add('active');
+            setupFingerEvents();
+        }
+
+        function getFingerHint(step) {
+            const hints = ['请长按指纹传感器', '请再次长按', '请换个角度按压', '请调整手指位置', '请稍微移动手指'];
+            return hints[step] || '请长按指纹传感器';
+        }
+
+        function setupFingerEvents() {
+            const area = document.getElementById('fpFingerArea');
+            const hint = document.getElementById('fpHint');
+            const progress = document.getElementById('fpProgress');
+
+            area.onmousedown = area.ontouchstart = function(e) {
+                e.preventDefault();
+                if (area.classList.contains('scanning') || area.classList.contains('success')) return;
+                fpIsPressing = true;
+                area.classList.add('scanning');
+                hint.textContent = '保持按压...';
+
+                fpLongPressTimer = setTimeout(() => {
+                    if (!fpIsPressing) return;
+                    area.classList.remove('scanning');
+                    fingerStep++;
+                    progress.textContent = `${fingerStep}/${totalFingerSteps}`;
+
+                    if (fingerStep >= totalFingerSteps) {
+                        area.classList.add('success');
+                        hint.textContent = '指纹录入成功！';
+                        progress.textContent = '';
+                        const fps = getFingerprints();
+                        const now = new Date();
+                        const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+                        fps.push({ name: `指纹 ${fps.length + 1}`, date: dateStr });
+                        saveFingerprints(fps);
+                        setTimeout(() => {
+                            document.getElementById('fpEnrollPage').classList.remove('active');
+                            refreshStatus();
+                            showToast('指纹录入成功');
+                        }, 1000);
+                    } else {
+                        hint.textContent = getFingerHint(fingerStep);
+                    }
+                }, 1500);
+            };
+
+            area.onmouseup = area.ontouchend = function(e) {
+                e.preventDefault();
+                fpIsPressing = false;
+                clearTimeout(fpLongPressTimer);
+                if (!area.classList.contains('success')) {
+                    area.classList.remove('scanning');
+                    if (fingerStep < totalFingerSteps) hint.textContent = getFingerHint(fingerStep);
+                }
+            };
+        }
+
+        document.getElementById('fpCancelBtn').onclick = () => {
+            clearTimeout(fpLongPressTimer);
+            fpIsPressing = false;
+            document.getElementById('fpEnrollPage').classList.remove('active');
+        };
+
+        // ===== 人脸录入流程（与激活.html完全一致：摄像头启动后10秒超时必然失败） =====
+        let faceStream = null;
+        let faceTimeoutTimer = null;
+
+        function startFaceEnroll() {
+            const page = document.getElementById('faceEnrollPage');
+            const video = document.getElementById('faceVideo');
+            const hint = document.getElementById('faceHint');
+            const ring = document.getElementById('faceRing');
+            hint.textContent = '请将面部对准框内';
+            ring.style.display = 'block';
+            page.classList.add('active');
+
+            // 启动摄像头
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+                    .then(stream => {
+                        faceStream = stream;
+                        video.srcObject = stream;
+                        hint.textContent = '正在录入...';
+                        // 摄像头成功启动，10秒后弹出录入失败弹框（与激活.html一致）
+                        faceTimeoutTimer = setTimeout(() => {
+                            document.getElementById('dialogText').textContent = '未能识别到「人脸」，目前只支持录入「人脸」';
+                            showFaceFailDialog();
+                        }, 10000);
+                    })
+                    .catch(err => {
+                        // 无法调用摄像头，立即弹出录入失败弹框（与激活.html一致）
+                        hint.textContent = '无法访问摄像头';
+                        console.log('摄像头访问失败:', err);
+                        document.getElementById('dialogText').textContent = '无法调用摄像头';
+                        showFaceFailDialog();
+                    });
+            } else {
+                // 不支持getUserMedia，立即弹出录入失败弹框
+                showFaceFailDialog();
+            }
+        }
+
+        function showFaceFailDialog() {
+            // 先关闭摄像头和录入界面（与激活.html的cancelFace一致）
+            if (faceTimeoutTimer) clearTimeout(faceTimeoutTimer);
+            if (faceStream) {
+                faceStream.getTracks().forEach(t => t.stop());
+                faceStream = null;
+            }
+            const video = document.getElementById('faceVideo');
+            if (video) video.srcObject = null;
+            document.getElementById('faceEnrollPage').classList.remove('active');
+            // 弹出录入失败弹框
+            showDialog('录入失败', document.getElementById('dialogText').textContent, '确定', false, () => {
+                // 关闭弹框后返回人脸管理页
+            });
+        }
+
+        function stopFaceStream() {
+            if (faceStream) {
+                faceStream.getTracks().forEach(t => t.stop());
+                faceStream = null;
+            }
+            clearTimeout(faceTimeoutTimer);
+        }
+
+        document.getElementById('faceCancelBtn').onclick = () => {
+            stopFaceStream();
+            document.getElementById('faceEnrollPage').classList.remove('active');
+        };
+
+        // ===== 导航栏手势（底部小横条） =====
+        const navBar = document.getElementById('navBar');
+        let navBarStartY = 0;
+
+        function goBackToDami() {
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = 'DAMIPhone.html';
+            }
+        }
+
+        navBar.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            navBarStartY = e.clientY;
+        });
+        navBar.addEventListener('mouseup', (e) => {
+            e.stopPropagation();
+            const dy = navBarStartY - e.clientY;
+            if (dy >= 40) {
+                // 上滑：返回DAMIPhone
+                goBackToDami();
+            } else {
+                // 点击：返回上一步
+                if (currentPage === 'mainPage') {
+                    goBackToDami();
+                } else {
+                    navigateTo('mainPage');
+                }
+            }
+        });
+        navBar.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            navBarStartY = e.touches[0].clientY;
+        }, { passive: true });
+        navBar.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            const dy = navBarStartY - e.changedTouches[0].clientY;
+            if (dy >= 40) {
+                // 上滑：返回DAMIPhone
+                goBackToDami();
+            } else {
+                // 点击：返回上一步
+                if (currentPage === 'mainPage') {
+                    goBackToDami();
+                } else {
+                    navigateTo('mainPage');
+                }
+            }
+        });
+
+    })();
+    </script>
+</body>
+</html>

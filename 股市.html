@@ -1,0 +1,3116 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="qi-bat-unavailable">
+<head>
+<style id="qiBatStateStyle">
+html.qi-bat-unavailable .battery-text,
+html.qi-bat-unavailable .music-battery-text,
+html.qi-bat-unavailable .lock-battery-text,
+html.qi-bat-unavailable .qi-bat-hero-text span{display:none!important}
+html.qi-bat-unavailable .charging-icon,
+html.qi-bat-unavailable #chargingIcon,
+html.qi-bat-unavailable #musicChargingIcon{display:none!important}
+html.qi-bat-unavailable .battery-level,
+html.qi-bat-unavailable .music-battery-level,
+html.qi-bat-unavailable .lock-battery-level{width:22px!important}
+html.qi-bat-unavailable .qi-bat-liquid{width:calc(100% - 12px)!important}
+html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
+</style>
+<script>
+(function(){
+ var T='电池信息暂不可用';
+ window.QI_BAT_OK=false; window.QI_BAT_TEXT=T;
+ window.qiBatFallback=function(){
+  window.QI_BAT_OK=false;
+  document.documentElement.classList.add('qi-bat-unavailable');
+  ['batteryLevel','musicBatteryLevel','lockBatteryLevel'].forEach(function(id){
+   var e=document.getElementById(id);if(!e)return;
+   e.style.setProperty('width','22px','important');
+   e.classList.remove('low','charging','saver');
+   e.style.setProperty('background','var(--qi-solid,#333)','important');
+  });
+  ['batteryIcon','musicBatteryIcon','lockBatteryIcon'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.classList.remove('low');
+  });
+  var lq=document.getElementById('qiBatLiquid');if(lq)lq.style.setProperty('width','calc(100% - 12px)','important');
+  var st=document.getElementById('qiBatState');if(st)st.textContent=T;
+  var h=document.getElementById('qiBatHint');if(h){h.textContent=T;h.style.display=''}
+  var sw=document.getElementById('batteryPercentSwitch');if(sw){sw.classList.add('off');sw.style.pointerEvents='none';sw.style.opacity='.45'}
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+  if(typeof window.QiOS_updateBatteryUI==='function'){try{window.QiOS_updateBatteryUI()}catch(e){}}
+ };
+ window.qiBatOk=function(){
+  window.QI_BAT_OK=true;document.documentElement.classList.remove('qi-bat-unavailable');
+  var h=document.getElementById('qiBatHint');if(h)h.textContent='在状态栏电池图标内显示剩余电量百分比。';
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+ };
+ function boot(){
+  if(!navigator.getBattery){window.qiBatFallback();return}
+  try{
+   navigator.getBattery().then(function(b){
+    if(!b||typeof b.level!=='number'||!isFinite(b.level)||b.level<0||b.level>1){window.qiBatFallback();return}
+    window.qiBatOk();
+   })['catch'](function(){window.qiBatFallback()});
+  }catch(e){window.qiBatFallback()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+ window.addEventListener('unhandledrejection',function(e){e.preventDefault();if(window.qiBatFallback)window.qiBatFallback()});
+})();
+</script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+    <title>股市·qiyuOS</title>
+    <style>
+        :root {
+            --bg: #f0f0f6;
+            --card-bg: rgba(255, 255, 255, 0.28);
+            --card-border: rgba(255, 255, 255, 0.45);
+            --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            --text: #1a1a20;
+            --text-secondary: #555;
+            --modal-bg: rgba(255, 255, 255, 0.35);
+            --modal-blur: blur(18px);
+            --overlay-bg: rgba(0, 0, 0, 0.08);
+            --overlay-blur: blur(4px);
+            --font: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            font-family: var(--font); background: var(--bg); min-height: 100vh;
+            display: block;
+            color: var(--text); user-select: none; -webkit-user-select: none; overflow-x: hidden;
+        }
+        .phone {
+            width: 100vw; height: 100vh; border-radius: 0; overflow: hidden;
+            position: relative; background: #f0f0f6; padding: 0;
+            box-shadow: none; opacity: 0; transform: scale(0.8);
+            animation: phoneEnter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+        .phone.fullscreen-adaptive {
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .phone.fullscreen-adaptive .modal-overlay {
+            border-radius: 0;
+        }
+        @keyframes phoneEnter { to { opacity: 1; transform: scale(1); } }
+        body.no-anim .phone { animation: none; opacity: 1; transform: scale(1); }
+        body.no-anim * { animation: none !important; }
+        .app-container {
+            width: 100%; height: 100%; display: flex; flex-direction: column;
+            padding-top: 44px; padding-bottom: 0; box-sizing: border-box; overflow: hidden;
+        }
+
+        /* ====== 手势条 ====== */
+        .gesture-bar {
+            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+            width: 120px; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.25);
+            z-index: 999 !important; cursor: pointer; transition: width 0.2s ease, background 0.2s ease;
+            -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        .gesture-bar::after { content: ''; position: absolute; top: 4px; left: 0; right: 0; height: 20px; }
+        .gesture-bar:active { width: 140px; background: rgba(0, 0, 0, 0.4); }
+
+        /* ====== 状态栏 ====== */
+        .status-bar {
+            height: 44px; display: flex; justify-content: space-between; align-items: center;
+            padding: 0 22px; font-size: 14px; font-weight: 500; background: transparent;
+            backdrop-filter: none; -webkit-backdrop-filter: none;
+            position: absolute; top: 0; left: 0; right: 0; z-index: 9999;
+        }
+        .status-left { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+        .status-right { font-size: 14px; display: flex; align-items: center; gap: 4px; }
+        .wifi-icon, .cellular-icon, .battery-wrap { height: 14px; display: flex; align-items: center; }
+        .wifi-icon { margin-top: -1.5px; }
+        .cellular-icon { margin-top: -3px; }
+        .wifi-icon svg { width: 16px; height: 20px; fill: none; stroke: #333; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .cellular-icon svg { width: 18px; height: 22px; fill: #333; }
+        .battery-wrap { gap: 2px; }
+        .battery-icon {
+            width: 28px; height: 14px; border: 1.5px solid #333; border-radius: 3px;
+            position: relative; display: flex; align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 600;
+        }
+        .battery-icon::after {
+            content: ''; position: absolute; right: -3px; top: 50%; transform: translateY(-50%);
+            width: 2px; height: 5px; background: #333; border-radius: 0 1px 1px 0;
+        }
+        .battery-level {
+            position: absolute; left: 1px; top: 1px; bottom: 1px; background: #333;
+            border-radius: 1px; transition: width 0.3s, background 0.3s; z-index: 0; max-width: 22px;
+        }
+        .battery-level.low { background: #ff3b30; }
+        .battery-level.charging { background: #34c759; }
+        .battery-text { position: relative; z-index: 1; font-size: 10px; font-weight: 600; color: #fff; text-shadow: 0 0 2px #333; }
+        .battery-text.low { color: #333; text-shadow: none; }
+        .charging-icon { font-size: 12px; margin-left: 1px; }
+
+        /* ====== 返回和设置按钮 ====== */
+        .settings-btn, .back-btn {
+            position: absolute; top: 52px; width: 34px; height: 34px; border-radius: 50%;
+            background: rgba(0,0,0,0.07); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px;
+            color: #333; opacity: 0.7; transition: transform 0.2s; z-index: 20; border: 1px solid rgba(255,255,255,0.4);
+        }
+        .settings-btn { right: 16px; } .back-btn { left: 16px; }
+        .settings-btn:active, .back-btn:active { transform: scale(1.8); }
+
+        /* ====== 标题区 ====== */
+        .fixed-header { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 15px; transition: transform 0.3s ease, opacity 0.3s ease; background: rgba(240,240,246,0.35); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); position: relative; z-index: 10; }
+        .fixed-header.compact { position: absolute; top: 0; left: 0; right: 0; z-index: 50; background: rgba(240,240,246,0.35); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); padding: 44px 15px 8px; gap: 4px; }
+        .fixed-header.compact .title { display: none; }
+        .fixed-header.compact .info-panel { display: none; }
+
+        /* ====== 全屏/退出全屏丝滑动画 ====== */
+        @keyframes fullscreenIn {
+            0% { opacity: 0; transform: translateY(20px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes fullscreenOut {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(20px) scale(0.98); }
+        }
+        .result-panel.fullscreen-enter { animation: fullscreenIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+        .result-panel.fullscreen-exit { animation: fullscreenOut 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+        .title {
+            text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 2px;
+            background: linear-gradient(135deg, #d4a848, #f0d68a, #c49530);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-top: 4px;
+        }
+        .fixed-header.compact .subtitle { display: none; }
+        .subtitle { text-align: center; font-size: 10px; color: var(--text-secondary); letter-spacing: 2px; margin-bottom: 4px; }
+        .fixed-header.compact .subtitle { display: none; }
+        .info-panel {
+            background: var(--card-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--card-border); border-radius: 18px; box-shadow: var(--card-shadow);
+            padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; align-items: center;
+            font-size: 12px; font-weight: 500;
+        }
+        .fixed-header.compact .info-panel { padding: 6px 10px; border-radius: 12px; }
+        .info-panel span { color: #d4a848; font-weight: 700; font-size: 13px; }
+        .label-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: middle; position: relative; top: -1px; }
+        .dot-gold { background: #d4a848; box-shadow: 0 0 6px #d4a848; }
+        .dot-green { background: #34c759; box-shadow: 0 0 6px #34c759; }
+        .dot-red { background: #e05550; box-shadow: 0 0 6px #e05550; }
+
+        /* ====== 统计面板 ====== */
+        .stat-panel {
+            background: var(--card-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--card-border); border-radius: 18px; box-shadow: var(--card-shadow);
+            padding: 8px 14px; min-height: 38px; font-size: 11px; color: var(--text-secondary); line-height: 1.6;
+            max-height: 100px; overflow-y: auto;
+        }
+        .fixed-header.compact .stat-panel { display: none; }
+        .stat-item { display: inline-block; margin: 2px 4px; padding: 3px 10px; border-radius: 18px; background: rgba(128,128,128,0.08); font-size: 11px; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); cursor: pointer; transition: transform 0.1s; }
+        .stat-item:active { transform: scale(0.95); }
+        .stat-item.s5 { color: #34c759; background: rgba(52,199,89,0.12); }
+        .stat-item.s4 { color: #ff3b30; background: rgba(255,59,48,0.1); }
+
+        /* ====== 市场切换按钮 ====== */
+        .market-toggle-row { display: flex; gap: 8px; margin: 4px 0; justify-content: center; }
+        .market-toggle-btn {
+            padding: 5px 14px; border-radius: 10px; border: none; font-size: 12px; cursor: pointer;
+            background: rgba(0,0,0,0.06); color: #555; transition: all 0.2s;
+        }
+        .market-toggle-btn.active { background: #007aff; color: #fff; }
+        .market-toggle-btn.volatile-active { background: #ff9500; color: #fff; }
+
+        /* ====== 结果面板（市场行情区域） ====== */
+        .result-panel {
+            flex: 1; padding: 10px 15px; overflow-y: auto; margin: 6px 0 0; position: relative;
+        }
+
+        /* ====== 原版DAMIPhone的CSS类 ====== */
+        .inp {
+            width: 100%; padding: 12px 15px; border-radius: 14px; border: none;
+            background: rgba(0, 0, 0, 0.06); margin-bottom: 15px; outline: none;
+        }
+        .btn {
+            padding: 9px 18px; border: none; border-radius: 10px;
+            background: #007aff; color: #fff; cursor: pointer;
+        }
+        .store-item {
+            padding: 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.05);
+            margin: 10px 0; display: flex; justify-content: space-between; align-items: center;
+        }
+        .stock-qty-row {
+            display: flex; align-items: center; gap: 4px; width: 100%; margin-top: 6px; flex-wrap: wrap;
+        }
+        .stock-qty-row input {
+            flex: 1; padding: 6px 4px; border-radius: 8px; border: none;
+            background: rgba(0, 0, 0, 0.06); outline: none; text-align: center;
+            font-size: 13px; min-width: 40px; pointer-events: none;
+            user-select: none; -webkit-user-select: none;
+        }
+        .stock-qty-btn {
+            width: 30px; height: 28px; border-radius: 8px; border: none;
+            background: #007aff; color: #fff; font-size: 13px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; transition: transform 0.1s; line-height: 1;
+        }
+        .stock-qty-btn:active { transform: scale(0.9); }
+
+        /* ====== 高波动标签 ====== */
+        .volatile-tag {
+            display: inline-block; font-size: 10px; color: #ff3b30; background: rgba(255,59,48,0.1);
+            padding: 1px 6px; border-radius: 6px; margin-left: 6px; font-weight: 600;
+        }
+
+        /* ====== 持仓详情弹框 ====== */
+        .holding-detail-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 13px; }
+        .holding-detail-row:last-child { border-bottom: none; }
+        .holding-detail-label { color: #888; }
+        .holding-detail-value { font-weight: 600; }
+
+        /* ====== reboot-dialog（原版DAMIPhone样式） ====== */
+        .reboot-dialog {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 280px; background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px; z-index: 99999; display: none; overflow: hidden;
+            padding: 20px 16px 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+        }
+        .dialog-title { text-align: center; padding: 8px 0 18px; font-size: 16px; color: #333; font-weight: 500; }
+        .dialog-btn-wrap { display: flex; gap: 10px; justify-content: center; }
+        .dialog-btn {
+            flex: 1; text-align: center; padding: 11px 6px; font-size: 14px; cursor: pointer;
+            background: #007aff; color: #fff; border-radius: 10px; font-weight: 500;
+            border: none; transition: transform 0.15s;
+        }
+        .dialog-btn:active { transform: scale(0.95); }
+
+        /* ====== modal-overlay + modal-dialog（抽卡原神样式） ====== */
+        .modal-overlay {
+            position: absolute; inset: 0; background: var(--overlay-bg); backdrop-filter: var(--overlay-blur);
+            -webkit-backdrop-filter: var(--overlay-blur); z-index: 9999; display: flex; align-items: center;
+            justify-content: center; animation: overlayIn 0.25s ease; border-radius: 38px; overflow: hidden;
+        }
+        .modal-overlay.high-z { z-index: 10001; }
+        @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-dialog {
+            background: var(--modal-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur);
+            border-radius: 22px; padding: 26px 22px 20px; width: 300px; max-width: 85%; max-height: 75vh;
+            overflow-y: auto; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.6); animation: modalPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+            position: relative; color: var(--text);
+        }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.8) translateY(30px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-close {
+            position: absolute; top: 10px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(0,0,0,0.06); border: none; color: #444; font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; z-index: 10; transition: all 0.2s;
+            padding: 0; line-height: 1; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        }
+        .modal-close:active { transform: scale(0.9); background: rgba(0,0,0,0.12); }
+
+        /* ====== 通用提示弹框 ====== */
+        .common-alert-dialog {
+            background: var(--modal-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur);
+            border-radius: 22px; padding: 26px 22px 20px; width: 280px; max-width: 85%;
+            text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.6); animation: modalPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+            position: relative; color: var(--text);
+        }
+        .common-alert-dialog p { font-size: 15px; color: #333; margin-bottom: 20px; }
+        .common-alert-btn {
+            width: 100%; padding: 10px 0; background: #007aff; color: #fff;
+            border-radius: 10px; border: none; font-size: 15px; cursor: pointer;
+        }
+        .common-alert-btn:active { transform: scale(0.95); }
+
+        /* ====== 开关 ====== */
+        .switch-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; margin: 6px 0; background: rgba(0,0,0,0.03); border-radius: 14px; }
+        .switch-label { font-size: 13px; color: #333; }
+        .switch-description { font-size: 10px; color: #888; margin: 6px 0 3px; padding-left: 4px; }
+        .switch { width: 44px; height: 24px; border-radius: 12px; background: #007aff; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        .switch.off { background: #ccc; }
+        .switch::after { content: ''; width: 20px; height: 20px; border-radius: 50%; background: white; position: absolute; top: 2px; left: 22px; transition: left 0.2s; }
+        .switch.off::after { left: 2px; }
+
+        /* ====== no-glass ====== */
+        body.no-glass .info-panel, body.no-glass .stat-panel,
+        body.no-glass .modal-dialog, body.no-glass .common-alert-dialog,
+        body.no-glass .reboot-dialog {
+            background: rgba(255,255,255,0.85); backdrop-filter: none; -webkit-backdrop-filter: none;
+        }
+        body.no-glass .stat-item { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    </style>
+
+<style id="qyHeaderPortStyle">
+/* ===== 系统统一顶部栏：唯一视觉规范 =====
+   浏览器 iframe 会注入本 <style> 的全文，并给自己的头部加 .qi-topbar 等别名类，
+   所以 .qy-header / .qi-topbar 是同一套声明，父页面与浏览器（含设置界面）不再各写一份。 */
+:root{
+  --qi-status-h:44px;                 /* 由 JS 按 #statusBar 真实高度覆盖 */
+  --qi-top-side:20px;                  /* 所有顶部栏左右统一留白 */
+  --qi-top-pad:calc(var(--qi-status-h) + 4px);
+  --qi-top-title-color:var(--qi-ink);
+  --qi-top-glass:linear-gradient(to bottom,#ffffff73,#ffffff2e,#ffffff08 80%,#fff0);
+  --qi-top-glass-dark:linear-gradient(to bottom,rgba(0,0,0,.58),rgba(0,0,0,.30),rgba(0,0,0,.08) 80%,transparent);
+  /* ===== 系统令牌唯一来源：父页面与浏览器 iframe 共用（qiTopbarCSS 注入全文） ===== */
+  --qi-ink:#1a1a20;--qi-ink-2:#8a8a96;--qi-fill:rgba(0,0,0,.05);
+  --qi-solid:#333;--qi-line:#ccc;--qi-surface:#fff;--qi-card:#fff;
+  --qi-stroke:rgba(255,255,255,.34);--qi-glow:rgba(255,255,255,.6);   /* 质感描边 / 内高光 */
+  --qi-page:#f2f2f8;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(250,238,206,.44),rgba(252,242,214,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(238,208,140,.72) 0 60%,rgba(238,208,140,0) 66%),radial-gradient(ellipse 58% 60% at 112% 48%,rgba(178,156,214,.72) 0 58%,rgba(178,156,214,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(142,116,190,.62) 0 58%,rgba(142,116,190,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(206,182,216,.60) 0 56%,rgba(206,182,216,0) 62%),linear-gradient(158deg,#f6e9c6 0%,#f1e3c8 46%,#ded0ee 100%);
+  --qi-top-veil:22px;                  /* 玻璃向下延伸，扩大渐变模糊面积 */
+  --qi-top-fade:52px;                  /* 底部渐隐长度 */
+}
+.screen.qi-dark,:root.qi-dark{
+  --qi-ink:#fff;--qi-ink-2:rgba(255,255,255,.78);--qi-fill:rgba(255,255,255,.10);
+  --qi-solid:#fff;--qi-line:rgba(255,255,255,.32);--qi-surface:rgba(255,255,255,.16);--qi-card:#2c2c2e;
+  --qi-stroke:#fff;--qi-glow:#fff;   /* 深色：玻璃外框与质感描边强制纯白 */
+  --qi-page:#1c1c1e;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(246,226,178,.10),rgba(246,226,178,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(212,174,102,.34) 0 60%,rgba(212,174,102,0) 66%),radial-gradient(ellipse 58% 60% at 112% 44%,rgba(126,98,182,.62) 0 58%,rgba(126,98,182,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(52,40,104,.86) 0 58%,rgba(52,40,104,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(150,106,158,.56) 0 56%,rgba(150,106,158,0) 62%),linear-gradient(158deg,#3a3020 0%,#2e2740 48%,#382540 100%);
+  --qi-top-title-color:#fff;
+  --qi-top-glass:linear-gradient(to bottom,rgba(28,28,30,.86),rgba(28,28,30,.48) 65%,transparent);
+}
+.qy-header,.qi-topbar{
+  display:flex;align-items:center;
+  padding:var(--qi-top-pad) var(--qi-top-side) 10px;
+  position:sticky;top:0;z-index:10;
+  background:transparent;isolation:isolate;
+  transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),margin-bottom .3s cubic-bezier(.4,0,.2,1);
+  flex-shrink:0;margin-top:0;margin-bottom:0;overflow-anchor:none;
+}
+.qy-header:not(.qy-wrap){justify-content:flex-start;gap:12px}
+.qy-header.expanded,.qi-topbar.expanded{padding-bottom:44px;margin-bottom:-34px}
+.qy-header:before,.qi-topbar:before{
+  content:"";position:absolute;inset:0 0 calc(0px - var(--qi-top-veil)) 0;z-index:-1;pointer-events:none;
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  background:var(--qi-top-glass);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+}
+/* --qy-bleed 只负责抵消父级 .app-content 的真实左右内边距，让毛玻璃铺满屏幕 */
+.qy-header{
+  margin-left:calc(0px - var(--qy-bleed,20px));
+  margin-right:calc(0px - var(--qy-bleed,20px));
+}
+/* 标题：左对齐 17px/600 */
+.qy-header .qy-header-title,.qi-topbar .qi-topbar-title{
+  font-size:17px;font-weight:600;color:var(--qi-top-title-color);text-align:left;
+  flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin:0;animation:none!important;opacity:1!important;transform:none!important;
+}
+/* 返回：通透玻璃圆 + chevron.left（iOS 黑箭头） */
+.qy-header .qy-header-back,.qi-topbar .qi-topbar-back{
+  position:static;width:32px;height:32px;flex:0 0 32px;
+  display:flex;align-items:center;justify-content:center;
+  margin:0;padding:0;border-radius:50%;
+  font-size:0;line-height:0;color:var(--qi-top-title-color);
+  background:rgba(255,255,255,.30);
+  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:0 2px 10px rgba(31,38,135,.07),inset 0 1px 2px var(--qi-glow);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s;
+}
+.qy-header .qy-header-back svg,.qi-topbar .qi-topbar-back svg{width:19px;height:19px;display:block}
+.qy-header .qy-header-back .icon,.qi-topbar .qi-topbar-back .icon{width:19px;height:19px;display:flex;align-items:center;justify-content:center}
+.qy-header .qy-header-back:active,.qi-topbar .qi-topbar-back:active{opacity:.6;transform:scale(.9)}
+/* 深色全屏页（相机）上的顶部栏与状态栏 */
+.qy-header.qi-on-dark:before,.qi-topbar.qi-on-dark:before{background:var(--qi-top-glass-dark)}
+.qy-header.qi-on-dark .qy-header-title,.qi-topbar.qi-on-dark .qi-topbar-title{color:#fff}
+.app-content.qi-topbar-overlay>.qy-header{position:absolute;top:0;left:0;right:0}
+/* iframe 内容不可控：覆盖式顶部栏上半段更实，避免外部页面文字透出干扰标题 */
+.app-content.qi-topbar-overlay>.qy-header:not(.qi-on-dark):before{
+  background:linear-gradient(to bottom,rgba(242,242,248,.96),rgba(242,242,248,.88) 62%,rgba(242,242,248,.42) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);
+}
+.qy-header.qi-topbar-synth{align-self:stretch;flex-shrink:0}
+/* 复用型标题栏（相册/录音机/备忘录/VIP）保留原内部布局，只接管机制 */
+.qy-header.qy-wrap{gap:8px}
+.qy-header.qy-wrap>*{flex-shrink:0}
+.recorder-header.qy-wrap .app-top-title,
+.photo-header.qy-wrap .app-top-title{font-size:17px;font-weight:600;color:var(--qi-ink);letter-spacing:0}
+/* 让标题栏自屏幕顶起：内容延伸到状态栏之下，不再留 44px 硬边 */
+.app-content.qy-has-header{padding-top:0!important;overflow-anchor:auto}
+.app-content.qy-has-header>:not(.qy-header){overflow-anchor:auto}
+.app-page.qy-header-mode{padding-top:0!important}
+.app-page.open .app-content>.qy-header{animation:none!important;opacity:1!important;transform:none!important}
+/* 无玻璃降级 */
+.screen.no-glass .qy-header,.screen.no-glass .qi-topbar,
+.screen.no-advanced-animations .qy-header,.screen.no-advanced-animations .qi-topbar{transition:none}
+/* 关闭沉浸光感：顶栏改紧凑实体条，取消向下 22px 延伸，避免实体块盖住页面顶部内容 */
+.screen.no-glass .qy-header,.screen.no-glass .qi-topbar{padding-top:var(--qi-status-h)!important;padding-bottom:6px!important}
+.screen.no-glass .qy-header.expanded,.screen.no-glass .qi-topbar.expanded{padding-bottom:6px!important;margin-bottom:0!important}
+.screen.no-glass .qy-header:before,.screen.no-glass .qi-topbar:before{
+  inset:0 0 0 0!important;
+  background:var(--qi-page)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+}
+.screen.no-glass .qy-header.qi-on-dark:before,.screen.no-glass .qi-topbar.qi-on-dark:before{background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.5))!important}
+.screen.no-glass .qy-header .qy-header-back,.screen.no-glass .qi-topbar .qi-topbar-back{
+  background:var(--qi-fill);border-color:var(--qi-line);box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* 相机等深色页：状态栏文字与图标反白 */
+.screen.qi-topbar-on-dark .status-bar,.screen.qi-topbar-on-dark .status-left,.screen.qi-topbar-on-dark .status-right{color:#fff}
+.screen.qi-topbar-on-dark .status-bar .qi{stroke:#fff!important}
+.screen.qi-topbar-on-dark .wifi-icon svg{stroke:#fff}
+.screen.qi-topbar-on-dark .cellular-icon svg{fill:#fff}
+.screen.qi-topbar-on-dark .battery-icon{border-color:#fff}
+.screen.qi-topbar-on-dark .battery-icon::after{background:#fff}
+.screen.qi-topbar-on-dark .battery-level{background:#fff}
+.screen.qi-topbar-on-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+.screen.qi-topbar-on-dark .nav-bar{background:rgba(255,255,255,.55)}
+/* 底部导航条沉浸：内容延伸到屏幕底，home indicator 悬浮其上 */
+.app-page.qy-header-mode{padding-bottom:0!important}
+.app-page.qy-header-mode>.app-content:not(.qi-topbar-overlay){padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
+/* ===== 全局玻璃浮层：公告弹框同款「极透卡面 + 玻璃描边 + 顶部内高光 + backdrop 提亮」 =====
+   公告 / 恢复出厂 / 通用提示 / VIP / 商店搜索等弹框，与桌面长按菜单、Dock、
+   通知框、多任务卡、来电/充电卡、一键清除等玻璃浮层共用同一份材质（控制中心单独走压暗）；
+   brightness 只作用于 backdrop 采样（透出的底层内容更亮、黑字不发灰），不是给浮层整体加白曝光。 */
+.screen:not(.qi-dark):not(.no-glass) :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){
+  background:rgba(255,255,255,.04)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 var(--qi-glow),0 14px 36px rgba(31,38,135,.10)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important
+}
+.screen.qi-dark:not(.no-glass) :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){
+  background:var(--qi-surface)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important;
+  backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important
+}
+/* 关闭沉浸光感：退到实心卡面，不再有内高光与投影 */
+.screen.no-glass :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){box-shadow:none!important}
+/* ===== 弹框按键：与通话界面挂断键同源质感
+   1px 薄玻璃描边 + 单道顶部内高光 + 单层彩色柔光，无内嵌白圈、无多层阴影、无模糊 ===== */
+.screen .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){
+  border:1px solid rgba(255,255,255,.32)!important;outline:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(0,122,255,.26)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.screen .modal-dialog :is(.cancel-btn,[data-act=cancel]){
+  border:1px solid rgba(60,60,67,.12)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.90),0 4px 20px rgba(0,0,0,.08)!important
+}
+.screen .modal-dialog :is(.danger-btn,.ok-btn,[data-act=ok]){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(255,59,48,.32)!important
+}
+.screen.qi-dark .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){border-color:rgba(255,255,255,.55)!important}
+.screen.qi-dark .modal-dialog :is(.cancel-btn,[data-act=cancel]){border-color:rgba(255,255,255,.20)!important}
+/* ===== 控制中心左右顶部按键：不改底色，靠一层轻阴影把按钮衬出来 =====
+   浅玻璃圆底 + 单层柔光，白色图标加一层浅 drop-shadow，避免浅底白图标糊成一片 */
+.screen .ctrl-corner-btn,.screen .ctrl-reboot-btn{
+  opacity:1!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.45)!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.30)!important;
+  color:#fff
+}
+.screen .ctrl-corner-btn svg g,.screen .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+/* 关闭沉浸光感：控制中心变实心浅卡，白字与白图标改深色；深色主题仍用白色 */
+.screen.no-glass:not(.qi-dark) .ctrl-big-time{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.screen.no-glass:not(.qi-dark) .ctrl-corner-btn svg g,
+.screen.no-glass:not(.qi-dark) .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.screen.no-glass.qi-dark .ctrl-big-time{color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.18)}
+.screen.no-glass.qi-dark .ctrl-corner-btn svg g,
+.screen.no-glass.qi-dark .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+/* no-glass 下按钮也保留同款轻阴影 */
+.screen.no-glass .ctrl-corner-btn,.screen.no-glass .ctrl-reboot-btn{box-shadow:0 3px 10px rgba(0,0,0,.10)!important}
+/* ===== 通透元素质感 =====
+   仅在关闭沉浸光感（已移除高斯模糊层）后生效：给原本实心化的浮层加一点半透明；
+   设置列表栏 / 输入框 / 图标 / 分段栏等基础元素不参与，沉浸光感开启时完全不生效 */
+.screen.no-glass.qi-translucent :is(
+ .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
+ .app-context-menu,.task-box,.dock-bar,.system-box,
+ .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
+){background:rgba(255,255,255,.84)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.screen.qi-dark.no-glass.qi-translucent :is(
+ .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
+ .app-context-menu,.task-box,.dock-bar,.system-box,
+ .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
+){background:rgba(44,44,46,.84)!important}
+/* 通透元素质感：沉浸光感开启时被强制开启并锁定，保持蓝色半透，避免灰度误似关闭 */
+.switch.qi-disabled.qi-forced-on{opacity:.62;filter:none}
+.switch.qi-disabled.qi-forced-on .knob{opacity:1}
+
+/* ===== 控制中心：通透 + 微曝光，不过曝 =====
+   保留薄暗压底与低模糊（6px 不糊），面板/遮罩仍透出壁纸；
+   曝光只给一点点（浅色 1.07 / 深色 1.04），比纯压暗亮、比过曝暗，
+   backdrop 的提亮只作用于采样，不是给面板整体刷白。 */
+#ctrlMask{background:rgba(0,0,0,.055)!important}
+.screen.qi-dark #ctrlMask{background:rgba(0,0,0,.10)!important}
+.screen.no-glass #ctrlMask{background:rgba(0,0,0,.06)!important}
+#ctrlCenter{
+  background:rgba(18,18,28,.07)!important;
+  border:0!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.10)!important;
+  -webkit-backdrop-filter:blur(6px) saturate(1.22) brightness(1.07)!important;
+  backdrop-filter:blur(6px) saturate(1.22) brightness(1.07)!important;
+  color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.62)
+}
+.screen.qi-dark #ctrlCenter{
+  background:rgba(0,0,0,.12)!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.16)!important;
+  -webkit-backdrop-filter:blur(6px) saturate(1.15) brightness(1.04)!important;
+  backdrop-filter:blur(6px) saturate(1.15) brightness(1.04)!important
+}
+/* 关闭沉浸光感：没有模糊层，用更透的半透明暗卡保持通透 */
+.screen.no-glass #ctrlCenter{
+  background:rgba(30,30,40,.28)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.12)!important
+}
+.screen.qi-dark.no-glass #ctrlCenter{background:rgba(12,12,18,.30)!important}
+.screen.no-glass.qi-translucent #ctrlCenter{background:rgba(30,30,40,.26)!important}
+.screen.qi-dark.no-glass.qi-translucent #ctrlCenter{background:rgba(12,12,18,.28)!important}
+/* 面板内：暗底统一白字白图标，曝光下靠轻阴影保证可读 */
+#ctrlCenter .ctrl-big-time{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.72)!important}
+#ctrlCenter .slide-label{color:rgba(255,255,255,.95)!important;text-shadow:0 1px 4px rgba(0,0,0,.62)}
+#ctrlCenter .slide-bar{background:rgba(255,255,255,.22)!important;border:0!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important}
+#ctrlCenter .ctrl-corner-btn,#ctrlCenter .ctrl-reboot-btn{
+  background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.30)!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.16)!important;color:#fff
+}
+#ctrlCenter .ctrl-corner-btn svg g,#ctrlCenter .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))!important}
+#ctrlCenter #notifyBox{
+  background:rgba(0,0,0,.06)!important;border:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:none!important;color:rgba(255,255,255,.92)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+#ctrlCenter #batteryNotify{
+  background:rgba(0,0,0,.07)!important;border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+#ctrlCenter #batteryNotify span,#ctrlCenter #normalNotify{color:rgba(255,255,255,.95)!important;text-shadow:0 1px 5px rgba(0,0,0,.66)}
+/* 控制中心展开时，状态栏在亮背景上反白并加阴影，保持可读 */
+.screen.qi-ctrl-open .status-bar,.screen.qi-ctrl-open .status-left,.screen.qi-ctrl-open .status-right{color:#fff!important;text-shadow:0 1px 5px rgba(0,0,0,.85)!important}
+.screen.qi-ctrl-open .status-bar .qi{stroke:#fff!important}
+.screen.qi-ctrl-open .wifi-icon svg{stroke:#fff!important}
+.screen.qi-ctrl-open .cellular-icon svg{fill:#fff!important}
+.screen.qi-ctrl-open .battery-icon{border-color:#fff!important}
+.screen.qi-ctrl-open .battery-icon::after{background:#fff!important}
+.screen.qi-ctrl-open .battery-level:not(.low):not(.charging):not(.saver){background:#fff!important}
+.screen.qi-ctrl-open .battery-text{color:#fff!important;text-shadow:0 0 3px rgba(0,0,0,.9)!important}
+
+/* ===== 状态栏图标阴影：凡「反白 / 亮底」场景都自动带上 =====
+   控制中心、深色浏览器、相机等深色全屏页、深色主题：
+   WiFi / 流量 / 充电 / SVG 图标用 drop-shadow，电池外框 / 端点 / 电量填充用 box-shadow，
+   白字用 text-shadow，避免高曝光或浅色壁纸上糊成一片。 */
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) :is(.status-bar .qi,.wifi-icon svg,.cellular-icon svg,.charging-icon){
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.68))
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-icon{
+  box-shadow:0 1px 3px rgba(0,0,0,.55)
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-icon::after{
+  box-shadow:0 1px 2px rgba(0,0,0,.60)
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-level{
+  box-shadow:0 1px 2px rgba(0,0,0,.45)
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-text{
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.95)!important
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) :is(.status-bar,.status-left,.status-right){
+  text-shadow:0 1px 4px rgba(0,0,0,.78)
+}
+/* 控制中心内电池通知条里的图标同样补阴影 */
+#ctrlCenter #batteryNotify .battery-icon{box-shadow:0 1px 3px rgba(0,0,0,.52)!important}
+#ctrlCenter #batteryNotify .battery-icon::after{box-shadow:0 1px 2px rgba(0,0,0,.56)!important}
+#ctrlCenter #batteryNotify .qi,
+#ctrlCenter #batteryNotify .battery-icon svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.66))}
+
+
+
+</style>
+<style id="qiSameSourceLayer">
+    /* ============================================================
+       与 dami.html（qiyuOS 桌面）同源层：以下 CSS 逐字照搬 dami
+       #qyHeaderPortStyle / 弹框整套 / --qi-* 令牌 / 状态栏 / 导航 / 动画
+       ============================================================ */
+        /* ===== 与 dami.html（qiyuOS 桌面）同源的系统令牌 ===== */
+        :root {
+            --qi-status-h:44px;
+            --qi-ink:#1a1a20;--qi-ink-2:#8a8a96;--qi-fill:rgba(0,0,0,.05);
+            --qi-solid:#333;--qi-line:#ccc;--qi-surface:#fff;--qi-card:#fff;
+            --qi-stroke:rgba(255,255,255,.34);--qi-glow:rgba(255,255,255,.6);
+            --qi-page:#f2f2f8;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(250,238,206,.44),rgba(252,242,214,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(238,208,140,.72) 0 60%,rgba(238,208,140,0) 66%),radial-gradient(ellipse 58% 60% at 112% 48%,rgba(178,156,214,.72) 0 58%,rgba(178,156,214,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(142,116,190,.62) 0 58%,rgba(142,116,190,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(206,182,216,.60) 0 56%,rgba(206,182,216,0) 62%),linear-gradient(158deg,#f6e9c6 0%,#f1e3c8 46%,#ded0ee 100%);
+            --qi-card-glass:rgba(255,255,255,.25);
+            --qi-ic:#333;
+            --qi-btn-stroke:rgba(255,255,255,.28);--qi-hero-stroke:rgba(255,255,255,.78);
+            --qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;
+            --qi-modal-bg:rgba(255,255,255,.16);--qi-modal-border:rgba(255,255,255,.34);
+            --qi-modal-shadow:0 14px 36px rgba(31,38,135,.07);
+            --qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;
+            --qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;
+            --qi-modal-btn-radius:999px;--qi-modal-btn-h:44px;--qi-modal-gap:10px;
+            --qi-nav-tap-hot:14px;--qi-nav-long-hot:48px;--qi-nav-up-hot:56px;--qi-nav-hot:14px;
+            --qi-top-side:20px;                  /* 所有顶部栏左右统一留白 */
+            --qi-top-pad:calc(var(--qi-status-h) + 4px);
+            --qi-top-title-color:var(--qi-ink);
+            --qi-top-glass:linear-gradient(to bottom,#ffffff73,#ffffff2e,#ffffff08 80%,#fff0);
+            --qi-top-glass-dark:linear-gradient(to bottom,rgba(0,0,0,.58),rgba(0,0,0,.30),rgba(0,0,0,.08) 80%,transparent);
+            --qi-top-veil:22px;                  /* 玻璃向下延伸，扩大渐变模糊面积 */
+            --qi-top-fade:52px;                  /* 底部渐隐长度 */
+        }
+        .screen.qi-dark,:root.qi-dark {
+            --qi-ink:#fff;--qi-ink-2:rgba(255,255,255,.78);--qi-fill:rgba(255,255,255,.10);
+            --qi-solid:#fff;--qi-line:rgba(255,255,255,.32);--qi-surface:rgba(255,255,255,.16);--qi-card:#2c2c2e;
+            --qi-stroke:#fff;--qi-glow:#fff;
+            --qi-page:#1c1c1e;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(246,226,178,.10),rgba(246,226,178,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(212,174,102,.34) 0 60%,rgba(212,174,102,0) 66%),radial-gradient(ellipse 58% 60% at 112% 44%,rgba(126,98,182,.62) 0 58%,rgba(126,98,182,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(52,40,104,.86) 0 58%,rgba(52,40,104,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(150,106,158,.56) 0 56%,rgba(150,106,158,0) 62%),linear-gradient(158deg,#3a3020 0%,#2e2740 48%,#382540 100%);
+            --qi-card-glass:var(--qi-surface);
+            --qi-ic:#fff;
+            --qi-btn-stroke:rgba(255,255,255,.34);--qi-hero-stroke:rgba(255,255,255,.70);
+            --qi-modal-bg:var(--qi-surface);--qi-modal-border:var(--qi-stroke);
+            --qi-modal-shadow:0 14px 36px rgba(0,0,0,.34);
+            --qi-modal-title:#fff;--qi-modal-text:#fff;--qi-modal-sub:rgba(255,255,255,.7);
+            --qi-top-title-color:#fff;
+            --qi-top-glass:linear-gradient(to bottom,rgba(28,28,30,.86),rgba(28,28,30,.48) 65%,transparent);
+        }
+        .screen.no-glass,.screen.no-stroke-glass{--qi-btn-stroke:var(--qi-line);--qi-hero-stroke:var(--qi-line)}
+        /* ====== 状态栏（与 dami 完全同源：颜色 / 百分比 / 闪电 / 省电 / 低电量） ====== */
+        .status-bar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:14px;font-weight:500;position:absolute;top:0;left:0;right:0;z-index:9999;color:var(--qi-ink)}
+        .status-left{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;margin-top:1px}
+        .status-right{font-size:14px;display:flex;align-items:center;gap:4px}
+        .wifi-icon,.cellular-icon,.battery-wrap{height:14px;display:flex;align-items:center}
+        .wifi-icon{margin-top:-1.5px}.cellular-icon{margin-top:-3px}
+        .wifi-icon svg{width:16px;height:20px;fill:none;stroke:var(--qi-solid);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+        .cellular-icon svg{width:18px;height:22px;fill:var(--qi-solid)}
+        .battery-wrap{gap:2px}
+        .battery-icon{width:28px;height:14px;border:1.5px solid var(--qi-solid);border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+        .battery-icon::after{content:'';position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:var(--qi-solid);border-radius:0 1px 1px 0}
+        .battery-level{position:absolute;left:1px;top:1px;bottom:1px;width:0;max-width:22px;background:var(--qi-solid);border-radius:1px;transition:width .3s,background .3s;z-index:0}
+        .battery-level.low{background:#ff3b30}
+        .battery-level.charging{background:#34c759}
+        .battery-level.saver{background:#ffcc00}
+        .battery-text{position:relative;z-index:1;font-size:10px;font-weight:600;color:#fff;text-shadow:0 0 2px #333}
+        .battery-text.low{color:var(--qi-ink);text-shadow:none}
+        .charging-icon{font-size:12px;margin-left:1px;color:var(--qi-solid);display:none}
+        .charging-icon .qi{width:13px!important;height:13px!important}
+        .charging-icon .qi g{stroke:currentColor}
+        .charging-icon .qi path{fill:currentColor;stroke:currentColor}
+        .screen.qi-dark .status-bar,.screen.qi-dark .status-left,.screen.qi-dark .status-right{color:#fff}
+        .screen.qi-dark .battery-level,.screen.qi-dark .battery-icon::after{background:var(--qi-solid)}
+        .screen.qi-dark .battery-level:not(.low):not(.charging):not(.saver){background:#fff!important}
+        .screen.qi-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px rgba(0,0,0,.95)}
+        .screen.qi-dark .battery-text.low{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+        .screen.qi-dark .charging-icon{color:#fff}
+        /* 电池颜色优先级：充电绿 > 省电黄 > 低电量红（深色分支同样压过） */
+        .screen .battery-level.charging,.screen.qi-dark .battery-level.charging{background:#34c759!important}
+        .screen.qi-power-save .battery-level:not(.charging):not(.low),.screen.qi-dark.qi-power-save .battery-level:not(.charging):not(.low){background:#ffcc00!important}
+        .battery-icon.low .battery-level,.screen.qi-dark .battery-icon.low .battery-level{background:#ff3b30!important}
+
+        /* ===== 系统统一顶部栏：照搬 dami #qyHeaderPortStyle（动态渐变 + 高斯模糊） ===== */
+        .qy-header,.qi-topbar{
+          display:flex;align-items:center;
+          padding:var(--qi-top-pad) var(--qi-top-side) 10px;
+          position:absolute;top:0;left:0;right:0;z-index:10;
+          background:transparent;isolation:isolate;
+          transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),margin-bottom .3s cubic-bezier(.4,0,.2,1);
+          flex-shrink:0;margin-top:0;margin-bottom:0;overflow-anchor:none;
+        }
+        .qy-header:not(.qy-wrap){justify-content:flex-start;gap:12px}
+        .qy-header.expanded,.qi-topbar.expanded{padding-bottom:44px;margin-bottom:-34px}
+        .qy-header:before,.qi-topbar:before{
+          content:"";position:absolute;inset:0 0 calc(0px - var(--qi-top-veil)) 0;z-index:-1;pointer-events:none;
+          backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+          background:var(--qi-top-glass);
+          -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+          mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+        }
+        /* 标题：左对齐 17px/600 */
+        .qy-header .qy-header-title,.qi-topbar .qi-topbar-title{
+          font-size:17px;font-weight:600;color:var(--qi-top-title-color);text-align:left;
+          flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+          margin:0;animation:none!important;opacity:1!important;transform:none!important;
+        }
+        /* 返回 / 设置：通透玻璃圆 + chevron.left，与 dami 同源 */
+        .qy-header .qy-header-back,.qi-topbar .qi-topbar-back,.qy-header .settings-btn{
+          position:static;width:32px;height:32px;flex:0 0 32px;
+          display:flex;align-items:center;justify-content:center;
+          margin:0;padding:0;border-radius:50%;
+          font-size:0;line-height:0;color:var(--qi-top-title-color);
+          background:rgba(255,255,255,.30);
+          -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+          border:1px solid rgba(255,255,255,.62);
+          box-shadow:0 2px 10px rgba(31,38,135,.07),inset 0 1px 2px var(--qi-glow);
+          cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s;
+        }
+        .qy-header .qy-header-back svg,.qi-topbar .qi-topbar-back svg,.qy-header .settings-btn .qi{width:19px;height:19px;display:block}
+        .qy-header .qy-header-back:active,.qi-topbar .qi-topbar-back:active,.qy-header .settings-btn:active{opacity:.6;transform:scale(.9)}
+        /* 深色全屏页上的顶部栏与状态栏 */
+        .qy-header.qi-on-dark:before,.qi-topbar.qi-on-dark:before{background:var(--qi-top-glass-dark)}
+        .qy-header.qi-on-dark .qy-header-title,.qi-topbar.qi-on-dark .qi-topbar-title{color:#fff}
+        .screen.qi-topbar-on-dark .status-bar,.screen.qi-topbar-on-dark .status-left,.screen.qi-topbar-on-dark .status-right{color:#fff}
+        .screen.qi-topbar-on-dark .status-bar .qi{stroke:#fff!important}
+        .screen.qi-topbar-on-dark .wifi-icon svg{stroke:#fff}
+        .screen.qi-topbar-on-dark .cellular-icon svg{fill:#fff}
+        .screen.qi-topbar-on-dark .battery-icon{border-color:#fff}
+        .screen.qi-topbar-on-dark .battery-icon::after{background:#fff}
+        .screen.qi-topbar-on-dark .battery-level{background:#fff}
+        .screen.qi-topbar-on-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+        .screen.qi-topbar-on-dark .nav-bar{background:rgba(255,255,255,.55)}
+        /* 无玻璃降级：顶栏改紧凑实体条，取消向下 22px 延伸 */
+        .screen.no-glass .qy-header,.screen.no-glass .qi-topbar,
+        .screen.no-advanced-animations .qy-header,.screen.no-advanced-animations .qi-topbar{transition:none}
+        .screen.no-glass .qy-header,.screen.no-glass .qi-topbar{padding-top:var(--qi-status-h)!important;padding-bottom:6px!important}
+        .screen.no-glass .qy-header.expanded,.screen.no-glass .qi-topbar.expanded{padding-bottom:6px!important;margin-bottom:0!important}
+        .screen.no-glass .qy-header:before,.screen.no-glass .qi-topbar:before{
+          inset:0 0 0 0!important;
+          background:var(--qi-page)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+          -webkit-mask-image:none!important;mask-image:none!important;
+        }
+        .screen.no-glass .qy-header.qi-on-dark:before,.screen.no-glass .qi-topbar.qi-on-dark:before{background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.5))!important}
+        .screen.no-glass .qy-header .qy-header-back,.screen.no-glass .qi-topbar .qi-topbar-back,.screen.no-glass .qy-header .settings-btn{
+          background:var(--qi-fill);border-color:var(--qi-line);box-shadow:none;
+          -webkit-backdrop-filter:none;backdrop-filter:none;
+        }
+        /* ====== 页面 ====== */
+        .page{width:100%;height:100%;padding:100px 20px 20px;overflow-y:auto;position:absolute;top:0;left:0;opacity:0;visibility:hidden;transform:translateX(100%);transition:transform .35s cubic-bezier(.25,.46,.45,.94),opacity .35s;color:var(--qi-ink)}
+        .page.active{opacity:1;visibility:visible;transform:translateX(0)}
+        .page.swipe-behind{opacity:1;visibility:visible;transform:none;z-index:0}
+        .page.swiping{transition:none!important;z-index:2;box-shadow:-8px 0 24px rgba(0,0,0,.12)}
+        /* ===== 二级 → 一级：从右到左平移动画（照搬 dami qiSubPageEnter 的位移/时长/曲线） ===== */
+        .page.qi-back-front{opacity:1;visibility:visible;z-index:3;transition:none!important;box-shadow:-10px 0 30px rgba(0,0,0,.10)}
+        .page.qi-back-behind{opacity:1;visibility:visible;z-index:2;transition:none!important}
+        /* ====== 底部手势条 / 侧滑层（dami 导航规范） ====== */
+        .nav-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:rgba(0,0,0,.25);z-index:10000;cursor:pointer;transition:width .2s ease,background .2s ease}
+        .nav-bar::after{content:'';position:absolute;top:4px;left:0;right:0;height:var(--qi-nav-hot)}
+        .screen.qi-nav-hot-off .nav-bar::after{height:4px}
+        .nav-bar:active{width:140px;background:rgba(0,0,0,.4)}
+        .screen.qi-dark .nav-bar{background:rgba(255,255,255,.55)}
+        .screen.qi-dark .nav-bar:active{background:rgba(255,255,255,.75)}
+        .qi-nav-swipe-layer{position:absolute;inset:0;z-index:99997;pointer-events:none;background:transparent;display:none}
+        .screen.qi-nav-swipe-on .qi-nav-swipe-layer{display:block}
+
+        /* ====== 减少动画 ====== */
+        .screen.no-advanced-animations .level-card{animation:none;opacity:1}
+        .screen.no-advanced-animations :is(.level-card,.tip-card,.page,.tip-content,.tip-toggle,.switch,.qy-header,.settings-btn,.settings-close,.modal-dialog,.modal-overlay){transition:none!important;animation:none!important}
+        .screen.no-advanced-animations .switch::after,.screen.no-advanced-animations .qi-appearance-seg::before{transition:none!important;animation:none!important}
+        @keyframes modalPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+        @keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+        @keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}
+        @keyframes cardEnter{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+        .modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}
+        .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+
+        .modal-dialog{max-height:86%;overflow-y:auto}
+
+/* ===== 弹框整套：逐字照搬 dami（qiyuOS 5.2）=====
+     来源：主样式表 L11-L16 / L24 / L110 / L164 / L186 / L192 / L205-212 /
+     L225-253 / L255-262 / L308-316，以及 #qyHeaderPortStyle L610-630、L648-660。
+     层叠顺序与 dami 一致，不与本页此前写法混用。 ===== */
+.screen.qi-dark .call-card,.screen.qi-dark .charge-card,.screen.qi-dark .modal-dialog,.screen.qi-dark .common-alert,.screen.qi-dark .notify-box,.screen.qi-dark .task-card,.screen.qi-dark .app-context-menu,.screen.qi-dark .task-box,.screen.qi-dark .dock-bar,.screen.qi-dark .system-box,.screen.qi-dark .store-item,.screen.qi-dark .ios-slider-wrap,.screen.qi-dark .memo-card,.screen.qi-dark .memo-search,.screen.qi-dark .memo-chip,.screen.qi-dark .inp,.screen.qi-dark .recorder-item,.screen.qi-dark .wallpaper-btn,.screen.qi-dark .vip-dialog,.screen.qi-dark .store-search-dialog{background:var(--qi-surface)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink);backdrop-filter:blur(13px) saturate(1.06);-webkit-backdrop-filter:blur(13px) saturate(1.06)}
+.screen.qi-dark.no-glass *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* 关闭沉浸光感：深色卡片改用实心灰黑卡面（浏览器 --surface-bg 同款），避免半透无模糊 */
+.screen.qi-dark.no-glass :is(.store-item,.call-card,.charge-card,.modal-dialog,.common-alert,.notify-box,.task-card,.app-context-menu,.task-box,.dock-bar,.system-box,.ios-slider-wrap,.memo-card,.memo-search,.memo-chip,.inp,.recorder-item,.wallpaper-btn,.vip-dialog,.store-search-dialog,.app-icon,.haptic-intensity-item){background:var(--qi-card)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink)}
+.screen.qi-dark .call-card,.screen.qi-dark .charge-card,.screen.qi-dark .task-card,.screen.qi-dark .dialog-title,.screen.qi-dark .login-name,.screen.qi-dark .vip-price-btn{color:var(--qi-ink)}
+@keyframes modalPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}.modal-overlay{position:absolute;inset:0;z-index:99998;display:none;align-items:center;justify-content:center}.modal-dialog{background:rgba(255,255,255,.16);border-radius:22px;overflow:hidden;text-align:center;box-shadow:0 14px 36px rgba(31,38,135,.07);border:1px solid rgba(255,255,255,.34)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards}.call-card,.charge-card{animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 20px 50px rgba(0,0,0,.1)}
+.screen.no-glass .call-card,.screen.no-glass .charge-card,.screen.no-glass .modal-dialog{background:var(--qi-card)!important}
+.common-alert,.store-search-dialog,.vip-dialog{width:260px;padding:25px 20px}.common-alert p,.store-search-dialog p,.vip-dialog p{font-size:15px;color:var(--qi-ink);margin-bottom:20px}.vip-dialog-buttons{display:flex;gap:12px;justify-content:center}.vip-confirm,.vip-go-btn{flex:1;padding:10px 0;background:#007aff;color:#fff;border-radius:10px;border:none;font-size:15px;cursor:pointer}.common-alert-btn{width:100%;padding:10px 0;background:#007aff;color:#fff;border-radius:10px;border:none;font-size:15px;cursor:pointer}.store-search-btns{display:flex;gap:10px;justify-content:center}
+.reboot-dialog{width:280px;padding:20px 16px 16px}.dialog-title{text-align:center;padding:8px 0 18px;font-size:16px;color:var(--qi-ink);font-weight:500}.dialog-btn-wrap{display:flex;gap:10px;justify-content:center}.dialog-btn{flex:1;text-align:center;padding:11px 6px;font-size:14px;cursor:pointer;background:#007aff;color:#fff;border-radius:10px;font-weight:500;border:none;transition:transform .15s}.dialog-btn:active{transform:scale(.95)}
+.inp{width:100%;padding:12px 15px;border-radius:14px;border:none;background:var(--qi-fill);margin-bottom:15px;outline:0}.btn{padding:9px 18px;border:none;border-radius:10px;background:#007aff;color:#fff;cursor:pointer}.store-item{padding:14px;border-radius:14px;background:var(--qi-fill);margin:10px 0;display:flex;justify-content:space-between;align-items:center}
+.switch{width:44px;height:24px;border-radius:12px;background:#007aff;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}.switch.off{background:var(--qi-line)}.switch::after{content:'';width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:22px;transition:left .2s}.switch.off::after{left:2px}.display-hint{font-size:12px;color:var(--qi-ink-2);margin:10px 0 5px;padding-left:5px}
+.timi-popup{width:240px;padding:25px 20px}
+.timi-confirm{width:100%;padding:10px 0;border:none;border-radius:10px;background:#007aff;color:#fff;font-size:15px;cursor:pointer}
+.screen .modal-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important}
+.screen .call-card,.screen .charge-card,.screen .modal-dialog{background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06)}
+.screen.no-glass .ctrl-mask,.screen.no-glass .modal-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important;border:none!important}
+.screen.liquid-glass .store-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow);transition:all .2s}
+.screen.liquid-glass .store-item:active{transform:scale(.97);background:rgba(255,255,255,.35)}
+.screen.liquid-glass .recorder-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow)}
+.screen.liquid-glass .modal-dialog{background:rgba(255,255,255,.055);border:1px solid var(--qi-modal-border)!important;box-shadow:0 8px 26px rgba(31,38,135,.06),inset 0 1px 1px rgba(255,255,255,.26)}
+.screen.liquid-glass .common-alert-btn,.screen.liquid-glass .dialog-btn,.screen.liquid-glass .timi-confirm,.screen.liquid-glass .vip-confirm,.screen.liquid-glass .vip-go-btn{background:linear-gradient(135deg,rgba(0,122,255,.85),rgba(88,86,214,.85));border:1px solid rgba(255,255,255,.2);box-shadow:0 2px 8px rgba(0,122,255,.2),inset 0 1px 2px var(--qi-glow)}
+@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}.modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}.modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}@keyframes qiTaskCardOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(72px) scale(.82)}}.task-card.qi-task-out{animation:qiTaskCardOut .26s cubic-bezier(.4,0,.9,.6) forwards!important;pointer-events:none!important}.haptic-intensity{display:flex;gap:8px;margin:12px 0 6px}.haptic-intensity-item{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--qi-fill);font-size:13px;color:var(--qi-ink);cursor:pointer;transition:background .2s,color .2s,transform .15s}.haptic-intensity-item:active{transform:scale(.96)}.haptic-intensity-item.active{background:#007aff;color:#fff}.screen.no-glass .haptic-intensity-item{background:var(--qi-fill)}.screen.no-glass .haptic-intensity-item.active{background:#007aff;color:#fff}.haptic-test-btn{width:100%;margin-top:18px;padding:12px 0;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}.haptic-test-btn:active{transform:scale(.97)}:root{--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;--qi-modal-bg:rgba(255, 255, 255, 0.16);--qi-modal-border:rgba(255, 255, 255, 0.34);--qi-modal-shadow:0 14px 36px rgba(31, 38, 135, 0.07);--qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:44px;--qi-modal-gap:10px}.screen .modal-dialog{width:var(--qi-modal-w)!important;padding:var(--qi-modal-pad)!important;border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;text-align:center!important;color:var(--qi-modal-text);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .modal-dialog .dialog-title{font-size:16px!important;font-weight:600!important;line-height:1.5;text-align:center!important;color:var(--qi-modal-title)!important;margin:0 0 18px!important;padding:0!important}.screen .modal-dialog p{font-size:15px!important;font-weight:500!important;line-height:1.5;color:var(--qi-modal-text)!important;margin:0 0 20px!important}.screen .modal-dialog .display-hint{font-size:12px!important;color:var(--qi-modal-sub)!important;line-height:1.5;text-align:center;margin:0 0 14px!important}.screen .modal-dialog .dialog-btn-wrap,.screen .modal-dialog .store-search-btns,.screen .modal-dialog .vip-dialog-buttons,.screen .modal-dialog>div[style*="display:flex"]{display:flex;gap:var(--qi-modal-gap)!important;justify-content:center}.screen .modal-dialog .common-alert-btn,.screen .modal-dialog .dialog-btn,.screen .modal-dialog .timi-confirm,.screen .modal-dialog .vip-confirm,.screen .modal-dialog .vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;border-radius:var(--qi-modal-btn-radius)!important;border:none!important;background:var(--qi-modal-accent)!important;color:#fff!important;font-size:15px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;transition:transform .15s}.screen .modal-dialog .common-alert-btn{width:100%}.screen .modal-dialog .common-alert-btn:active,.screen .modal-dialog .dialog-btn:active,.screen .modal-dialog .timi-confirm:active,.screen .modal-dialog .vip-confirm:active{transform:scale(.95)}.screen .modal-dialog .cancel-btn,.screen .modal-dialog [data-act=cancel]{background:var(--qi-card)!important;color:var(--qi-ink)!important;border:1px solid var(--qi-line)!important;font-weight:500!important}.screen .modal-dialog .danger-btn,.screen .modal-dialog .ok-btn,.screen .modal-dialog [data-act=ok]{background:var(--qi-modal-danger)!important;color:#fff!important}.screen .modal-dialog input.inp,.screen .modal-dialog input[type=text]{width:100%!important;height:40px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;color:var(--qi-ink)!important;font-size:15px!important;margin:0 0 14px!important;box-sizing:border-box!important;outline:0}.screen .modal-dialog #emojiInput{font-size:20px!important;text-align:center}.screen .call-card,.screen .charge-card{border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .call-card .charge-card-title,.screen .charge-card .charge-card-title{font-size:15px!important;font-weight:600!important}.screen .modal-overlay.qi-closing{animation:qiOverlayFadeOut .28s ease forwards!important}.screen .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}.screen.no-advanced-animations .call-card,.screen.no-advanced-animations .charge-card,.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .modal-overlay.qi-closing>:first-child{animation:none!important}.screen.no-advanced-animations .modal-overlay.qi-closing{animation:none!important}
+ .calc-btn,.dial-key,.login-edit-avatar,.camera-shot-btn,.camera-side-btn,.memo-card,.memo-chip,.memo-icon-btn,
+ .memo-search,.system-box,.store-item,.recorder-item,.vip-price-btn,.login-bar,.store-search-inp,
+ .store-search-btn,.ios-slider-wrap,.ctrl-corner-btn,.ctrl-reboot-btn,.hang-btn-bottom,
+ .update-btn,.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn,.wallpaper-btn,
+ .haptic-intensity-item,.color-swatch,.preset-dot,.color-edit-btn,.memo-empty-btn,.task-box,
+ .restore-app-row,.settings-item,.br-list-item,.br-menu,.tab-card,.url-wrap,.engine-list-item,
+ .q-link .qic,.qi-cam-pro,.store-row .sr-ic,.qi-topbar-back,.qy-header-back,#batteryNotify
+){border-color:var(--qi-stroke)!important}
+/* 更新公告 / 恢复出厂：完全复用系统 .modal-overlay + .modal-dialog */
+#qiNoticeOv .qi-notice-body{font-size:13px;line-height:1.7;color:var(--qi-modal-text);text-align:left;max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 0 14px}
+#qiResetOv .qi-warn{font-size:13px;line-height:1.75;color:var(--qi-modal-text);text-align:left;margin:0 0 18px}
+.qi-check{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 16px;font-size:12.5px;color:var(--qi-modal-sub);cursor:pointer}
+.qi-check input{width:17px;height:17px;margin:0;accent-color:var(--qi-modal-accent)}
+#qiResetOv .dialog-title{color:var(--qi-modal-danger)!important}
+.dialog-btn:disabled{opacity:.45;cursor:not-allowed}
+.screen{--qi-btn-stroke:rgba(255,255,255,.28);--qi-hero-stroke:rgba(255,255,255,.78)}
+.screen.qi-dark{--qi-btn-stroke:rgba(255,255,255,.34);--qi-hero-stroke:rgba(255,255,255,.70)}
+.screen.no-stroke-glass,.screen.no-glass{--qi-btn-stroke:var(--qi-line);--qi-hero-stroke:var(--qi-line)}
+.screen :is(
+ .btn,.wallpaper-btn,.qi-music-btn,.qi-music-play,.dialog-btn,.common-alert-btn,.timi-confirm,
+ .vip-go-btn,.update-btn,.store-search-btn,.ctrl-corner-btn,.ctrl-reboot-btn,.memo-icon-btn,
+ .memo-empty-btn,.camera-side-btn,.hang-btn-bottom,.qi-sw-btn,.qi-rec-mini,.qi-rec-record,
+ .about-update-btn
+){border:1px solid var(--qi-btn-stroke)!important}
+/* ===== 全局玻璃浮层：公告弹框同款「极透卡面 + 玻璃描边 + 顶部内高光 + backdrop 提亮」 =====
+   材质数值 / 令牌与 dami (3) (1).html L781-L812 逐字一致；选择器按本页 DOM 收窄到
+   .modal-dialog —— 新版 dami 的 :is(...) 全清单含 dock-bar / task-card / store-item 等
+   桌面组件且带 !important，照搬会误伤本页设置里的 .store-item 入口卡片。
+   brightness 只作用于 backdrop 采样（透出的底层内容更亮、黑字不发灰），不是整体加白曝光。 */
+.screen:not(.qi-dark):not(.no-glass) .modal-dialog{
+  background:rgba(255,255,255,.04)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 var(--qi-glow),0 14px 36px rgba(31,38,135,.10)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important
+}
+.screen.qi-dark:not(.no-glass) .modal-dialog{
+  background:var(--qi-surface)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important;
+  backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important
+}
+/* 关闭沉浸光感：退到实心卡面，不再有内高光与投影 */
+.screen.no-glass .modal-dialog{box-shadow:none!important}
+/* ===== 弹框按键：与通话界面挂断键同源质感
+   1px 薄玻璃描边 + 单道顶部内高光 + 单层彩色柔光，无内嵌白圈、无多层阴影、无模糊 ===== */
+.screen .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){
+  border:1px solid rgba(255,255,255,.32)!important;outline:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(0,122,255,.26)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.screen .modal-dialog :is(.cancel-btn,[data-act=cancel]){
+  border:1px solid rgba(60,60,67,.12)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.90),0 4px 20px rgba(0,0,0,.08)!important
+}
+.screen .modal-dialog :is(.danger-btn,.ok-btn,[data-act=ok]){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(255,59,48,.32)!important
+}
+.screen.qi-dark .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){border-color:rgba(255,255,255,.55)!important}
+.screen.qi-dark .modal-dialog :is(.cancel-btn,[data-act=cancel]){border-color:rgba(255,255,255,.20)!important}
+
+</style>
+<style id="qiStockAdapt">
+/* ============================================================
+   股市结构适配层 v2：基于新版原版 股市.html 桥接 dami 同源层
+   —— #qyHeaderPortStyle / 弹框整套 / --qi-* 令牌逐字照搬；本层只做
+      选择器作用域桥接、主页顶栏定位、特色主题，不改 dami 原文。
+   ============================================================ */
+
+/* 容器：删除全面屏自适应开关与 375×667 手机框束缚，默认就是自适应全屏。
+   body 不再 flex 居中 + #101018 黑边；phone 不再固定宽高 / 圆角 / 投影。 */
+body{background:var(--bg);display:block;min-height:100vh;overflow:hidden}
+.phone.screen,.phone.screen.fullscreen-adaptive{
+  width:100vw;height:100vh;border-radius:0;box-shadow:none;
+}
+.phone.screen .modal-overlay{border-radius:0!important}
+.phone.screen{
+  background-color:var(--bg);
+  background-image:var(--qi-dami-wall,none);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  /* 原版 body 的 color 是计算值继承，只在 :root 改变量不会改变已继承的字色 */
+  color:var(--qi-ink);
+}
+.phone.screen .app-container{padding-top:44px}
+.phone.screen .main-view{flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ===== 主页顶栏：不用渐变模糊；金色字就是标题，与返回 / 设置按键平行 =====
+   主页没有 .qy-header / .qi-topbar 元素，dami 顶栏玻璃只属于二级页。
+   旧版那条全局 `.qy-header:before{display:none}` 实为误伤二级页，已删除；
+   #qyHeaderPortStyle 原文逐字保留，二级页直接复用 dami 的渐变模糊。 */
+.phone.screen .back-btn,.phone.screen .settings-btn{
+  top:52px;width:34px;height:34px;z-index:21;
+  background:rgba(255,255,255,.30);border:1px solid var(--qi-stroke);
+  color:var(--qi-ink);opacity:1;
+  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+}
+.phone.screen .back-btn svg{width:19px;height:19px;display:block}
+.phone.screen .settings-btn .ic,.phone.screen .settings-btn svg{width:19px;height:19px;display:block;color:var(--qi-ink)}
+.phone.screen .settings-btn [data-ic]{display:block;width:19px;height:19px}
+.phone.screen > .app-container > .title{
+  position:absolute;top:52px;left:0;right:0;height:34px;line-height:34px;
+  text-align:center;margin:0;z-index:21;pointer-events:none;
+  font-size:20px;font-weight:700;letter-spacing:2px;
+  /* 原版 .title 金色渐变，逐字照搬 */
+  background:linear-gradient(135deg,#d4a848,#f0d68a,#c49530);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.phone.screen .subtitle{display:none}
+/* 金色标题已上移到顶栏行（top:52px），信息区让出 44px 顶栏高度，避免叠字 */
+.phone.screen .fixed-header{padding-top:44px;position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ===== 弹框：遮罩纯透明（无高斯模糊），UI 逐字复用 dami =====
+   · 遮罩 .modal-overlay：background:transparent / backdrop-filter:none；
+     点空白关闭；无入场淡入，退场仍走 dami 的 qiOverlayFadeOut（.qi-closing）
+   · 卡面 .modal-dialog：同源层已逐字包含 dami 的 --qi-modal-* 全套
+     （280px / 20px / 22px / rgba(255,255,255,.16) / blur(13px) saturate(1.06)）
+     以及 .dialog-title / p / .dialog-btn-wrap / .dialog-btn / input.inp 规则
+   · 本层只做「股市原版类名 → dami 令牌」的桥接；不再自创尺寸、颜色、伪层 */
+.screen .modal-overlay{
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.screen .modal-overlay:not(.qi-closing){animation:none!important}
+/* 旧版自创的全屏模糊伪层：彻底停用（含 no-glass 分支），遮罩保持纯透明 */
+.screen .modal-overlay::before,.screen .modal-overlay::after{display:none!important}
+
+/* 通用提示 / 开局赠送：股市类名 .common-alert-dialog 桥接到 dami 卡面令牌 */
+.screen .common-alert-dialog{
+  width:var(--qi-modal-w)!important;max-width:85%;padding:var(--qi-modal-pad)!important;
+  border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;
+  background:var(--qi-modal-bg);color:var(--qi-modal-text);
+  box-shadow:var(--qi-modal-shadow);text-align:center!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06);
+  animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards;
+  max-height:86%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+.screen .modal-dialog{max-height:86%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* dami #qyHeaderPortStyle 里「全局玻璃浮层」规则带 ID 级 !important，会把浅色
+   卡面压成 rgba(255,255,255,.04) + brightness(1.08) 提亮（既不像 dami 卡面，又过曝）。
+   用 overlay ID 的 :is() 提高特异性，恢复 dami 基础卡面 --qi-modal-bg + blur(13px)。 */
+html body:not(.no-glass) .phone.screen:not(.qi-dark):not(.no-glass) :is(
+  #settingsOverlay,#authorOverlay,#tutorialOverlay,#announcementOverlay,
+  #stockWelcomeDialog,#commonAlertOverlay,#holdingDetailOverlay,
+  #assetInfoOverlay,#chartOverlay) :is(.modal-dialog,.common-alert-dialog){
+  background:var(--qi-modal-bg)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.06)!important;
+  backdrop-filter:blur(13px) saturate(1.06)!important;
+}
+/* 关闭沉浸光感：本页开关实际只给 body 加 no-glass（.screen 的类由同源层独立维护），
+   而 dami #qyHeaderPortStyle 的浅色浮层规则带 ID 级 !important；
+   故降级也用含 ID 的 :is() 提高特异性，逐字套用 dami 的实体卡面 / 顶栏值。 */
+body.no-glass .phone.screen :is(
+  #settingsOverlay,#authorOverlay,#tutorialOverlay,#announcementOverlay,
+  #stockWelcomeDialog,#commonAlertOverlay,#holdingDetailOverlay,
+  #assetInfoOverlay,#chartOverlay) :is(.modal-dialog,.common-alert-dialog){
+  background:var(--qi-card)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.no-glass .phone.screen .qy-header:before{
+  inset:0 0 0 0!important;background:var(--qi-page)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+}
+/* 标题：股市用 h3，取 dami .dialog-title 同值 */
+.screen :is(.modal-dialog,.common-alert-dialog) h3{
+  font-size:16px!important;font-weight:600!important;line-height:1.5;
+  color:var(--qi-modal-title)!important;text-align:center!important;margin:0 0 18px!important;
+}
+/* 说明 / 段落 / 内联文字：统一 dami 文本色，深色主题不残留原版黑字 */
+.screen :is(.modal-dialog,.common-alert-dialog) :is(p,div[style*="color"]){
+  color:var(--qi-modal-text)!important;
+}
+.screen :is(.modal-dialog,.common-alert-dialog) .dialog-btn-wrap{
+  display:flex;gap:var(--qi-modal-gap)!important;justify-content:center;
+}
+/* 按钮：.dialog-btn 已由同源层 dami 规则命中（胶囊 --qi-modal-btn-radius /
+   --qi-modal-btn-h / 600），不再自创 border-radius:10px 覆盖；
+   这里只补 .common-alert-dialog 内的按钮，同款令牌 */
+.screen .common-alert-dialog .common-alert-btn{
+  width:100%;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;
+  border-radius:var(--qi-modal-btn-radius)!important;border:none!important;
+  background:var(--qi-modal-accent)!important;color:#fff!important;
+  font-size:14px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;
+}
+.screen .common-alert-dialog .common-alert-btn:active{transform:scale(.95)}
+
+/* ===== 弹框内所有「栏」：逐字套用 dami 的轮廓玻璃 =====
+   dami 原文注释：「与 .store-item 等系统栏同一套轮廓玻璃：卡片变量 +
+   描边 + 内高光」，见 .qi-appearance-seg / .settings-item：
+     background:var(--qi-fill)
+     border:1px solid var(--qi-stroke)
+     box-shadow:inset 0 1px 0 var(--qi-glow)
+   旧版只写了 background:var(--qi-fill) + border-color:var(--qi-line)：
+   .switch-row 的 border-width 还是 0（等于没描边）、.store-item 是灰边
+   无内高光，且主界面卡片规则还让 .store-item 单独带 blur(14px)——
+   这就是「部分栏有玻璃轮廓、部分是实心灰块」的根因。
+   这里把弹框里所有栏统一到同一套 dami 值，并去掉内部嵌套 blur
+   （弹框卡面本身已有 blur(13px)，栏内再叠会采样失效 / 观感不一致）。
+   输入框不并入：dami 对 .modal-dialog input.inp 有专门规范，见下一条。 */
+.screen :is(.modal-dialog,.common-alert-dialog) :is(
+  .switch-row,.store-item,.holding-detail-row,.sound-vol-row,
+  .sound-test-btn,.theme-opt,canvas){
+  background:var(--qi-fill)!important;
+  border:1px solid var(--qi-stroke)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 var(--qi-glow)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  color:var(--qi-ink)!important;
+}
+/* 输入框：逐字沿用 dami .screen .modal-dialog input.inp 的 10px / 40px / 灰底 */
+.screen :is(.modal-dialog,.common-alert-dialog) .stock-qty-row input{
+  height:40px!important;padding:8px 12px!important;border-radius:10px!important;
+  border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;
+  color:var(--qi-ink)!important;font-size:15px!important;box-sizing:border-box!important;
+}
+.screen :is(.modal-dialog,.common-alert-dialog) .store-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 14px;margin:6px 0;
+}
+.screen :is(.modal-dialog,.common-alert-dialog) :is(.switch-label,.holding-detail-value){color:var(--qi-ink)!important}
+/* 说明文字 = dami .display-hint：12px / --qi-modal-sub（纯文字，不是栏） */
+.screen :is(.modal-dialog,.common-alert-dialog) :is(.switch-description,.holding-detail-label){
+  color:var(--qi-modal-sub)!important;font-size:12px!important;line-height:1.5;
+}
+/* 开关：dami 原版就是纯色胶囊无描边，只把颜色令牌化 */
+.screen :is(.modal-dialog,.common-alert-dialog) .switch{background:var(--qi-modal-accent)}
+.screen :is(.modal-dialog,.common-alert-dialog) .switch.off{background:var(--qi-line)}
+.screen :is(.modal-dialog,.common-alert-dialog) .switch::after{background:#fff}
+/* 关闭钮：dami 没有 .modal-close 规则，圆形玻璃钮统一取 .qy-header-back 原值
+   （rgba(255,255,255,.30) + 白描边 + 内高光 + blur(12px) saturate(180%)） */
+.screen :is(.modal-dialog,.common-alert-dialog) .modal-close{
+  width:32px;height:32px;border-radius:50%;padding:0;
+  color:var(--qi-top-title-color)!important;
+  background:rgba(255,255,255,.30)!important;
+  border:1px solid rgba(255,255,255,.62)!important;
+  box-shadow:0 2px 10px rgba(31,38,135,.07),inset 0 1px 2px var(--qi-glow)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+}
+/* 关闭沉浸光感：栏按 dami 降级为实体（.app-root.no-glass :is(.settings-item...) 同款） */
+body.no-glass .phone.screen :is(
+  #settingsOverlay,#authorOverlay,#tutorialOverlay,#announcementOverlay,
+  #stockWelcomeDialog,#commonAlertOverlay,#holdingDetailOverlay,
+  #assetInfoOverlay,#chartOverlay) :is(.switch-row,.store-item,.holding-detail-row,.sound-vol-row,.sound-test-btn,.theme-opt,canvas){
+  background:var(--qi-card)!important;border-color:var(--qi-stroke)!important;box-shadow:none!important;
+}
+/* 深色 / 关闭沉浸光感：按 dami 降级为实体卡面 */
+.screen.qi-dark :is(.modal-dialog,.common-alert-dialog){
+  background:var(--qi-surface)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink);
+}
+.screen.no-glass :is(.modal-dialog,.common-alert-dialog){
+  background:var(--qi-card)!important;border-color:var(--qi-line)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+/* 开局赠送：原版 DOM / 文案 / 金额逐字保留，只让排版跟 dami 段落走 */
+.screen #stockWelcomeDialog .modal-dialog div[style*="font-size:15px"]{
+  color:var(--qi-modal-text)!important;font-size:15px!important;line-height:1.8!important;
+}
+
+/* ===== 主界面卡片：桥接 dami --qi-* 令牌 ===== */
+.phone.screen .info-panel,.phone.screen .stat-panel{
+  background:var(--card);border-color:var(--line);color:var(--qi-ink);
+  -webkit-backdrop-filter:blur(14px) saturate(1.06);backdrop-filter:blur(14px) saturate(1.06);
+}
+.phone.screen .info-panel span,.phone.screen .info-panel>div{color:var(--qi-ink)}
+.phone.screen .info-panel span span{color:var(--qi-ink)}
+.phone.screen .stat-item{background:var(--qi-fill);color:var(--qi-ink);border:1px solid var(--qi-line)}
+.phone.screen .market-toggle-btn{background:var(--qi-fill);color:var(--qi-ink);border:1px solid var(--qi-line)}
+.phone.screen .market-toggle-btn.active{background:var(--qi-modal-accent);color:#fff;border-color:transparent}
+.phone.screen .market-toggle-btn.volatile-active{background:#ff9500;color:#fff;border-color:transparent}
+.phone.screen .store-item,.phone.screen .result-panel .store-item{
+  background:var(--card);border:1px solid var(--line);color:var(--qi-ink);
+  -webkit-backdrop-filter:blur(14px) saturate(1.06);backdrop-filter:blur(14px) saturate(1.06);
+}
+.phone.screen .store-item span,.phone.screen .store-item b,.phone.screen .store-item div{color:var(--qi-ink)}
+.phone.screen .store-item .btn{background:var(--qi-modal-accent);color:#fff;border:none}
+.phone.screen .store-item .btn[style*="ff3b30"]{background:#ff3b30!important}
+.phone.screen .store-item .btn[style*="ff9500"]{background:#ff9500!important}
+.phone.screen .stock-qty-btn{background:var(--qi-modal-accent);color:#fff;border:none}
+.phone.screen .inp,.phone.screen .stock-qty-row input{background:var(--qi-fill);color:var(--qi-ink);border:1px solid var(--qi-line)}
+.phone.screen .result-panel>div>div[style*="rgba(0,0,0,0.05)"]{background:var(--card)!important;border:1px solid var(--line)}
+.phone.screen.no-glass .info-panel,.phone.screen.no-glass .stat-panel,
+.phone.screen.no-glass .store-item{background:var(--qi-card);border-color:var(--qi-line);backdrop-filter:none;-webkit-backdrop-filter:none}
+.phone.screen .status-bar{color:var(--qi-ink)}
+.phone.screen .gesture-bar.nav-bar::after{height:var(--qi-nav-hot)}
+
+/* ===== 全屏沉浸：玻璃层向上罩住状态栏（0~44px），向下渐隐 60px =====
+   状态栏一起参与模糊 → 更沉浸；纯 blur + 轻压暗，不叠白 / 不提饱和（防过曝）。 */
+.phone.screen .fixed-header.compact{
+  position:absolute;top:44px;left:0;right:0;z-index:50;height:44px;
+  padding:4px 12px;gap:0;
+  background:transparent;border-bottom:1px solid rgba(0,0,0,.06);
+}
+.phone.screen.qi-dark .fixed-header.compact{border-bottom-color:var(--qi-line)}
+/* 单伪层（条本体不带 backdrop-filter，避免嵌套采样失效）：
+   inset 上移 44px 罩住状态栏，下移 60px 罩住列表首行，底部 mask 渐隐 */
+.phone.screen .fixed-header.compact::before{
+  content:'';position:absolute;inset:-44px 0 -60px 0;z-index:0;pointer-events:none;
+  background:rgba(0,0,0,.045);
+  -webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 60%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 60%,transparent 100%);
+}
+.phone.screen.qi-dark .fixed-header.compact::before{background:rgba(0,0,0,.12)}
+/* 关闭沉浸光感：按 dami 降级为实体条 */
+.phone.screen.no-glass .fixed-header.compact::before{
+  inset:0;background:rgba(240,240,246,.80);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  -webkit-mask-image:none;mask-image:none;
+}
+.phone.screen.qi-dark.no-glass .fixed-header.compact::before{background:var(--qi-page)}
+.phone.screen .fixed-header.compact .subtitle,
+.phone.screen .fixed-header.compact .info-panel,
+.phone.screen .fixed-header.compact .stat-panel{display:none}
+.phone.screen .fixed-header.compact .market-toggle-row{margin:0;justify-content:flex-start;flex-wrap:nowrap;overflow:hidden}
+.phone.screen .fixed-header.compact .market-toggle-btn{padding:4px 8px;font-size:11px;white-space:nowrap;position:relative;z-index:1}
+.phone.screen .fixed-header.compact~.result-panel{padding-bottom:20px}
+
+/* ===== 二级页顶栏：逐字复用 dami #qyHeaderPortStyle =====
+   同源层已有 .qy-header（absolute top:0 / padding var(--qi-top-pad) 含状态栏 /
+   ::before 渐变玻璃 blur(20px) saturate(180%) / 玻璃返回键 / 17px 标题）。
+   旧适配层用 position:relative + ::before{display:none} 把它降级成紧凑条，
+   造成「丑 / 标题偏 / 状态栏不沉浸 / 色块不一致 / 无渐变模糊」——整段删除。
+   本层只补：二级页从屏幕顶部开始（状态栏沉浸）、标题绝对居中、色块统一令牌。 */
+.page.theme-page{
+  position:absolute;top:0;left:0;right:0;bottom:0;z-index:30;
+  background:var(--qi-page);display:none;flex-direction:column;
+  padding:0;box-sizing:border-box;
+  will-change:transform,opacity;box-shadow:-8px 0 24px rgba(0,0,0,.08);
+}
+.page.theme-page.active{display:flex}
+/* 顶栏沿用 dami 原文；抵消 --qy-bleed 外扩，玻璃正好铺满二级页 */
+.page.theme-page .qy-header{margin-left:0;margin-right:0}
+/* 返回键脱离 flex 流 → 标题占满整行且绝对居中；键材质沿用 dami 玻璃圆钮 */
+.page.theme-page .qy-header-back{
+  position:absolute;left:var(--qi-top-side);top:var(--qi-top-pad);z-index:2;
+}
+.page.theme-page .qy-header-title{
+  flex:1;min-width:0;text-align:center;color:var(--qi-top-title-color);
+  font-size:17px;font-weight:600;padding:0 44px;
+}
+/* 二级页开关行 / 音量行：与弹框内同一套 dami 轮廓玻璃（描边 + 内高光）。
+   .theme-opt / .sound-test-btn 由后面片段 E 单独管（含 .active 选中态），避免特异性冲突。 */
+.page.theme-page :is(.switch-row,.sound-vol-row){
+  background:var(--qi-fill);border:1px solid var(--qi-stroke);border-radius:14px;
+  box-shadow:inset 0 1px 0 var(--qi-glow);color:var(--qi-ink);
+}
+.page.theme-page .switch-label{color:var(--qi-ink)}
+.page.theme-page :is(.switch-description,.sound-vol-row label){color:var(--qi-ink-2)}
+.page.theme-page .sound-vol-val{color:var(--qi-ink)}
+.page.theme-page .switch{background:var(--qi-modal-accent)}
+.page.theme-page .switch.off{background:var(--qi-line)}
+/* 顶栏按 dami 原文是 absolute（脱离 flex 流，内容可穿过玻璃），故滚动区
+   必须让出「状态栏 + 顶栏」高度，否则首个主题按钮会被顶栏盖住。 */
+.sub-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(var(--qi-top-pad) + 42px) 14px 28px;scrollbar-width:thin}
+/* 转场时脱离 flex 流（Web Animations 按 dami 参数接管）；二级页与顶栏同从 top:0 起 */
+.app-container.qi-view-transition>.main-view{position:absolute;top:44px;left:0;right:0;bottom:0;flex:none!important;margin:0;overflow:hidden;will-change:transform;z-index:2}
+.app-container.qi-view-transition>.page.theme-page{position:absolute;top:0;left:0;right:0;bottom:0;will-change:transform;z-index:30}
+.main-view.qi-back-front{display:flex!important;z-index:3!important}
+.main-view.swipe-behind{z-index:2}
+.main-view.swiping,.page.theme-page.swiping{transition:none!important}
+.setting-section-title{font-size:11px;color:var(--qi-ink-2);letter-spacing:1px;margin:14px 2px 6px;display:flex;align-items:center;gap:6px}
+.setting-section-title:before{content:'';width:3px;height:11px;border-radius:2px;background:var(--qi-modal-accent)}
+/* ===== 主题 / 音效控件：统一 dami 轮廓玻璃 =====
+   .theme-opt / .sound-vol-row / .sound-test-btn 旧版是 var(--qi-line) 灰边、
+   无内高光，与已修好的开关行不一致；这里全部对齐
+   「var(--qi-fill) + 1px --qi-stroke + inset 0 1px 0 --qi-glow」。 */
+.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 6px}
+.theme-opt{
+  padding:10px 6px;border-radius:14px;border:1px solid var(--qi-stroke);
+  background:var(--qi-fill);box-shadow:inset 0 1px 0 var(--qi-glow);
+  color:var(--qi-ink);font-size:12px;cursor:pointer;transition:transform .15s,background .2s;
+}
+.theme-opt:active{transform:scale(.96)}
+.theme-opt.active{background:var(--qi-modal-accent);color:#fff;border-color:transparent;
+  box-shadow:inset 0 1px 0 var(--qi-glow);font-weight:600}
+.sound-vol-row{display:flex;align-items:center;gap:10px;padding:8px 12px;margin:6px 0}
+.sound-vol-row input[type=range]{flex:1;accent-color:var(--qi-modal-accent);min-width:0}
+.sound-vol-row label{font-size:11px;color:var(--qi-ink-2);white-space:nowrap}
+.sound-vol-val{font-size:11px;color:var(--qi-ink);min-width:34px;text-align:right}
+.sound-test-btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.sound-test-btn{
+  flex:1;min-width:68px;padding:8px 4px;border-radius:14px;
+  border:1px solid var(--qi-stroke);background:var(--qi-fill);
+  box-shadow:inset 0 1px 0 var(--qi-glow);
+  color:var(--qi-ink);font-size:11px;cursor:pointer;transition:transform .12s;
+}
+.sound-test-btn:active{transform:scale(.96)}
+
+/* ===== 主题：默认 = 原版观感，其余为特色皮肤 =====
+   「默认」逐字用原版 :root 的 --bg / --card-bg / --card-border，
+   不加任何色调覆盖；浅色半透明玻璃 + 金色标题 + 蓝色按钮，和原版差不多。 */
+body.skin-default .phone.screen{
+  --bg:#f0f0f6;
+  --card:rgba(255,255,255,.28);
+  --line:rgba(255,255,255,.45);
+}
+body.skin-night .phone.screen{--bg:#0b0e14;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.09)}
+body.skin-paper .phone.screen{--bg:#f2ece0;--card:rgba(255,255,255,.55);--line:rgba(60,50,35,.16)}
+body.skin-aurora .phone.screen{--bg:#eef3ff;--card:rgba(255,255,255,.48);--line:rgba(70,90,160,.18)}
+body.skin-ink .phone.screen{--bg:#e9e9e6;--card:rgba(255,255,255,.52);--line:rgba(40,40,40,.16)}
+body.dark-mode:not(.skin-night){background:#101018}
+/* 「默认」独占一行，作为首选更醒目 */
+.theme-opt[data-skin="default"]{grid-column:1/-1}
+
+/* toast / 通用提示桥接 dami 卡面 */
+#qiToast{background:var(--qi-card);color:var(--qi-ink);border:1px solid var(--qi-line)}
+
+</style>
+<!-- 状态栏统一样式：与主系统同一套，文字与图标随深浅色反白 -->
+<style id="qiStatusBarUnify">
+:root{--qi-status-h:44px;--qi-topbar-fg:var(--qi-solid,#333)}
+:root.qi-dark,.screen.qi-dark,body.qi-dark,body.dark-mode,body.dark-pro,
+:root.qi-topbar-on-dark,.screen.qi-topbar-on-dark,body.qi-browser-dark{--qi-topbar-fg:#fff}
+.status-bar,.music-status-bar{
+  height:44px!important;display:flex!important;justify-content:space-between!important;
+  align-items:center!important;padding:0 22px!important;
+  font-size:14px!important;font-weight:500!important;
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  position:absolute!important;top:0!important;left:0!important;right:0!important;
+  color:var(--qi-topbar-fg)!important;
+}
+.status-bar{z-index:9999!important}
+.status-left,.music-status-left,.status-right,.music-status-right{color:var(--qi-topbar-fg)!important}
+.status-left,.music-status-left{font-size:15px!important;font-weight:600!important;display:flex!important;align-items:center!important;gap:6px!important;margin-top:1px!important}
+.status-right,.music-status-right{font-size:14px!important;display:flex!important;align-items:center!important;gap:4px!important}
+.status-bar .qi,.music-status-bar .qi,.status-right .qi,.music-status-right .qi{stroke:var(--qi-topbar-fg)!important}
+.wifi-icon svg,.music-wifi-icon svg{stroke:var(--qi-topbar-fg)!important}
+.cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
+.battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
+.battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+</head>
+<body>
+<div class="phone screen" id="screen">
+    <div class="app-container">
+        <!-- 状态栏 -->
+        <div class="status-bar" id="statusBar">
+            <div class="status-left"><span id="statusTime">12:00</span></div>
+            <div class="status-right">
+                <span class="wifi-icon"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><circle cx="12" cy="20" r="1"></circle></svg></span>
+                <span class="cellular-icon"><svg viewBox="0 0 24 24"><rect x="1" y="18" width="4" height="4" rx="1"></rect><rect x="7" y="14" width="4" height="8" rx="1"></rect><rect x="13" y="10" width="4" height="12" rx="1"></rect><rect x="19" y="6" width="4" height="16" rx="1"></rect></svg></span>
+                <div class="battery-wrap">
+                    <div class="battery-icon" id="batteryIcon"><div class="battery-level" id="batteryLevel" style="width:22px;"></div><span class="battery-text" id="batteryText" style="display:none;"></span></div>
+                    <span class="charging-icon" id="chargingIcon" data-ic="bolt" style="display:none;"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="back-btn" id="backBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></div>
+        <div class="settings-btn" id="settingsBtn"><span data-ic="gear"></span></div>
+        <h1 class="title">✦ 股市模拟器 ✦</h1>
+
+        <div class="main-view" id="mainView">
+        <div class="fixed-header" id="fixedHeader">
+            <p class="subtitle">模拟交易 · 实时行情 · by qiyuOS</p>
+            <div class="info-panel">
+                <div><span class="label-dot dot-gold"></span>总资产：<span id="totalAsset">¥0.00</span></div>
+                <div><span class="label-dot dot-green"></span>可用资金：<span id="availableCash">¥0.00</span></div>
+                <div><span class="label-dot dot-red"></span>持仓市值：<span id="holdingValue">¥0.00</span></div>
+            </div>
+            <div class="stat-panel" id="statShow">持仓统计：暂无记录</div>
+            <div class="market-toggle-row" id="marketToggleRow">
+                <button class="market-toggle-btn active" id="btnNormalMarket">普通市场</button>
+                <button class="market-toggle-btn" id="btnVolatileMarket">波动市场</button>
+                <button class="market-toggle-btn" id="btnAssetInfo" style="display:none; background:rgba(0,0,0,0.06); color:#666;">📊 资产</button>
+                <button class="market-toggle-btn" id="btnFullscreen" style="margin-left:auto; background:rgba(0,0,0,0.06); color:#666;">⛶ 全屏</button>
+                <button class="market-toggle-btn" id="btnExitFullscreen" style="display:none; margin-left:auto; background:rgba(0,0,0,0.06); color:#666;">⛶ 退出全屏</button>
+            </div>
+        </div>
+        <div class="result-panel" id="stockMarket"></div>
+        </div>
+        <!-- 二级页：特色主题与专属音效 -->
+        <div class="page theme-page" id="themePage">
+          <div class="qy-header" id="mainHeader">
+            <button class="qy-header-back" id="subBackBtn" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+            <div class="qy-header-title" id="mainHeaderTitle">特色主题与音效</div>
+          </div>
+          <div class="sub-scroll" id="themeScroll">
+            <div class="setting-section-title">盘口主题</div>
+            <div class="theme-grid">
+              <button class="theme-opt active" data-skin="default">默认</button>
+              <button class="theme-opt" data-skin="night">暗夜盘口</button>
+              <button class="theme-opt" data-skin="paper">晨间研报</button>
+              <button class="theme-opt" data-skin="aurora">极光终端</button>
+              <button class="theme-opt" data-skin="ink">水墨行情</button>
+            </div>
+            <div class="setting-section-title">外观</div>
+            <div class="switch-row"><span class="switch-label">夜间模式</span><div class="switch off" id="darkSwitch"></div></div>
+            <div class="switch-row"><span class="switch-label">跟随系统深浅色</span><div class="switch" id="themeFollowSwitch"></div></div>
+            <div class="setting-section-title">主题专属音效</div>
+            <div class="switch-row"><span class="switch-label">启用音效反馈</span><div class="switch" id="soundSwitch"></div></div>
+            <div class="switch-row"><span class="switch-label">主题专属音色</span><div class="switch" id="themeVoiceSwitch"></div></div>
+            <div class="switch-row"><span class="switch-label">菜单提示音</span><div class="switch off" id="menuToneSwitch"></div></div>
+            <div class="setting-section-title">音量</div>
+            <div class="sound-vol-row"><label>音量</label><input type="range" id="soundVolSlider" min="0" max="100" step="5" value="70"><span class="sound-vol-val" id="soundVolVal">70%</span></div>
+            <div class="setting-section-title">试听</div>
+            <div class="sound-test-btns">
+              <button class="sound-test-btn" data-sound-test="buy">买入</button>
+              <button class="sound-test-btn" data-sound-test="sell">卖出</button>
+              <button class="sound-test-btn" data-sound-test="limitUp">涨停</button>
+              <button class="sound-test-btn" data-sound-test="limitDown">跌停</button>
+              <button class="sound-test-btn" data-sound-test="open">开盘</button>
+              <button class="sound-test-btn" data-sound-test="welcome">到账</button>
+            </div>
+          </div>
+        </div>
+
+    </div>
+
+    <!-- "泥嚎"弹框（modal-overlay + modal-dialog 同款样式） -->
+    <div class="modal-overlay" id="stockWelcomeDialog" style="display:none;">
+        <div class="modal-dialog">
+            <div style="font-size:15px;color:#333;text-align:center;margin:10px 0;line-height:1.8;">泥嚎！欢迎使用"股市"<br>看在你支持DAMI的份上，给你2778.00元启动资金，请合理规划投资！</div>
+            <div style="text-align:right;font-size:12px;color:#000;margin:0 0 15px;">——气宇</div>
+            <div class="dialog-btn-wrap">
+                <button class="dialog-btn" id="stockWelcomeBtn" style="background:#007aff;">收下</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通用提示弹框 -->
+    <div class="modal-overlay high-z" id="commonAlertOverlay" style="display:none; z-index: 10002 !important;">
+        <div class="common-alert-dialog">
+            <p id="commonAlertText">提示</p>
+            <button class="common-alert-btn" id="commonAlertBtn">确定</button>
+        </div>
+    </div>
+
+    <!-- 持仓详情弹框 -->
+    <div class="modal-overlay high-z" id="holdingDetailOverlay" style="display:none;">
+        <div class="modal-dialog" style="text-align:left;">
+            <button class="modal-close" id="holdingDetailClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:14px; font-size:16px;" id="holdingDetailTitle">持仓详情</h3>
+            <div id="holdingDetailContent"></div>
+            <div class="stock-qty-row" style="margin-top:12px; justify-content:center;">
+                <button class="stock-qty-btn" id="detailQtyMinus1">−1</button>
+                <button class="stock-qty-btn" id="detailQtyMinus10">−10</button>
+                <input class="inp stock-qty-inp" id="detailQty" value="10" readonly style="margin:0;pointer-events:none;min-width:45px;" type="text">
+                <button class="stock-qty-btn" id="detailQtyPlus1">+1</button>
+                <button class="stock-qty-btn" id="detailQtyPlus10">+10</button>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:12px;">
+                <button class="btn" id="detailSellBtn" style="background:#ff3b30; flex:1; padding:8px 0; font-size:13px;">卖出</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置弹框 -->
+    <div class="modal-overlay" id="settingsOverlay" style="display:none;">
+        <div class="modal-dialog" style="text-align:left;">
+            <button class="modal-close" id="settingsClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:14px; font-size:16px;">显示与动画效果</h3>
+            <div class="switch-row"><span class="switch-label">沉浸光感视效</span><div class="switch" id="glassSwitch"></div></div>
+            <div class="switch-description">关闭后将削弱软件内的显示效果，如果你觉得玩起来很卡，可以尝试关闭此开关。</div>
+            <div class="switch-row"><span class="switch-label">高级动画效果</span><div class="switch" id="animSwitch"></div></div>
+            <div class="switch-description">关闭后将削弱动画效果，如果你觉得玩起来很卡，可以尝试关闭此开关。</div>
+            <div class="store-item" id="settingTutorialBtn" style="cursor:pointer;"><span>玩法教程</span><span>></span></div>
+            <h3 style="text-align:center; margin: 24px 0 12px; font-size:16px;">关于</h3>
+            <div class="store-item" id="settingAnnounceBtn" style="cursor:pointer;"><span>公告</span><span>></span></div>
+            <div class="store-item" id="settingAuthorBtn" style="cursor:pointer;"><span>关于作者</span><span>></span></div>
+            <div class="store-item" id="settingThemeBtn" style="cursor:pointer;"><span>特色主题与专属音效</span><span>></span></div>
+        </div>
+    </div>
+
+    <!-- 公告弹框（和抽卡原神一样的简单modal-dialog） -->
+    <div class="modal-overlay" id="announcementOverlay" style="display:none;">
+        <div class="modal-dialog" style="text-align:left;">
+            <button class="modal-close" id="announceClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:14px; font-size:16px;">公告</h3>
+            <p style="font-size:13px; color:#444; line-height:1.6; padding:0 4px;">
+                泥嚎！欢迎使用股市模拟器。行情都是虚拟的，放心玩。
+            </p>
+        </div>
+    </div>
+
+    <!-- 关于作者弹框 -->
+    <div class="modal-overlay" id="authorOverlay" style="display:none;">
+        <div class="modal-dialog">
+            <button class="modal-close" id="authorClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:14px; font-size:16px;">关于作者</h3>
+            <p style="font-size:14px; color:#333; line-height:1.8;">作者：气宇</p>
+                    </div>
+    </div>
+
+    <!-- 玩法教程弹框 -->
+    <div class="modal-overlay" id="tutorialOverlay" style="display:none;">
+        <div class="modal-dialog" style="text-align:left; max-height:80vh;">
+            <button class="modal-close" id="tutorialClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:14px; font-size:16px;">玩法教程</h3>
+            <div style="font-size:13px; color:#333; line-height:1.8; padding:0 4px;">
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">一、启动资金</p>
+                <p>首次打开应用时，会弹出"泥嚎"欢迎弹框，点击「收下」按钮即可获得 <b>917,813.00元</b> 的启动资金。点击弹框外空白区域可关闭弹框（不会获得资金）。</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">二、市场行情</p>
+                <p>应用提供两个市场：</p>
+                <p>🔹 <b>普通市场</b>：包含A股等真实上市公司股票，价格波动相对平稳，适合稳健投资。</p>
+                <p>🔹 <b>波动市场</b>：包含全球知名公司股票，价格波动剧烈（±40%），高风险高回报，买入按钮为橙色以示区别。</p>
+                <p>每个股票项目显示实时价格，每2秒自动刷新一次。</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">三、买入股票</p>
+                <p>在市场行情列表中，选择想购买的股票：</p>
+                <p>1. 使用 <b>−1 / −10 / +1 / +10</b> 按钮调整购买数量</p>
+                <p>2. 点击 <b>「买入」</b> 按钮完成购买</p>
+                <p>3. 系统会自动扣除对应金额的资金</p>
+                <p>4. 如果资金不足，会提示"你没钱你买密码呢？"</p>
+                <p>5. 重复购买同一只股票时，系统会自动计算平均成本</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">四、卖出股票</p>
+                <p>卖出有两种方式：</p>
+                <p>🔹 <b>持仓区域卖出</b>：在持仓列表中，每只持仓股票下方有「卖出」按钮，点击可卖出全部持仓。</p>
+                <p>🔹 <b>持仓详情卖出</b>：点击持仓统计中的股票标签，或全屏模式下资产弹框中的持仓明细，弹出详情弹框后可自定义卖出数量。</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">五、持仓统计</p>
+                <p>顶部信息面板实时显示：</p>
+                <p>🔹 <b>总资产</b> = 可用资金 + 持仓市值</p>
+                <p>🔹 <b>可用资金</b> = 当前账户余额</p>
+                <p>🔹 <b>持仓市值</b> = 所有持仓股票按当前价格计算的总价值</p>
+                <p>持仓统计标签中：<span style="color:#34c759;">绿色</span>表示盈利，<span style="color:#ff3b30;">红色</span>表示亏损。点击标签可查看该股票的详细持仓信息。</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">六、全屏沉浸模式</p>
+                <p>点击市场切换栏右侧的「⛶ 全屏」按钮进入全屏沉浸模式：</p>
+                <p>🔹 标题、资产信息和持仓统计将被隐藏，列表占据全屏</p>
+                <p>🔹 顶部保留高斯模糊效果的紧凑导航栏</p>
+                <p>🔹 波动市场右侧出现「📊 资产」按钮，点击可查看资产与持仓</p>
+                <p>🔹 点击「⛶ 退出全屏」按钮返回普通模式</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">七、设置</p>
+                <p>点击右上角 ⚙️ 按钮打开设置：</p>
+                <p>🔹 <b>沉浸光感视效</b>：控制毛玻璃/模糊效果，关闭可提升性能</p>
+                <p>🔹 <b>高级动画效果</b>：控制过渡动画，关闭可提升性能</p>
+                <p>🔹 <b>玩法教程</b>：查看本教程</p>
+                <p>🔹 <b>公告</b>：查看应用公告</p>
+                <p>🔹 <b>关于作者</b>：查看作者信息</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">八、数据保存</p>
+                <p>所有交易数据、设置偏好均自动保存到本地存储（localStorage），关闭页面后重新打开数据不会丢失。</p>
+                <p style="font-weight:700; font-size:14px; margin:12px 0 6px; color:#d4a848;">九、手势条</p>
+                <p>底部手势条功能：</p>
+                <p>🔹 <b>短按</b>：关闭当前弹框，或返回主页面</p>
+                <p>🔹 <b>长按（0.5秒）</b>：同短按功能</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 资产持仓统计弹框（全屏模式下使用） -->
+    <div class="modal-overlay" id="assetInfoOverlay" style="display:none;">
+        <div class="modal-dialog" style="text-align:left;">
+            <button class="modal-close" id="assetInfoClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:14px; font-size:16px;">资产与持仓</h3>
+            <div id="assetInfoContent"></div>
+        </div>
+    </div>
+
+    <!-- 股票趋势折线图弹框 -->
+    <div class="modal-overlay high-z" id="chartOverlay" style="display:none;">
+        <div class="modal-dialog" style="text-align:left; width:340px; max-width:90%;">
+            <button class="modal-close" id="chartClose" style="display:flex;">✕</button>
+            <h3 style="text-align:center; margin-bottom:10px; font-size:16px;" id="chartTitle">股票趋势</h3>
+            <canvas id="stockChart" width="300" height="180" style="width:100%; height:180px; border-radius:10px; background:rgba(0,0,0,0.02);"></canvas>
+            <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:#888;">
+                <span id="chartMin">最低: --</span>
+                <span id="chartMax">最高: --</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="gesture-bar nav-bar" id="gestureBar"></div>
+</div>
+
+<script id="qiStockCore">
+/* ============================================================
+   与 dami.html（qiyuOS 桌面）同源层 —— 参照 五子棋.html 的做法
+   共享 damiWallpaper / damiSettings / damiNavSettings；写回 merge 不覆盖；
+   顶栏动态渐变模糊 / 侧滑返回 / 二级→一级平移动画对齐 dami 参数；
+   跳转统一 dami.html。注意：原页面所有开关、按钮、说明、全屏 UI 全部保留，
+   UI 删减与数据同步无关，同步逻辑全量执行。
+   ============================================================ */
+
+/* ===== dami 弹框显隐机制：逐字照搬 dami.html qiShowOverlay / qiHideOverlay ===== */
+window.qiShowOverlay = function (ov) {
+    if (!ov) return;
+    if (ov.__qiCloseTimer) { clearTimeout(ov.__qiCloseTimer); ov.__qiCloseTimer = 0; }
+    ov.classList.remove('qi-closing'); ov.style.pointerEvents = '';
+    ov.style.setProperty('display', 'flex');
+};
+window.qiHideOverlay = function (ov, removeAfter) {
+    if (!ov || ov.classList.contains('qi-closing')) return;
+    if (ov.style.display === 'none' || getComputedStyle(ov).display === 'none') {
+        if (removeAfter && ov.parentNode) ov.parentNode.removeChild(ov);
+        return;
+    }
+    ov.classList.add('qi-closing'); ov.style.pointerEvents = 'none';
+    ov.__qiCloseTimer = setTimeout(function () {
+        ov.__qiCloseTimer = 0; ov.classList.remove('qi-closing'); ov.style.pointerEvents = '';
+        if (removeAfter) { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+        else { ov.style.setProperty('display', 'none'); }
+    }, 290);
+};
+
+/* 本页独立运行时的轻量提示 / 弹框集合 / 统一返回（不侵入原版 IIFE 作用域） */
+var qiToastTimer = 0;
+function qiToast(msg) {
+    var t = document.getElementById('qiToast');
+    if (!t) {
+        t = document.createElement('div'); t.id = 'qiToast';
+        t.style.cssText = 'position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:10010;'
+            + 'padding:9px 18px;border-radius:999px;font-size:12px;pointer-events:none;white-space:nowrap;transition:opacity .25s;';
+        (document.querySelector('.phone') || document.body).appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.background = 'var(--qi-card)'; t.style.color = 'var(--qi-ink)';
+    t.style.border = '1px solid var(--qi-line)'; t.style.opacity = '1';
+    clearTimeout(qiToastTimer);
+    qiToastTimer = setTimeout(function () { t.style.opacity = '0'; }, 1600);
+}
+function qiAnyModalOpen() {
+    var list = document.querySelectorAll('.modal-overlay'), i;
+    for (i = 0; i < list.length; i++) if (getComputedStyle(list[i]).display !== 'none') return true;
+    return false;
+}
+function qiCloseAllModals() {
+    document.querySelectorAll('.modal-overlay').forEach(function (ov) {
+        if (getComputedStyle(ov).display !== 'none') window.qiHideOverlay(ov);
+    });
+}
+function goBack() {
+    if (isInSubPage()) { goHomeAnimated(); return; }
+    if (qiAnyModalOpen()) { qiCloseAllModals(); return; }
+    navBarAction();
+}
+function qiBindSubBack() {
+    var b = document.getElementById('subBackBtn');
+    if (b) b.onclick = function () { goHomeAnimated(); };
+}
+function qiBindBusinessSounds() {
+    document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button[data-action]') : null;
+        if (!b) return;
+        var a = b.dataset.action;
+        if (a === 'buy') StockSound.play('buy');
+        else if (a === 'sell' || a === 'sell_stock') StockSound.play('sell');
+        else if (a === 'chart') StockSound.play('chart');
+    }, true);
+}
+
+var QStore = (function () {
+    var mem = {}, _ls = null, lsOK = false;
+    try { _ls = window.localStorage; if (_ls) { _ls.setItem('__qiyu_probe__', '1'); _ls.removeItem('__qiyu_probe__'); lsOK = true; } } catch (e) { lsOK = false; }
+    var PREFIX = '#qiyuCfg=';
+    function readHash() {
+        try {
+            var h = location.hash || '';
+            if (h.indexOf(PREFIX) !== 0) return null;
+            var o = JSON.parse(decodeURIComponent(h.slice(PREFIX.length)));
+            return (o && typeof o === 'object') ? o : null;
+        } catch (e) { return null; }
+    }
+    function writeHash(cfg) {
+        var frag = PREFIX + encodeURIComponent(JSON.stringify(cfg));
+        try { history.replaceState(null, '', location.pathname + location.search + frag); }
+        catch (e) { try { location.hash = frag; } catch (e2) {} }
+    }
+    return {
+        get: function (k) {
+            if (lsOK) { try { return _ls.getItem(k); } catch (e) { lsOK = false; } }
+            var cfg = readHash();
+            if (cfg && Object.prototype.hasOwnProperty.call(cfg, k)) return cfg[k];
+            return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+        },
+        set: function (k, v) {
+            mem[k] = String(v);
+            if (lsOK) { try { _ls.setItem(k, String(v)); return; } catch (e) { lsOK = false; } }
+            var cfg = readHash() || {}; cfg[k] = String(v); writeHash(cfg);
+        },
+        remove: function (k) {
+            delete mem[k];
+            if (lsOK) { try { _ls.removeItem(k); return; } catch (e) { lsOK = false; } }
+            var cfg = readHash() || {}; delete cfg[k]; writeHash(cfg);
+        }
+    };
+})();
+
+var SETTINGS_KEY = 'damiSettings', WALLPAPER_KEY = 'damiWallpaper', NAV_KEY = 'damiNavSettings';
+/* 二级页动画：逐字对齐 dami.html L1928 的 qiSubPageEnter / qiSubPageExit
+   进入：sub translateX(100%) → 0，opacity .92 → 1，440ms，cubic-bezier(0.32,0.72,0,1)
+   返回：sub translateX(0) → 100%，opacity 1 → .92，400ms，cubic-bezier(0.4,0,0.2,1)
+   dami 里一级页 baseContent 只做 display:none / 恢复，没有任何位移或透明度动画。 */
+var QI_UI = {
+    SUB_OFFSET: '100%',
+    SUB_ENTER_DUR: 440, SUB_ENTER_EASE: 'cubic-bezier(0.32, 0.72, 0, 1)',
+    SUB_EXIT_DUR: 400,  SUB_EXIT_EASE: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    ANIM_FALLBACK: 80, DIALOG_OUT: 290
+};
+var QI_NAV = { tap: true, swipe: true, longPress: true, hot: true, tapPx: 14, longPx: 48, upPx: 56, hotPx: 14 };
+/* 全面屏自适应开关已删除：默认恒自适应，不再受 damiSettings 字段束缚 */
+var glassEnabled = true, animEnabled = true, fullscreenEnabled = true;
+var sysSettings = { theme: 'auto', iconMode: 'light', dimWallInDark: true, adaptiveDarkWall: true,
+                    powerSave: false, showBatteryPercent: true, translucent: true };
+var SKINS = ['default', 'night', 'paper', 'aurora', 'ink'];
+var SKIN_NAMES = { default: '默认', night: '暗夜盘口', paper: '晨间研报', aurora: '极光终端', ink: '水墨行情' };
+var displaySettings = { glass: true, liquidGlass: false, animation: true, fullscreen: true,
+                        dark: false, skin: 'default' };
+var themeMQ = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+var screenEl = document.querySelector('.screen');
+var appContainerEl = document.querySelector('.app-container');
+var mainView = document.getElementById('mainView');
+var themePage = document.getElementById('themePage');
+var QI_PRESET_DEFAULT = ['#f0d9a8', '#e6d8ee', '#c3aede'];
+
+/* 图标：逐字照搬 dami / 五子棋 同源的手绘线性图标（本页用到的子集） */
+var ICONS = {
+    close: '<svg class="ic" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    back: '<svg class="ic" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M19 12H5.2M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    gear: '<svg class="ic" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="7.8" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.7M12 18.7v2.7M2.6 12h2.7M18.7 12h2.7M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    chevron: '<svg class="ic" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    speaker: '<svg class="ic" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3.4 9.2h3.4L11.4 5.2v13.6l-4.6-4H3.4z" fill="currentColor"/><path d="M14.6 9a4.2 4.2 0 0 1 0 6M17.3 6.5a7.9 7.9 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    bolt: '<svg class="ic" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M13.7 2.4L5.7 13.3h5.2l-1.1 8.3 8.3-11.3h-5.3z" fill="#ffb020" stroke="#e08a00" stroke-width="1" stroke-linejoin="round"/></svg>'
+};
+function iconSvg(name) { return ICONS[name] || ''; }
+function hydrateIcons(root) {
+    (root || document).querySelectorAll('[data-ic]').forEach(function (el) {
+        el.innerHTML = iconSvg(el.getAttribute('data-ic'));
+        el.removeAttribute('data-ic');
+    });
+}
+hydrateIcons();
+
+/* ===== 主题专属音效：WebAudio 实时合成，移植五子棋 Sound 模块并扩展股市事件 ===== */
+var StockSound = (function (store) {
+    var KEY = 'stockSound';
+    var STORE_KEYS = ['sound', 'soundVolume', 'soundMenuTone', 'soundThemeVoice'];
+    var VOICES = {
+        default:{ type: 'sine',     base: 440.00, noise: 1400, scale: [1, 1.25, 1.5, 2] },
+        night:  { type: 'triangle', base: 392.00, noise: 2200, scale: [1, 1.25, 1.5, 2] },
+        paper:  { type: 'sine',     base: 523.25, noise: 900,  scale: [1, 1.125, 1.25, 1.5] },
+        aurora: { type: 'sine',     base: 440.00, noise: 3600, scale: [1, 1.2, 1.5, 1.8] },
+        ink:    { type: 'triangle', base: 293.66, noise: 1200, scale: [1, 1.33, 1.5, 2] }
+    };
+    var NOTE = { C4:261.63, D4:293.66, E4:329.63, G4:392.00, A4:440.00, C5:523.25, E5:659.25, G5:783.99, C6:1046.50 };
+    var UI_SOUNDS = ['tap', 'openDialog', 'close', 'dialog', 'switch', 'error'];
+    var enabled = true, volume = 0.7, menuTone = false, themeVoice = true;
+    var ctx = null, master = null, unlocked = false, lastAt = 0;
+
+    function load() {
+        var cfg = null;
+        try { var raw = store.get(KEY); if (raw) cfg = JSON.parse(raw); } catch (e) {}
+        if (!cfg) {
+            try {
+                var s = JSON.parse(store.get('damiSettings'));
+                if (s && (s.sound !== undefined || s.soundVolume !== undefined))
+                    cfg = { enabled: s.sound !== false, volume: s.soundVolume, menuTone: s.soundMenuTone, themeVoice: s.soundThemeVoice };
+            } catch (e) {}
+        }
+        if (cfg) {
+            enabled = cfg.enabled !== false; menuTone = cfg.menuTone === true;
+            themeVoice = cfg.themeVoice !== false;
+            var v = Number(cfg.volume); volume = isNaN(v) ? 0.7 : Math.max(0, Math.min(1, v));
+        }
+    }
+    function persist() {
+        try {
+            store.set(KEY, JSON.stringify({ enabled: enabled, volume: volume, menuTone: menuTone, themeVoice: themeVoice }));
+            /* 写回 damiSettings 必须 merge：只覆盖本页管的字段，保留桌面其它字段 */
+            var s = {}; try { s = JSON.parse(store.get('damiSettings')) || {}; } catch (e) {}
+            STORE_KEYS.forEach(function (k) { delete s[k]; });
+            s.sound = enabled; s.soundVolume = volume; s.soundMenuTone = menuTone; s.soundThemeVoice = themeVoice;
+            store.set('damiSettings', JSON.stringify(s));
+        } catch (e) {}
+    }
+    function AC() { return window.AudioContext || window.webkitAudioContext || null; }
+    function gainFor(v) { return 0.95 * Math.pow(Math.max(0, Math.min(1, v)), 0.8); }
+    function ensure() {
+        if (ctx) return ctx;
+        var C = AC(); if (!C) return null;
+        try { ctx = new C(); master = ctx.createGain(); master.gain.value = enabled ? gainFor(volume) : 0; master.connect(ctx.destination); } catch (e) { ctx = null; }
+        return ctx;
+    }
+    function unlock() {
+        var c = ensure(); if (!c) return;
+        if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+        if (!unlocked) {
+            unlocked = true;
+            try {
+                var g = c.createGain(); g.gain.value = 0; g.connect(master);
+                var o = c.createOscillator(); o.connect(g); o.start(c.currentTime); o.stop(c.currentTime + 0.01);
+            } catch (e) {}
+        }
+    }
+    function tone(freq, start, dur, type, peak, slideTo) {
+        var c = ctx; if (!c) return;
+        try {
+            var t0 = c.currentTime + start;
+            var osc = c.createOscillator(), g = c.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(Math.max(40, freq), t0);
+            if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t0 + dur);
+            var v = Math.max(0.0001, peak);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(v, t0 + Math.min(0.012, dur * 0.3));
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(g); g.connect(master); osc.start(t0); osc.stop(t0 + dur + 0.02);
+        } catch (e) {}
+    }
+    function noise(start, dur, peak, lp) {
+        var c = ctx; if (!c) return;
+        try {
+            var t0 = c.currentTime + start, n = Math.max(1, Math.floor(c.sampleRate * dur));
+            var buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+            for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+            var src = c.createBufferSource(); src.buffer = buf;
+            var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp || 1600;
+            var g = c.createGain(); g.gain.value = Math.max(0.0001, peak);
+            src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+        } catch (e) {}
+    }
+    function voice() { return VOICES[themeVoice ? displaySettings.skin : 'night'] || VOICES.night; }
+    function chord(name, noteList) {
+        var v = voice(), t = 0;
+        noteList.forEach(function (n) {
+            var f = NOTE[n[0]] || n[0];
+            tone(f, t, n[1], v.type, 0.18);
+            tone(f * 2, t, n[1] * 0.7, 'sine', 0.045);
+            t += n[1] * 0.92;
+        });
+    }
+    function play(name, opt) {
+        opt = opt || {};
+        if (!enabled || document.hidden) return false;
+        if (!AC()) return false;
+        if (UI_SOUNDS.indexOf(name) !== -1 && !menuTone) return false;
+        if (!opt.force) { var now = Date.now(); if (now - lastAt < 90) return false; lastAt = now; }
+        unlock(); if (!ctx || volume <= 0) return false;
+        var v = voice(), b = v.base, s = v.scale;
+        switch (name) {
+            case 'buy':
+                tone(b, 0, .09, v.type, .20, b * s[1]); tone(b * s[1], .08, .12, v.type, .16, b * s[2]);
+                noise(0, .05, .05, v.noise); break;
+            case 'sell':
+                tone(b * s[2], 0, .10, v.type, .18, b * s[1]); tone(b * s[1], .09, .12, v.type, .15, b);
+                noise(0, .05, .045, v.noise); break;
+            case 'limitUp':
+                s.forEach(function (m, i) { tone(b * m, i * .075, .12, v.type, .17 - i * .02, b * m * 1.06); });
+                tone(b * s[3] * 1.5, .30, .26, 'sine', .10); noise(.30, .10, .03, v.noise); break;
+            case 'limitDown':
+                [3, 2, 1, 0].forEach(function (i, k) { tone(b * s[i], k * .085, .14, v.type, .17 - k * .02, b * s[i] * .94); });
+                tone(70, .02, .62, 'sine', .12, 45); break;
+            case 'open':
+                chord('open', [['C4', .22], ['E4', .18], ['G4', .26]]);
+                tone(NOTE.C5, .12, .30, v.type, .12, NOTE.E5); noise(.32, .10, .025, v.noise); break;
+            case 'welcome':
+                [s[0], s[1], s[3]].forEach(function (m, i) { tone(b * m, i * .11, .16, v.type, .17, b * m * 1.03); });
+                noise(.30, .08, .03, v.noise); break;
+            case 'theme': {
+                var themes = {
+                    default:[['C4', .12], ['E4', .12], ['G4', .18]],
+                    night:  [['C5', .11], ['E5', .11], ['G5', .18]],
+                    paper:  [['A4', .14], ['C5', .14], ['E5', .20]],
+                    aurora: [['E5', .10], ['G5', .10], ['C6', .22]],
+                    ink:    [['D4', .16], ['G4', .16], ['A4', .24]]
+                };
+                chord('theme', themes[displaySettings.skin] || themes.night);
+                noise(.34, .09, .025, v.noise); break;
+            }
+            case 'chart': tone(b * s[1], 0, .07, v.type, .10); tone(b * s[2], .06, .09, v.type, .08); break;
+            case 'switch': tone(b, 0, .05, 'sine', .045); tone(b * s[1], .05, .07, 'sine', .038); break;
+            case 'error': tone(b * .8, 0, .10, 'sine', .055); tone(b * .6, .08, .13, 'sine', .045); break;
+            case 'openDialog': case 'dialog': tone(b * s[1], 0, .06, 'sine', .05); tone(b * s[2], .06, .07, 'sine', .038); break;
+            case 'close': tone(b * s[1], 0, .06, 'sine', .045); tone(b, .055, .08, 'sine', .035); break;
+            case 'tap': tone(b * s[2], 0, .05, 'sine', .05); break;
+            default: return false;
+        }
+        return true;
+    }
+    function setEnabled(v) {
+        enabled = !!v; persist(); syncUI();
+        if (enabled) { unlock(); if (master) { try { master.gain.value = gainFor(volume); } catch (e) {} } }
+        else if (master) { try { master.gain.value = 0; } catch (e) {} }
+    }
+    function setVolume(v) {
+        volume = Math.max(0, Math.min(1, Number(v) || 0)); persist(); syncUI();
+        if (enabled) unlock();
+        if (master) { try { master.gain.value = gainFor(volume); } catch (e) {} }
+    }
+    function setMenuTone(v) { menuTone = !!v; persist(); syncUI(); if (menuTone) play('tap', { force: true }); }
+    function setThemeVoice(v) { themeVoice = !!v; persist(); syncUI(); if (themeVoice) play('theme', { force: true }); }
+    function isEnabled() { return enabled; }
+    function getVolume() { return volume; }
+    function syncUI() {
+        try {
+            ['soundSwitch', 'ctrlSoundSwitch'].forEach(function (id) {
+                var el = document.getElementById(id); if (el) el.classList.toggle('off', !enabled);
+            });
+            var m = document.getElementById('menuToneSwitch'); if (m) m.classList.toggle('off', !menuTone);
+            var t = document.getElementById('themeVoiceSwitch'); if (t) t.classList.toggle('off', !themeVoice);
+            var sl = document.getElementById('soundVolSlider'); if (sl) sl.value = Math.round(volume * 100);
+            var sv = document.getElementById('soundVolVal'); if (sv) sv.textContent = Math.round(volume * 100) + '%';
+            var lb = document.getElementById('soundStateLabel');
+            if (lb) lb.textContent = enabled ? ('已开启 · 音量 ' + Math.round(volume * 100) + '% · ' + (themeVoice ? SKIN_NAMES[displaySettings.skin] + '音色' : '统一音色')) : '已关闭';
+        } catch (e) {}
+    }
+    load();
+    return { play: play, setEnabled: setEnabled, setVolume: setVolume, setMenuTone: setMenuTone,
+             setThemeVoice: setThemeVoice, isEnabled: isEnabled, getVolume: getVolume,
+             isThemeVoice: function () { return themeVoice; }, isMenuTone: function () { return menuTone; }, syncUI: syncUI };
+})(QStore);
+window.QiOS_StockSound = StockSound;
+
+/* ===== 深浅色 / 系统类（与 dami 的 .screen.* 类体系同源） ===== */
+function isDarkLocked() { return displaySettings.skin === 'night'; }
+function isThemeAuto() { return sysSettings.theme === 'auto'; }
+function systemDark() { return !!(themeMQ && themeMQ.matches); }
+/* 「默认」皮肤固定浅色（与原版一致）；手动夜间 / 手动浅色可覆盖，
+   auto 时其余特色皮肤跟随系统；「暗夜盘口」锁深色。 */
+function effectiveDark() {
+    if (isDarkLocked()) return true;
+    if (sysSettings.theme === 'dark') return true;
+    if (sysSettings.theme === 'light') return false;
+    if (displaySettings.skin === 'default') return false;
+    return systemDark();
+}
+
+function applyQiSystemClasses() {
+    if (!screenEl) return;
+    var dark = effectiveDark();
+    screenEl.classList.toggle('qi-dark', dark);
+    screenEl.classList.toggle('no-glass', !displaySettings.glass);
+    screenEl.classList.toggle('no-advanced-animations', !displaySettings.animation);
+    screenEl.classList.toggle('liquid-glass', !!displaySettings.liquidGlass);
+    screenEl.classList.toggle('no-stroke-glass', !displaySettings.liquidGlass);
+    screenEl.classList.toggle('icons-dark', sysSettings.iconMode === 'dark');
+    screenEl.classList.toggle('qi-power-save', !!sysSettings.powerSave);
+    screenEl.classList.toggle('qi-translucent', !!sysSettings.translucent);
+    screenEl.classList.toggle('qi-nav-swipe-on', !!QI_NAV.swipe);
+    document.documentElement.classList.toggle('qi-dark', dark);
+}
+function syncBodyClasses() {
+    document.body.classList.toggle('no-glass', !glassEnabled);
+    document.body.classList.toggle('no-anim', !animEnabled);
+    if (!screenEl) return;
+    screenEl.classList.toggle('no-glass', !glassEnabled);
+    screenEl.classList.toggle('no-advanced-animations', !animEnabled);
+    screenEl.classList.toggle('liquid-glass', !!displaySettings.liquidGlass);
+    var p = document.querySelector('.phone');
+    if (p) p.classList.add('fullscreen-adaptive');   /* 默认自适应，无开关束缚 */
+}
+function syncFullscreenClass() { var p = document.querySelector('.phone'); if (p) p.classList.add('fullscreen-adaptive'); }
+
+/* ===== 共享 damiSettings：读同源字段；写回 merge 不覆盖桌面其它字段 ===== */
+function loadDisplaySettings() {
+    try {
+        var saved = QStore.get(SETTINGS_KEY);
+        if (saved) {
+            var p = JSON.parse(saved);
+            displaySettings.glass = p.glass !== false;
+            displaySettings.liquidGlass = p.liquidGlass === true;
+            displaySettings.animation = p.animation !== false;
+            displaySettings.fullscreen = true;   /* 字段仍读，但不再束缚：恒自适应 */
+            var th = ['auto', 'light', 'dark'].indexOf(p.theme) >= 0 ? p.theme : 'auto';
+            sysSettings.theme = th;
+            displaySettings.dark = th === 'dark' ? true : (th === 'light' ? false : p.dark === true);
+            displaySettings.skin = SKINS.indexOf(p.skin) >= 0 ? p.skin : 'default';
+            sysSettings.iconMode = p.iconMode === 'dark' ? 'dark' : 'light';
+            sysSettings.powerSave = !!p.powerSave;
+            sysSettings.showBatteryPercent = p.showBatteryPercent !== false;
+            sysSettings.translucent = p.translucent !== false;
+            sysSettings.dimWallInDark = p.dimWallInDark !== false;
+            sysSettings.adaptiveDarkWall = p.adaptiveDarkWall !== false;
+        }
+    } catch (e) {}
+}
+function saveDisplaySettings() {
+    /* 写回必须 merge：先读回桌面现有对象，只覆盖本页管的字段，保留桌面其它字段 */
+    try {
+        var cur = {}; try { cur = JSON.parse(QStore.get(SETTINGS_KEY)) || {}; } catch (e) {}
+        cur.glass = glassEnabled; cur.liquidGlass = displaySettings.liquidGlass;
+        cur.animation = animEnabled; cur.fullscreen = fullscreenEnabled;
+        cur.dark = effectiveDark(); cur.theme = sysSettings.theme;
+        cur.skin = displaySettings.skin;
+        QStore.set(SETTINGS_KEY, JSON.stringify(cur));
+    } catch (e) {}
+}
+
+/* ===== 壁纸：共享 damiWallpaper（预制 / 渐变 / 照片 / 系统默认），渲染参数照搬 dami ===== */
+function qiHexRgb(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var n = parseInt(h, 16);
+    return isNaN(n) ? [240, 217, 168] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function qiRgba(h, a, k) {
+    var c = qiHexRgb(h);
+    if (k && k !== 1) c = c.map(function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); });
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+}
+function qiMix(a, b, t) {
+    var x = qiHexRgb(a), y = qiHexRgb(b);
+    return '#' + x.map(function (v, i) {
+        return ('0' + Math.max(0, Math.min(255, Math.round(v + (y[i] - v) * t))).toString(16)).slice(-2);
+    }).join('');
+}
+function qiPresetWallCSS(colors, dark) {
+    var c0 = colors[0] || QI_PRESET_DEFAULT[0], c1 = colors[1] || QI_PRESET_DEFAULT[1], c2 = colors[2] || QI_PRESET_DEFAULT[2];
+    var k = dark ? .55 : 1;
+    var b1 = qiMix(c0, c1, .12), b2 = qiMix(c0, c1, .5), b3 = c2;
+    if (dark) { b1 = qiMix(b1, '#171426', .72); b2 = qiMix(b2, '#171426', .72); b3 = qiMix(c2, '#171426', .72); }
+    return [
+        'radial-gradient(130% 78% at 50% -12%,' + qiRgba(c0, dark ? .18 : .44, k) + ',' + qiRgba(c0, 0, k) + ' 62%)',
+        'radial-gradient(ellipse 76% 62% at 4% 2%,' + qiRgba(c0, dark ? .46 : .72, k) + ' 0 60%,' + qiRgba(c0, 0, k) + ' 66%)',
+        'radial-gradient(ellipse 58% 60% at 112% 48%,' + qiRgba(c1, dark ? .50 : .72, k) + ' 0 58%,' + qiRgba(c1, 0, k) + ' 64%)',
+        'radial-gradient(ellipse 78% 70% at 108% 116%,' + qiRgba(c2, dark ? .46 : .62, k) + ' 0 58%,' + qiRgba(c2, 0, k) + ' 64%)',
+        'radial-gradient(ellipse 62% 58% at 8% 116%,' + qiRgba(c1, dark ? .40 : .60, k) + ' 0 56%,' + qiRgba(c1, 0, k) + ' 62%)',
+        'linear-gradient(158deg,' + b1 + ' 0%,' + b2 + ' 46%,' + b3 + ' 100%)'
+    ].join(',');
+}
+function applyWallpaper() {
+    if (!screenEl) return;
+    var dark = effectiveDark(), adapt = dark && sysSettings.adaptiveDarkWall, w = null;
+    try { w = JSON.parse(QStore.get(WALLPAPER_KEY) || 'null'); } catch (e) {}
+    var css = null;
+    if (w && w.value && w.type === 'image') {
+        var dim = dark && sysSettings.dimWallInDark;
+        /* 只生成 background-image 值（尺寸/位置由 CSS 统一给 cover/center），可直接叠加在本页渐变之上 */
+        css = (dim ? 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),' : '') + 'url("' + String(w.value).replace(/"/g, '') + '")';
+    } else if (w && w.value && w.type === 'gradient') {
+        css = (adapt ? 'linear-gradient(rgba(16,14,28,.58),rgba(16,14,28,.58)),' : '') + w.value;
+    } else if (w && w.type === 'preset') {
+        var cs = (w.value && w.value.colors) || QI_PRESET_DEFAULT;
+        css = qiPresetWallCSS(cs, adapt);
+    }
+    if (css) screenEl.style.setProperty('--qi-dami-wall', css);
+    else screenEl.style.removeProperty('--qi-dami-wall');
+}
+
+/* ===== 主题 / 深色 / 顶栏动态渐变模糊 =====
+   dami 没有「模糊强度」参数：blur(20px) / veil 22px / fade 52px 是 #qyHeaderPortStyle 固定值。
+   动态部分只有两处，全部由 dami 原生机制驱动：
+   ① 滚动 scrollTop>2 → .expanded（setupDynamicHeaderExpand / qiScan，见下）
+   ② 设置「沉浸光感视效」glassSwitch → .no-glass，顶栏降级为实体紧凑条
+   本页不再写任何模糊强度变量，避免覆盖 dami 原文。 */
+function applyDisplayMode() {
+    var skin = SKINS.indexOf(displaySettings.skin) >= 0 ? displaySettings.skin : 'default';
+    displaySettings.skin = skin;
+    SKINS.forEach(function (k) { document.body.classList.remove('skin-' + k); });
+    document.body.classList.add('skin-' + skin);
+    document.querySelectorAll('.theme-opt').forEach(function (b) { b.classList.toggle('active', b.dataset.skin === skin); });
+    var dark = effectiveDark();
+    document.body.classList.toggle('dark-mode', dark);
+    applyQiSystemClasses();
+    applyWallpaper();
+    var ds = document.getElementById('darkSwitch'); if (ds) ds.classList.toggle('off', !dark);
+    var fs = document.getElementById('themeFollowSwitch'); if (fs) fs.classList.toggle('off', !isThemeAuto());
+    StockSound.syncUI();
+}
+
+/* ===== 导航设置（damiNavSettings）：侧滑返回 / 点击 / 长按 / 上滑 / 热区 ===== */
+function loadNavSettings() {
+    try {
+        var raw = QStore.get(NAV_KEY);
+        if (raw) {
+            var o = JSON.parse(raw), N = QI_NAV;
+            N.tap = o.tap !== false; N.swipe = o.swipe !== false;
+            N.longPress = o.longPress !== false; N.hot = o.hot !== false;
+            N.tapPx = Math.max(8, Math.min(32, +o.tapPx || +o.hotPx || 14));
+            N.longPx = Math.max(24, Math.min(96, +o.longPx || 48));
+            N.upPx = Math.max(24, Math.min(120, +o.upPx || 56));
+            N.hotPx = N.tapPx;
+        }
+    } catch (e) {}
+    applyNavSettings();
+}
+function applyNavSettings() {
+    if (!screenEl) return;
+    var N = QI_NAV;
+    screenEl.style.setProperty('--qi-nav-tap-hot', N.tapPx + 'px');
+    screenEl.style.setProperty('--qi-nav-long-hot', N.longPx + 'px');
+    screenEl.style.setProperty('--qi-nav-up-hot', N.upPx + 'px');
+    screenEl.style.setProperty('--qi-nav-hot', N.hot ? N.tapPx + 'px' : '4px');
+    screenEl.classList.toggle('qi-nav-hot-off', !N.hot);
+    screenEl.classList.toggle('qi-nav-swipe-on', !!N.swipe);
+}
+
+/* ===== 状态栏：时间 / 电量 / 百分比 / 省电 / 充电闪电（与 dami 同源） ===== */
+function qiSyncStatusHeight() {
+    var sb = document.getElementById('statusBar');
+    var h = sb ? Math.round(sb.getBoundingClientRect().height) : 0;
+    var safe = 0;
+    try {
+        var pr = document.createElement('div');
+        pr.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+        document.body.appendChild(pr);
+        safe = parseFloat(getComputedStyle(pr).height) || 0;
+        if (pr.parentNode) pr.parentNode.removeChild(pr);
+    } catch (e) {}
+    h = Math.max(h, safe, 44);
+    document.documentElement.style.setProperty('--qi-status-h', h + 'px');
+    window.QI_STATUS_H = h;
+}
+function qiApplyBatteryPercent() {
+    var t = document.getElementById('batteryText');
+    if (t) t.style.display = sysSettings.showBatteryPercent ? '' : 'none';
+}
+function qiUpdateBatteryUI(battery) {
+    var level = Math.round(battery.level * 100);
+    var bl = document.getElementById('batteryLevel'), bi = document.getElementById('batteryIcon');
+    var bt = document.getElementById('batteryText'), ci = document.getElementById('chargingIcon');
+    if (bl) {
+        bl.style.width = (level * 22 / 100) + 'px';
+        bl.classList.remove('low', 'charging', 'saver');
+        if (battery.charging) bl.classList.add('charging');
+        else if (level <= 20) bl.classList.add('low');
+        else if (sysSettings.powerSave) bl.classList.add('saver');
+    }
+    if (bi) bi.classList.toggle('low', level <= 20 && !battery.charging);
+    if (bt) { bt.textContent = level; bt.classList.toggle('low', level <= 20 && !battery.charging); }
+    if (ci) ci.style.display = battery.charging ? 'inline' : 'none';
+    qiApplyBatteryPercent();
+}
+function qiInitBattery() {
+    if (navigator.getBattery) {
+        navigator.getBattery().then(function (b) {
+            if(!b||typeof b.level!=="number"||!isFinite(b.level)){if(window.qiBatFallback)window.qiBatFallback();return}if(window.qiBatOk)window.qiBatOk();
+            qiUpdateBatteryUI(b);
+            b.addEventListener('levelchange', function () { qiUpdateBatteryUI(b); });
+            b.addEventListener('chargingchange', function () { qiUpdateBatteryUI(b); });
+        });
+    } else if(window.qiBatFallback)window.qiBatFallback();
+}
+
+/* ===== 顶栏动态机制：照搬 dami #qyHeaderPortScript / 设置界面 scan() ===== */
+/* ↓↓↓ dami 原实现逐字照搬：scrollTop>2 → .expanded，rAF 节流，passive ↓↓↓ */
+function qiDamiSetupDynamicHeaderExpand(container, headerSelector) {
+    if (!container) return;
+    var ticking = false;
+    container.addEventListener('scroll', function () {
+        ticking || (ticking = true, requestAnimationFrame(function () {
+            var header = container.querySelector(headerSelector);
+            header && (container.scrollTop > 2 ? header.classList.add("expanded") : header.classList.remove("expanded")), ticking = false;
+        }));
+    }, { passive: true });
+}
+/* ↑↑↑ 逐字照搬结束；本页顶栏为独立浮层，调用下面 dami 设置界面 scan() 同款适配版 ↑↑↑ */
+function qiVisibleHeader() {
+    var hs = document.querySelectorAll('.qy-header'), i;
+    for (i = 0; i < hs.length; i++) if (getComputedStyle(hs[i]).display !== 'none') return hs[i];
+    return null;
+}
+function setupDynamicHeaderExpand(container) {
+    if (!container) return;
+    var ticking = false;
+    container.addEventListener('scroll', function () {
+        ticking || (ticking = true, requestAnimationFrame(function () {
+            var header = qiVisibleHeader();
+            header && (container.scrollTop > 2 ? header.classList.add("expanded") : header.classList.remove("expanded")), ticking = false;
+        }));
+    }, { passive: true });
+}
+/* dami 设置界面 scan() 同款：页面切换 / 从二级页返回后补齐二态初值。
+   本页只有一个全局顶栏、多个滚动容器，任一容器滚过阈值即展开，避免互相覆盖 */
+function qiScan() {
+    var list = document.querySelectorAll('.result-panel, .sub-scroll'), i, h = qiVisibleHeader();
+    if (!h) return;
+    var any = false;
+    for (i = 0; i < list.length; i++) if (list[i].scrollTop > 2) { any = true; break; }
+    if (any) h.classList.add("expanded"); else h.classList.remove("expanded");
+}
+
+/* ====== 跳转统一 dami.html（原跳转目标已替换） ====== */
+function navBarAction() { qiSubClose(); }
+
+/* ====== 二级页进出：逐字对齐 dami.html L1928 qiSubPageEnter / qiSubPageExit ======
+   进入：只有二级页 sub  translateX(100%) → 0，opacity .92 → 1，440ms，cubic-bezier(0.32,0.72,0,1)
+   返回：只有二级页 sub  translateX(0) → 100%，opacity 1 → .92，400ms，cubic-bezier(0.4,0,0.2,1)
+   一级页 main 全程静止：dami 里 baseContent 仅 display:none / 恢复，无位移、无透明度动画。
+   （五子棋适配层把「进入动画反过来当返回」，让一级页从右侧整页滑入盖住二级页，
+     方向是反的；那是该项目专属写法，不是 dami 逻辑，这里不再采用。）
+   侧滑达标时从跟手位置 startDx 继续向右滑出到 100%，符合「从哪来回哪去」。 */
+var backBusy = false;
+function isInSubPage() { return !!(themePage && themePage.classList.contains('active')); }
+function openSubPageAnimated() {
+    if (!themePage || !mainView) return;
+    qiCloseAllModals();
+    themePage.classList.add('active');
+    var t = document.getElementById('mainHeaderTitle'); if (t) t.textContent = '特色主题与音效';
+    var hdr = document.getElementById('mainHeader'); if (hdr) hdr.classList.add('qi-sub-title');
+    qiScan();
+    var noAnim = !displaySettings.animation || document.body.classList.contains('no-anim') || typeof themePage.animate !== 'function';
+    if (noAnim) return;
+    /* dami: navigateWithAnimation() 只调用 qiSubPageEnter(sub)，base 不动 */
+    var anim = themePage.animate([
+        { transform: 'translateX(' + QI_UI.SUB_OFFSET + ')', opacity: .92 },
+        { transform: 'translateX(0)', opacity: 1 }
+    ], { duration: QI_UI.SUB_ENTER_DUR, easing: QI_UI.SUB_ENTER_EASE, fill: 'both' });
+    var done = false;
+    function fin() { if (done) return; done = true; try { anim.cancel(); } catch (e) {} }
+    anim.addEventListener('finish', fin, { once: true });
+    anim.addEventListener('cancel', fin, { once: true });
+    setTimeout(fin, QI_UI.SUB_ENTER_DUR + QI_UI.ANIM_FALLBACK);
+}
+function goHomeAnimated(opts) {
+    opts = opts || {};
+    var sub = themePage, main = mainView;
+    if (!sub) return;
+    var noAnim = !displaySettings.animation || document.body.classList.contains('no-anim') || typeof sub.animate !== 'function';
+    if (backBusy || !sub.classList.contains('active') || noAnim) { finishHome(); return; }
+    backBusy = true;
+    sub.classList.remove('swiping'); sub.style.transform = '';
+    if (main) { main.classList.remove('swipe-behind'); main.style.transform = ''; main.style.opacity = ''; }
+    if (appContainerEl) appContainerEl.classList.add('qi-view-transition');
+    var from = opts.fromSwipe
+        ? 'translateX(' + Math.round(Math.min(opts.startDx || 0, window.innerWidth)) + 'px)'
+        : 'translateX(0)';
+    /* dami: qiSubPageExit(sub) —— 二级页向右滑出，一级页静止露出 */
+    var anim = sub.animate([
+        { transform: from, opacity: 1 },
+        { transform: 'translateX(' + QI_UI.SUB_OFFSET + ')', opacity: .92 }
+    ], { duration: QI_UI.SUB_EXIT_DUR, easing: QI_UI.SUB_EXIT_EASE, fill: 'both' });
+    var done = false;
+    function fin() {
+        if (done) return; done = true;
+        try { anim.cancel(); } catch (e) {}
+        sub.style.transform = ''; sub.style.opacity = '';
+        if (main) { main.style.transform = ''; main.style.opacity = ''; }
+        if (appContainerEl) appContainerEl.classList.remove('qi-view-transition');
+        finishHome(); backBusy = false;
+    }
+    anim.addEventListener('finish', fin, { once: true });
+    anim.addEventListener('cancel', fin, { once: true });
+    setTimeout(fin, QI_UI.SUB_EXIT_DUR + QI_UI.ANIM_FALLBACK);
+}
+function finishHome() {
+    if (themePage) themePage.classList.remove('active', 'qi-back-behind', 'swiping', 'swipe-behind');
+    if (mainView) mainView.classList.remove('qi-back-front', 'swipe-behind', 'swiping');
+    var t = document.getElementById('mainHeaderTitle'); if (t) t.textContent = '股市模拟器';
+    var hdr = document.getElementById('mainHeader'); if (hdr) hdr.classList.remove('qi-sub-title');
+    qiScan();
+}
+
+/* ====== 侧滑返回：与 dami 同源（左边缘起手、右滑 >=70px、跟手位移） ====== */
+var swipe = null, lastTouchAt = 0;
+function onEdgeStart(x, y) {
+    if (!QI_NAV.swipe) return;
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    if (x > 28 || y > h - 30) return;
+    swipe = { x: x, y: y };
+}
+function onEdgeMove(x, y) {
+    if (!swipe || !isInSubPage() || !themePage || !mainView) return;
+    var dx = x - swipe.x, dy = y - swipe.y;
+    if (dx <= 0 || Math.abs(dy) > Math.abs(dx) * 1.1) return;
+    if (!mainView.classList.contains('swipe-behind')) {
+        mainView.classList.add('swipe-behind');
+        if (appContainerEl) appContainerEl.classList.add('qi-view-transition');
+    }
+    themePage.classList.add('swiping');
+    themePage.style.transform = 'translateX(' + Math.min(dx, window.innerWidth) + 'px)';
+}
+function onEdgeEnd(x, y) {
+    if (!swipe) return;
+    if (appContainerEl) appContainerEl.classList.remove('qi-view-transition');
+    var dx = x - swipe.x, dy = y - swipe.y, p = themePage;
+    if (mainView) mainView.classList.remove('swipe-behind');
+    if (p) { p.classList.remove('swiping'); p.style.transform = ''; }
+    swipe = null;
+    if (dx >= 70 && dx > Math.abs(dy) * 1.25) {
+        if (!isInSubPage()) navBarAction();
+        else goHomeAnimated({ fromSwipe: true, startDx: Math.min(dx, window.innerWidth) });
+    }
+}
+function qiBindSwipe() {
+    document.addEventListener('touchstart', function (e) {
+        lastTouchAt = Date.now(); var t = e.touches && e.touches[0];
+        if (t) onEdgeStart(t.clientX, t.clientY);
+    }, { capture: true, passive: true });
+    document.addEventListener('touchmove', function (e) {
+        var t = e.touches && e.touches[0]; if (t) onEdgeMove(t.clientX, t.clientY);
+    }, { capture: true, passive: true });
+    document.addEventListener('touchend', function (e) {
+        var t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+        if (t) onEdgeEnd(t.clientX, t.clientY); else onEdgeEnd(0, 0);
+    }, { capture: true, passive: true });
+    document.addEventListener('touchcancel', function () { onEdgeEnd(0, 0); }, { capture: true, passive: true });
+    document.addEventListener('mousedown', function (e) { if (Date.now() - lastTouchAt < 700) return; onEdgeStart(e.clientX, e.clientY); }, { capture: true, passive: true });
+    document.addEventListener('mousemove', function (e) { if (Date.now() - lastTouchAt < 700) return; onEdgeMove(e.clientX, e.clientY); }, { capture: true, passive: true });
+    document.addEventListener('mouseup', function (e) { if (Date.now() - lastTouchAt < 700) return; onEdgeEnd(e.clientX, e.clientY); }, { capture: true, passive: true });
+}
+/* 底部手势条：短按 / 长按 / 上滑阈值取 damiNavSettings，跳转统一 dami.html */
+function qiBindGesture() {
+    var gb = document.getElementById('gestureBar'); if (!gb) return;
+    var gp = { x: 0, y: 0, t: 0 }, ns = null;
+    gb.addEventListener('pointerdown', function (e) { gp = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+    gb.addEventListener('pointerup', function (e) {
+        var dt = Date.now() - gp.t, dx = Math.abs(e.clientX - gp.x), dy = gp.y - e.clientY;
+        if (QI_NAV.longPress && dt > 450 && dx < 30) { qiCloseAllModals(); if (isInSubPage()) goHomeAnimated(); return; }
+        if (QI_NAV.tap && dt <= 450 && dy <= 18) { goBack(); return; }
+        if (dy > 18) { var rp = document.getElementById('stockMarket'); if (rp) rp.scrollTop = 0; }
+    });
+    gb.addEventListener('touchstart', function (e) {
+        var t = e.touches && e.touches[0]; ns = t ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    gb.addEventListener('touchmove', function (e) {
+        if (!ns) return;
+        var t = e.touches && e.touches[0]; if (!t) return;
+        var dx = Math.abs(t.clientX - ns.x), dy = ns.y - t.clientY;
+        if (dy > QI_NAV.upPx && dy > dx * 1.15) {
+            ns = null;
+            if (isInSubPage()) goHomeAnimated(); else navBarAction();
+        }
+    }, { passive: true });
+    gb.addEventListener('touchend', function () { ns = null; }, { passive: true });
+}
+
+/* ====== dami 弹框机制：点击遮罩空白关闭 ======
+   dami 原文 allOverlays.forEach(overlay => overlay.addEventListener('click', e => {
+     if (e.target === this) qiHideOverlay(this) }))；本页走同源层的 closeModal → qi-closing
+   290ms 退场。开局赠送弹框按原版机制：点空白关闭且不给资金。 */
+function qiBindModalOverlay() {
+    document.querySelectorAll('.modal-overlay').forEach(function (ov) {
+        ov.addEventListener('click', function (e) {
+            if (e.target === this) window.qiHideOverlay(this);
+        });
+    });
+}
+
+/* ====== 桌面换了壁纸 / 显示设置 / 导航设置，这边实时跟着变（删 UI 不等于删同步） ====== */
+var lastWallpaperRaw = null, lastSettingsRaw = null, lastNavRaw = null;
+function qiSnapshot() {
+    lastWallpaperRaw = QStore.get(WALLPAPER_KEY);
+    lastSettingsRaw = QStore.get(SETTINGS_KEY);
+    lastNavRaw = QStore.get(NAV_KEY);
+}
+function qiSyncDisplaySwitches() {
+    /* 全面屏自适应开关 UI 已删除（默认自适应），只同步其余两个开关 */
+    [['glassSwitch', glassEnabled], ['animSwitch', animEnabled]].forEach(function (p) {
+        var el = document.getElementById(p[0]); if (el) el.classList.toggle('off', !p[1]);
+    });
+}
+function qiSyncFromDesktop() {
+    loadDisplaySettings(); loadNavSettings();
+    glassEnabled = displaySettings.glass !== false;
+    animEnabled = displaySettings.animation !== false;
+    fullscreenEnabled = true;   /* 恒自适应，不受桌面字段开关影响 */
+    document.body.classList.toggle('no-glass', !glassEnabled);
+    document.body.classList.toggle('no-anim', !animEnabled);
+    syncBodyClasses(); syncFullscreenClass();
+    applyDisplayMode(); qiApplyBatteryPercent(); qiSyncDisplaySwitches();
+    StockSound.syncUI(); qiSnapshot(); qiScan();
+}
+function setSkin(k) {
+    if (SKINS.indexOf(k) < 0) return;
+    displaySettings.skin = k;
+    applyDisplayMode(); saveDisplaySettings();
+    StockSound.play('theme', { force: true });
+    qiToast('已切换：' + SKIN_NAMES[k]);
+}
+function bindStockSettingsUI() {
+    document.querySelectorAll('.theme-opt').forEach(function (b) {
+        b.onclick = function () { setSkin(b.dataset.skin); };
+    });
+    var ds = document.getElementById('darkSwitch');
+    if (ds) ds.onclick = function () {
+        if (isDarkLocked()) { qiToast('当前主题固定深色'); return; }
+        sysSettings.theme = effectiveDark() ? 'light' : 'dark';
+        applyDisplayMode(); saveDisplaySettings();
+    };
+    var fs = document.getElementById('themeFollowSwitch');
+    if (fs) fs.onclick = function () {
+        sysSettings.theme = isThemeAuto() ? (effectiveDark() ? 'dark' : 'light') : 'auto';
+        applyDisplayMode(); saveDisplaySettings();
+    };
+    var ss = document.getElementById('soundSwitch');
+    if (ss) ss.onclick = function () { StockSound.setEnabled(!StockSound.isEnabled()); StockSound.syncUI(); };
+    var ms = document.getElementById('menuToneSwitch');
+    if (ms) ms.onclick = function () { StockSound.setMenuTone(!StockSound.isMenuTone()); };
+    var ts = document.getElementById('themeVoiceSwitch');
+    if (ts) ts.onclick = function () { StockSound.setThemeVoice(!StockSound.isThemeVoice()); };
+    var vs = document.getElementById('soundVolSlider');
+    if (vs) vs.oninput = function () { StockSound.setVolume(Number(this.value) / 100); };
+    document.querySelectorAll('[data-sound-test]').forEach(function (b) {
+        b.onclick = function () { StockSound.play(b.dataset.soundTest, { force: true }); };
+    });
+    var st = document.getElementById('settingThemeBtn');
+    if (st) st.onclick = function () { openSubPageAnimated(); };
+}
+function qiBoot() {
+    qiSyncStatusHeight();
+    window.addEventListener('resize', qiSyncStatusHeight);
+    window.addEventListener('orientationchange', qiSyncStatusHeight);
+    setupDynamicHeaderExpand(document.getElementById('stockMarket'));
+    setupDynamicHeaderExpand(document.getElementById('themeScroll'));
+    qiScan();
+    loadNavSettings();
+    qiSyncFromDesktop();
+    qiBindSwipe(); qiBindGesture(); qiBindModalOverlay(); qiBindSubBack(); qiBindBusinessSounds(); bindStockSettingsUI();
+    /* dami 设置界面 scan() 同款：MutationObserver + rAF 补齐二态初值 */
+    var qiRaf = 0;
+    var qiMo = new MutationObserver(function () {
+        if (qiRaf) return;
+        qiRaf = requestAnimationFrame(function () { qiRaf = 0; qiScan(); });
+    });
+    if (appContainerEl) qiMo.observe(appContainerEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('storage', function (e) {
+        if (!e.key || e.key === WALLPAPER_KEY || e.key === SETTINGS_KEY || e.key === NAV_KEY) qiSyncFromDesktop();
+    });
+    window.addEventListener('hashchange', qiSyncFromDesktop);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') qiSyncFromDesktop(); });
+    function onSystemThemeChange() { applyDisplayMode(); }
+    if (themeMQ && themeMQ.addEventListener) themeMQ.addEventListener('change', onSystemThemeChange);
+    else if (themeMQ && themeMQ.addListener) themeMQ.addListener(onSystemThemeChange);
+    setInterval(function () {
+        if (QStore.get(WALLPAPER_KEY) !== lastWallpaperRaw || QStore.get(SETTINGS_KEY) !== lastSettingsRaw || QStore.get(NAV_KEY) !== lastNavRaw) qiSyncFromDesktop();
+        else applyWallpaper();
+    }, 2000);
+}
+
+/* 对外导航接口（沿用 dami 的 window.QiOS_* 风格，供宿主容器调用二级页进出） */
+window.QiOS_StockNav = {
+    goHome: goHomeAnimated,
+    openSub: openSubPageAnimated,
+    isSub: isInSubPage,
+    goBack: goBack
+};
+
+qiBoot();
+
+</script>
+<script>
+(function() {
+    // ====== 设置保存/加载（VIP同款） ======
+    function loadSettings() { try { const s = localStorage.getItem('damiSettings'); if (s) return JSON.parse(s); } catch(e) {} return { glass: true, animation: true, fullscreen: true }; }
+    function saveSettings() { try { var cur = {}; try { cur = JSON.parse(localStorage.getItem('damiSettings') || '{}') || {}; } catch(e) {} cur.glass = glassEnabled; cur.animation = animEnabled; cur.fullscreen = fullscreenEnabled; localStorage.setItem('damiSettings', JSON.stringify(cur)); } catch(e) {} }
+    const settings = loadSettings();
+    let glassEnabled = settings.glass !== false;
+    let animEnabled = settings.animation !== false;
+    let fullscreenEnabled = true;   /* 默认恒自适应，开关已删除 */
+    const body = document.body;
+    const phone = document.querySelector('.phone');
+    function applyGlassEffect(e) { if (e) body.classList.remove('no-glass'); else body.classList.add('no-glass'); }
+    function applyAnimationEffect(e) { if (e) body.classList.remove('no-anim'); else body.classList.add('no-anim'); }
+    function applyFullscreenEffect() { phone.classList.add('fullscreen-adaptive'); }
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const settingsClose = document.getElementById('settingsClose');
+    const glassSwitch = document.getElementById('glassSwitch');
+    const animSwitch = document.getElementById('animSwitch');
+    if (!glassEnabled) glassSwitch.classList.add('off');
+    if (!animEnabled) animSwitch.classList.add('off');
+    applyGlassEffect(glassEnabled); applyAnimationEffect(animEnabled); applyFullscreenEffect();
+    settingsBtn.addEventListener('click', (e) => { e.stopPropagation(); qiShowOverlay(settingsOverlay); });
+    settingsClose.addEventListener('click', () => { qiHideOverlay(settingsOverlay); });
+    settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) qiHideOverlay(settingsOverlay); });
+    glassSwitch.addEventListener('click', () => { glassEnabled = !glassEnabled; applyGlassEffect(glassEnabled); if (glassEnabled) glassSwitch.classList.remove('off'); else glassSwitch.classList.add('off'); saveSettings(); });
+    animSwitch.addEventListener('click', () => { animEnabled = !animEnabled; applyAnimationEffect(animEnabled); if (animEnabled) animSwitch.classList.remove('off'); else animSwitch.classList.add('off'); saveSettings(); });
+
+    // ====== 公告弹框 ======
+    const announcementOverlay = document.getElementById('announcementOverlay');
+    const announceClose = document.getElementById('announceClose');
+
+    // ====== 关于作者弹框 ======
+    const authorOverlay = document.getElementById('authorOverlay');
+    const authorClose = document.getElementById('authorClose');
+    authorClose.addEventListener('click', () => { qiHideOverlay(authorOverlay); });
+    authorOverlay.addEventListener('click', (e) => { if (e.target === authorOverlay) qiHideOverlay(authorOverlay); });
+
+    // ====== 玩法教程弹框 ======
+    const tutorialOverlay = document.getElementById('tutorialOverlay');
+    const tutorialClose = document.getElementById('tutorialClose');
+    tutorialClose.addEventListener('click', () => { qiHideOverlay(tutorialOverlay); });
+    tutorialOverlay.addEventListener('click', (e) => { if (e.target === tutorialOverlay) qiHideOverlay(tutorialOverlay); });
+    document.getElementById('settingTutorialBtn').addEventListener('click', () => { qiHideOverlay(settingsOverlay); qiShowOverlay(tutorialOverlay); });
+
+    document.getElementById('settingAnnounceBtn').addEventListener('click', () => { qiHideOverlay(settingsOverlay); qiShowOverlay(announcementOverlay); });
+    document.getElementById('settingAuthorBtn').addEventListener('click', () => { qiHideOverlay(settingsOverlay); qiShowOverlay(authorOverlay); });
+
+    // ====== "泥嚎"弹框（modal-overlay + modal-dialog 同款样式） ======
+    const stockWelcomeDialog = document.getElementById('stockWelcomeDialog');
+    const stockWelcomeBtn = document.getElementById('stockWelcomeBtn');
+    stockWelcomeBtn.onclick = () => {
+        stockCash = 2778.00;
+        saveStockData();
+        qiHideOverlay(stockWelcomeDialog);
+        renderStockPage();
+    };
+    stockWelcomeDialog.addEventListener('click', function(e) {
+        if (e.target === stockWelcomeDialog) qiHideOverlay(stockWelcomeDialog);
+    });
+
+    // ====== 返回按钮 ======
+    const backBtn = document.getElementById('backBtn');
+    backBtn.addEventListener('click', (e) => { e.stopPropagation(); window.QiOS_StockNav.goBack(); });
+
+    // ====== 底部手势条 ======
+    const gestureBar = document.getElementById('gestureBar');
+    let gestureLongPressTimer = null, gestureStartY = 0, gestureLongPressed = false;
+    const commonAlertOverlay = document.getElementById('commonAlertOverlay');
+    function isAnyOverlayOpen() {
+        return commonAlertOverlay.style.display === 'flex' || settingsOverlay.style.display === 'flex' ||
+               announcementOverlay.style.display === 'flex' || authorOverlay.style.display === 'flex' ||
+               tutorialOverlay.style.display === 'flex' || chartOverlay.style.display === 'flex' ||
+               stockWelcomeDialog.style.display === 'flex' ||
+               holdingDetailOverlay.style.display === 'flex' || assetInfoOverlay.style.display === 'flex';
+    }
+    function closeCurrentOverlay() {
+        if (commonAlertOverlay.style.display === 'flex') { qiHideOverlay(commonAlertOverlay); return true; }
+        if (settingsOverlay.style.display === 'flex') { qiHideOverlay(settingsOverlay); return true; }
+        if (announcementOverlay.style.display === 'flex') { qiHideOverlay(announcementOverlay); return true; }
+        if (authorOverlay.style.display === 'flex') { qiHideOverlay(authorOverlay); return true; }
+        if (tutorialOverlay.style.display === 'flex') { qiHideOverlay(tutorialOverlay); return true; }
+        if (chartOverlay.style.display === 'flex') { qiHideOverlay(chartOverlay); return true; }
+        if (stockWelcomeDialog.style.display === 'flex') { qiHideOverlay(stockWelcomeDialog); return true; }
+        if (holdingDetailOverlay.style.display === 'flex') { qiHideOverlay(holdingDetailOverlay); return true; }
+        if (assetInfoOverlay.style.display === 'flex') { qiHideOverlay(assetInfoOverlay); return true; }
+        return false;
+    }
+    function gestureBarAction() { if (isAnyOverlayOpen()) closeCurrentOverlay(); else qiSubClose(); }
+    /* 手势条由 qiBindGesture() 按 damiNavSettings 统一绑定 */
+
+    // ====== 通用提示弹框 ======
+    const commonAlertText = document.getElementById('commonAlertText');
+    const commonAlertBtn = document.getElementById('commonAlertBtn');
+    commonAlertBtn.addEventListener('click', () => { qiHideOverlay(commonAlertOverlay); });
+    commonAlertOverlay.addEventListener('click', (e) => { if (e.target === commonAlertOverlay) qiHideOverlay(commonAlertOverlay); });
+    function showAlert(text) {
+        commonAlertText.innerText = text;
+        qiShowOverlay(commonAlertOverlay);
+    }
+
+    // ====== 持仓详情弹框 ======
+    const holdingDetailOverlay = document.getElementById('holdingDetailOverlay');
+    const holdingDetailClose = document.getElementById('holdingDetailClose');
+    holdingDetailClose.addEventListener('click', () => { qiHideOverlay(holdingDetailOverlay); });
+    holdingDetailOverlay.addEventListener('click', (e) => { if (e.target === holdingDetailOverlay) qiHideOverlay(holdingDetailOverlay); });
+    let detailCurrentCode = '';
+    function showHoldingDetail(code, name, shares, avgCost, currentPrice) {
+        detailCurrentCode = code;
+        const profit = (currentPrice - avgCost) * shares;
+        const percent = avgCost ? ((currentPrice - avgCost) / avgCost * 100) : 0;
+        const profitColor = profit >= 0 ? '#34c759' : '#ff3b30';
+        document.getElementById('holdingDetailTitle').innerText = name + ' 持仓详情';
+        document.getElementById('holdingDetailContent').innerHTML =
+            '<div class="holding-detail-row"><span class="holding-detail-label">股票代码</span><span class="holding-detail-value">' + code + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">股票名称</span><span class="holding-detail-value">' + name + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">持有股数</span><span class="holding-detail-value">' + shares + ' 股</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">平均成本</span><span class="holding-detail-value">¥' + avgCost.toFixed(2) + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">当前价格</span><span class="holding-detail-value">¥' + currentPrice.toFixed(2) + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">盈亏金额</span><span class="holding-detail-value" style="color:' + profitColor + ';">¥' + profit.toFixed(2) + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">盈亏比例</span><span class="holding-detail-value" style="color:' + profitColor + ';">' + percent.toFixed(2) + '%</span></div>';
+        // 重置数量
+        document.getElementById('detailQty').value = 10;
+        qiShowOverlay(holdingDetailOverlay);
+    }
+    // 持仓详情数量按钮
+    document.getElementById('detailQtyMinus1').onclick = () => { let inp = document.getElementById('detailQty'); inp.value = Math.max(0, parseInt(inp.value) - 1); };
+    document.getElementById('detailQtyMinus10').onclick = () => { let inp = document.getElementById('detailQty'); inp.value = Math.max(0, parseInt(inp.value) - 10); };
+    document.getElementById('detailQtyPlus1').onclick = () => { let inp = document.getElementById('detailQty'); inp.value = parseInt(inp.value) + 1; };
+    document.getElementById('detailQtyPlus10').onclick = () => { let inp = document.getElementById('detailQty'); inp.value = parseInt(inp.value) + 10; };
+    // 持仓详情卖出按钮
+    document.getElementById('detailSellBtn').onclick = () => {
+        let qty = parseInt(document.getElementById('detailQty').value) || 0;
+        if (qty <= 0 || !detailCurrentCode) return;
+        let exist = stockPortfolio.find(p => p.code === detailCurrentCode);
+        if (exist && exist.shares >= qty) {
+            let price = stockPrices[detailCurrentCode]; stockCash += price * qty; exist.shares -= qty;
+            if (exist.shares === 0) stockPortfolio = stockPortfolio.filter(p => p.code !== detailCurrentCode);
+            saveStockData(); qiHideOverlay(holdingDetailOverlay); renderStockPage();
+        } else { showAlert('没有你卖密码呢？'); }
+    };
+
+    // ====== 股市功能 ======
+    const stockList = [
+        { code: "DAMI", name: "气宇科技" },
+        { code: "SH601398", name: "工商银行" },
+        { code: "SH601939", name: "建设银行" },
+        { code: "SH601988", name: "中国银行" },
+        { code: "SH600036", name: "招商银行" },
+        { code: "SH601328", name: "交通银行" },
+        { code: "SH601658", name: "邮储银行" },
+        { code: "SH601166", name: "兴业银行" },
+        { code: "SH600000", name: "浦发银行" },
+        { code: "SZ000001", name: "平安银行" },
+        { code: "SH601818", name: "光大银行" },
+        { code: "SZ002142", name: "宁波银行" },
+        { code: "SH600919", name: "江苏银行" },
+        { code: "SH601009", name: "南京银行" },
+        { code: "SH601229", name: "上海银行" },
+        { code: "SH600926", name: "杭州银行" },
+        { code: "SH601998", name: "中信银行" },
+        { code: "SH601318", name: "中国平安" },
+        { code: "SH601628", name: "中国人寿" },
+        { code: "SH601601", name: "中国太保" },
+        { code: "SH601336", name: "新华保险" },
+        { code: "SH600030", name: "中信证券" },
+        { code: "SZ300059", name: "东方财富" },
+        { code: "SH601995", name: "中金公司" },
+        { code: "SH601688", name: "华泰证券" },
+        { code: "SZ002736", name: "国信证券" },
+        { code: "SH600837", name: "海通证券" },
+        { code: "SH601211", name: "国泰君安" },
+        { code: "SH688981", name: "中芯国际" },
+        { code: "SZ002371", name: "北方华创" },
+        { code: "SH688012", name: "中微公司" },
+        { code: "SH603501", name: "韦尔股份" },
+        { code: "SH603986", name: "兆易创新" },
+        { code: "SH688041", name: "海光信息" },
+        { code: "SH688256", name: "寒武纪" },
+        { code: "SH688008", name: "澜起科技" },
+        { code: "SH603019", name: "中科曙光" },
+        { code: "SH688347", name: "华虹公司" },
+        { code: "SH688396", name: "华润微" },
+        { code: "SH600460", name: "士兰微" },
+        { code: "SH600584", name: "长电科技" },
+        { code: "SZ300308", name: "中际旭创" },
+        { code: "SZ300502", name: "新易盛" },
+        { code: "SZ300394", name: "天孚通信" },
+        { code: "SH601138", name: "工业富联" },
+        { code: "SZ000977", name: "浪潮信息" },
+        { code: "SZ002415", name: "海康威视" },
+        { code: "SZ000725", name: "京东方A" },
+        { code: "SZ002475", name: "立讯精密" },
+        { code: "SZ000063", name: "中兴通讯" },
+        { code: "SH600941", name: "中国移动" },
+        { code: "SH601728", name: "中国电信" },
+        { code: "SH600050", name: "中国联通" },
+        { code: "SH600519", name: "贵州茅台" },
+        { code: "SZ000858", name: "五粮液" },
+        { code: "SH600809", name: "山西汾酒" },
+        { code: "SZ000568", name: "泸州老窖" },
+        { code: "SH600887", name: "伊利股份" },
+        { code: "SH603288", name: "海天味业" },
+        { code: "SH601888", name: "中国中免" },
+        { code: "SH605499", name: "东鹏饮料" },
+        { code: "SZ000333", name: "美的集团" },
+        { code: "SZ000651", name: "格力电器" },
+        { code: "SH600690", name: "海尔智家" },
+        { code: "SH600276", name: "恒瑞医药" },
+        { code: "SZ300760", name: "迈瑞医疗" },
+        { code: "SH603259", name: "药明康德" },
+        { code: "SH688235", name: "百济神州" },
+        { code: "SH688271", name: "联影医疗" },
+        { code: "SZ300015", name: "爱尔眼科" },
+        { code: "SH600436", name: "片仔癀" },
+        { code: "SZ300750", name: "宁德时代" },
+        { code: "SZ002594", name: "比亚迪" },
+        { code: "SZ300274", name: "阳光电源" },
+        { code: "SH601012", name: "隆基绿能" },
+        { code: "SH600438", name: "通威股份" },
+        { code: "SZ300014", name: "亿纬锂能" },
+        { code: "SZ002812", name: "恩捷股份" },
+        { code: "SZ002460", name: "赣锋锂业" },
+        { code: "SH600089", name: "特变电工" },
+        { code: "SH601857", name: "中国石油" },
+        { code: "SH600028", name: "中国石化" },
+        { code: "SH601088", name: "中国神华" },
+        { code: "SH601899", name: "紫金矿业" },
+        { code: "SH600900", name: "长江电力" },
+        { code: "SH601225", name: "陕西煤业" },
+        { code: "SH603993", name: "洛阳钼业" },
+        { code: "SH600111", name: "北方稀土" },
+        { code: "SH600309", name: "万华化学" },
+        { code: "SH600176", name: "中国巨石" },
+        { code: "SH600362", name: "江西铜业" },
+        { code: "SH600547", name: "山东黄金" },
+        { code: "SH600489", name: "中金黄金" },
+        { code: "SH601898", name: "中煤能源" },
+        { code: "SH603799", name: "华友钴业" },
+        { code: "SH600031", name: "三一重工" },
+        { code: "SH601766", name: "中国中车" },
+        { code: "SZ300124", name: "汇川技术" },
+        { code: "SH600660", name: "福耀玻璃" },
+        { code: "SZ000338", name: "潍柴动力" },
+        { code: "SH601127", name: "赛力斯" },
+        { code: "SH600066", name: "宇通客车" },
+        { code: "SZ000157", name: "中联重科" },
+        { code: "SZ002050", name: "三花智控" },
+        { code: "SZ000002", name: "万科A" },
+        { code: "SH600606", name: "绿地控股" },
+        { code: "SH601668", name: "中国建筑" },
+        { code: "SH601186", name: "中国铁建" },
+        { code: "SH601390", name: "中国中铁" },
+        { code: "SZ300251", name: "光线传媒" },
+        { code: "SZ002558", name: "巨人网络" },
+        { code: "SZ002602", name: "世纪华通" },
+        { code: "SH603444", name: "吉比特" },
+        { code: "SZ300418", name: "昆仑万维" },
+        { code: "PENNY001", name: "仙品一号" },
+        { code: "PENNY002", name: "仙品二号" }
+    ];
+    const volatileStockList = [
+        { code: "AAPL", name: "苹果" },
+        { code: "MSFT", name: "微软" },
+        { code: "GOOGL", name: "谷歌" },
+        { code: "AMZN", name: "亚马逊" },
+        { code: "NVDA", name: "英伟达" },
+        { code: "META", name: "Meta" },
+        { code: "TSLA", name: "特斯拉" },
+        { code: "AVGO", name: "博通" },
+        { code: "ORCL", name: "甲骨文" },
+        { code: "AMD", name: "AMD" },
+        { code: "NFLX", name: "奈飞" },
+        { code: "CRM", name: "赛富时" },
+        { code: "ADBE", name: "Adobe" },
+        { code: "INTC", name: "英特尔" },
+        { code: "QCOM", name: "高通" },
+        { code: "TXN", name: "德州仪器" },
+        { code: "IBM", name: "IBM" },
+        { code: "CSCO", name: "思科" },
+        { code: "UBER", name: "Uber" },
+        { code: "SNOW", name: "Snowflake" },
+        { code: "JPM", name: "摩根大通" },
+        { code: "BAC", name: "美国银行" },
+        { code: "GS", name: "高盛" },
+        { code: "MS", name: "摩根士丹利" },
+        { code: "V", name: "Visa" },
+        { code: "MA", name: "万事达" },
+        { code: "BLK", name: "贝莱德" },
+        { code: "AXP", name: "美国运通" },
+        { code: "SCHW", name: "嘉信理财" },
+        { code: "XOM", name: "埃克森美孚" },
+        { code: "CVX", name: "雪佛龙" },
+        { code: "COP", name: "康菲石油" },
+        { code: "SLB", name: "斯伦贝谢" },
+        { code: "EOG", name: "EOG能源" },
+        { code: "NEE", name: "NextEra能源" },
+        { code: "WMT", name: "沃尔玛" },
+        { code: "COST", name: "好市多" },
+        { code: "KO", name: "可口可乐" },
+        { code: "PEP", name: "百事可乐" },
+        { code: "JNJ", name: "强生" },
+        { code: "UNH", name: "联合健康" },
+        { code: "PFE", name: "辉瑞" },
+        { code: "LLY", name: "礼来" },
+        { code: "MRK", name: "默沙东" },
+        { code: "ABT", name: "雅培" },
+        { code: "CAT", name: "卡特彼勒" },
+        { code: "BA", name: "波音" },
+        { code: "GM", name: "通用汽车" },
+        { code: "NKE", name: "耐克" },
+        { code: "DIS", name: "迪士尼" },
+        { code: "MCD", name: "麦当劳" },
+        { code: "HD", name: "家得宝" }
+    ];
+    let stockPortfolio = [], stockCash = 0, stockUpdateInterval = null, stockPrices = {};
+    let stockPriceHistory = {}; // 股票价格历史 { code: [price1, price2, ...] }
+    let currentMarket = 'normal'; // 'normal' or 'volatile'
+    let isFullscreen = false;
+
+    function loadStockData() { try { const s = JSON.parse(localStorage.getItem('damiStockData')); if (s) { stockPortfolio = s.portfolio || []; stockCash = s.cash || 0; } } catch(e) {} }
+    function saveStockData() { try { localStorage.setItem('damiStockData', JSON.stringify({ portfolio: stockPortfolio, cash: stockCash })); } catch(e) {} }
+
+    function initStockPrices() {
+        stockList.forEach(s => {
+            if (s.code === "DAMI") stockPrices[s.code] = +(Math.random() * 400 + 200).toFixed(2);
+            else if (s.code.startsWith("PENNY")) stockPrices[s.code] = +(Math.random() * 4 + 1).toFixed(2);
+            else stockPrices[s.code] = +(Math.random() * 200 + 100).toFixed(2);
+        });
+        volatileStockList.forEach(s => {
+            stockPrices[s.code] = +(Math.random() * 100 + 50).toFixed(2);
+        });
+    }
+    function startStockPriceUpdate() {
+        if (stockUpdateInterval) clearInterval(stockUpdateInterval);
+        stockUpdateInterval = setInterval(() => {
+            stockList.forEach(s => {
+                let change = s.code.startsWith("PENNY") ? (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 5;
+                stockPrices[s.code] = +(stockPrices[s.code] + change).toFixed(2);
+                if (stockPrices[s.code] < (s.code.startsWith("PENNY") ? 0.5 : 10))
+                    stockPrices[s.code] = (s.code.startsWith("PENNY") ? 0.5 : 10);
+                if (!stockPriceHistory[s.code]) stockPriceHistory[s.code] = [];
+                stockPriceHistory[s.code].push(stockPrices[s.code]);
+                if (stockPriceHistory[s.code].length > 50) stockPriceHistory[s.code].shift();
+            });
+            volatileStockList.forEach(s => {
+                let change = (Math.random() - 0.5) * (stockPrices[s.code] * 0.4);
+                stockPrices[s.code] = +(stockPrices[s.code] + change).toFixed(2);
+                if (stockPrices[s.code] < 1) stockPrices[s.code] = 1;
+                if (!stockPriceHistory[s.code]) stockPriceHistory[s.code] = [];
+                stockPriceHistory[s.code].push(stockPrices[s.code]);
+                if (stockPriceHistory[s.code].length > 50) stockPriceHistory[s.code].shift();
+            });
+            refreshStockPricesOnly();
+        }, 2000);
+    }
+
+    const dom = {
+        totalAsset: document.getElementById('totalAsset'),
+        availableCash: document.getElementById('availableCash'),
+        holdingValue: document.getElementById('holdingValue'),
+        stat: document.getElementById('statShow'),
+        result: document.getElementById('stockMarket'),
+    };
+
+    function updateInfo() {
+        let totalVal = 0;
+        stockPortfolio.forEach(p => { totalVal += p.shares * (stockPrices[p.code] || 0); });
+        dom.totalAsset.innerText = '¥' + (stockCash + totalVal).toFixed(2);
+        dom.availableCash.innerText = '¥' + stockCash.toFixed(2);
+        dom.holdingValue.innerText = '¥' + totalVal.toFixed(2);
+    }
+    function updateStat() {
+        if (stockPortfolio.length === 0) { dom.stat.innerHTML = "持仓统计：暂无记录"; return; }
+        let html = '';
+        let sorted = [...stockPortfolio].sort((a, b) => b.shares - a.shares);
+        sorted.forEach(p => {
+            let price = stockPrices[p.code] || 0;
+            let profit = (price - p.avgCost) * p.shares;
+            let name = (stockList.find(s => s.code === p.code) || volatileStockList.find(s => s.code === p.code))?.name || p.code;
+            html += '<span class="stat-item ' + (profit >= 0 ? 's5' : 's4') + '" data-code="' + p.code + '">' + name + ' ×' + p.shares + '</span> ';
+        });
+        dom.stat.innerHTML = '持仓统计：' + html;
+        // 绑定点击事件
+        dom.stat.querySelectorAll('.stat-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const code = item.dataset.code;
+                const p = stockPortfolio.find(x => x.code === code);
+                if (!p) return;
+                const stockInfo = stockList.find(s => s.code === code) || volatileStockList.find(s => s.code === code);
+                const name = stockInfo ? stockInfo.name : code;
+                const price = stockPrices[code] || 0;
+                showHoldingDetail(code, name, p.shares, p.avgCost, price);
+            });
+        });
+    }
+
+    // ====== 市场切换 ======
+    const btnNormalMarket = document.getElementById('btnNormalMarket');
+    const btnVolatileMarket = document.getElementById('btnVolatileMarket');
+    btnNormalMarket.addEventListener('click', () => {
+        if (currentMarket === 'normal') return;
+        currentMarket = 'normal';
+        btnNormalMarket.classList.add('active');
+        btnNormalMarket.classList.remove('volatile-active');
+        btnVolatileMarket.classList.remove('active', 'volatile-active');
+        renderStockPage();
+    });
+    btnVolatileMarket.addEventListener('click', () => {
+        if (currentMarket === 'volatile') return;
+        currentMarket = 'volatile';
+        btnVolatileMarket.classList.add('volatile-active');
+        btnNormalMarket.classList.remove('active', 'volatile-active');
+        btnNormalMarket.classList.add('active');
+        btnNormalMarket.classList.remove('active');
+        btnVolatileMarket.classList.remove('volatile-active');
+        btnVolatileMarket.classList.add('volatile-active');
+        btnNormalMarket.className = 'market-toggle-btn';
+        btnVolatileMarket.className = 'market-toggle-btn volatile-active';
+        renderStockPage();
+    });
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnExitFullscreen = document.getElementById('btnExitFullscreen');
+    btnFullscreen.addEventListener('click', () => { enterFullscreen(); });
+    btnExitFullscreen.addEventListener('click', () => { exitFullscreen(); });
+
+    // ====== 全屏沉浸按钮 ======
+    const fixedHeader = document.getElementById('fixedHeader');
+    const btnAssetInfo = document.getElementById('btnAssetInfo');
+    const assetInfoOverlay = document.getElementById('assetInfoOverlay');
+    const assetInfoClose = document.getElementById('assetInfoClose');
+    assetInfoClose.addEventListener('click', () => { qiHideOverlay(assetInfoOverlay); });
+    assetInfoOverlay.addEventListener('click', (e) => { if (e.target === assetInfoOverlay) qiHideOverlay(assetInfoOverlay); });
+    btnAssetInfo.addEventListener('click', () => {
+        let totalVal = 0;
+        stockPortfolio.forEach(p => { totalVal += p.shares * (stockPrices[p.code] || 0); });
+        let html = '<div class="holding-detail-row"><span class="holding-detail-label">总资产</span><span class="holding-detail-value" style="color:#000;">¥' + (stockCash + totalVal).toFixed(2) + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">可用资金</span><span class="holding-detail-value" style="color:#000;">¥' + stockCash.toFixed(2) + '</span></div>' +
+            '<div class="holding-detail-row"><span class="holding-detail-label">持仓市值</span><span class="holding-detail-value" style="color:#000;">¥' + totalVal.toFixed(2) + '</span></div>';
+        if (stockPortfolio.length === 0) {
+            html += '<div style="margin-top:10px; color:#999; text-align:center;">暂无持仓</div>';
+        } else {
+            html += '<div style="margin-top:10px; font-weight:600; font-size:13px;">持仓明细：</div>';
+            stockPortfolio.forEach(p => {
+                let price = stockPrices[p.code] || 0;
+                let profit = (price - p.avgCost) * p.shares;
+                let name = (stockList.find(s => s.code === p.code) || volatileStockList.find(s => s.code === p.code))?.name || p.code;
+                let color = profit >= 0 ? '#34c759' : '#ff3b30';
+                html += '<div class="asset-holding-item" data-code="' + p.code + '" style="margin-top:6px; padding:6px; background:rgba(0,0,0,0.03); border-radius:8px; font-size:12px; cursor:pointer;">' +
+                    '<div style="display:flex; justify-content:space-between;"><span>' + name + ' (' + p.code + ')</span><span style="color:#007aff;">' + p.shares + '股</span></div>' +
+                    '<div style="display:flex; justify-content:space-between; margin-top:3px; color:#888;"><span>平均成本 ¥' + p.avgCost.toFixed(2) + '</span><span>现价 ¥' + price.toFixed(2) + '</span></div>' +
+                    '<div style="text-align:right; margin-top:3px; color:' + color + ';">盈亏 ¥' + profit.toFixed(2) + '</div></div>';
+            });
+        }
+        document.getElementById('assetInfoContent').innerHTML = html;
+        // 绑定持仓明细点击事件
+        document.querySelectorAll('.asset-holding-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const code = item.dataset.code;
+                const p = stockPortfolio.find(x => x.code === code);
+                if (!p) return;
+                const stockInfo = stockList.find(s => s.code === code) || volatileStockList.find(s => s.code === code);
+                const name = stockInfo ? stockInfo.name : code;
+                const price = stockPrices[code] || 0;
+                qiHideOverlay(assetInfoOverlay);
+                showHoldingDetail(code, name, p.shares, p.avgCost, price);
+            });
+        });
+        qiShowOverlay(assetInfoOverlay);
+    });
+    function enterFullscreen() {
+        isFullscreen = true;
+        fixedHeader.classList.add('compact');
+        var compactH = fixedHeader.getBoundingClientRect().height;
+        dom.result.style.paddingTop = Math.ceil(compactH - 6) + 'px';
+        btnAssetInfo.style.display = 'inline-block';
+        btnFullscreen.style.display = 'none';
+        btnExitFullscreen.style.display = 'inline-block';
+        dom.result.classList.remove('fullscreen-exit');
+        dom.result.classList.add('fullscreen-enter');
+        setTimeout(() => { dom.result.classList.remove('fullscreen-enter'); }, 400);
+    }
+    function exitFullscreen() {
+        isFullscreen = false;
+        dom.result.classList.remove('fullscreen-enter');
+        dom.result.classList.add('fullscreen-exit');
+        setTimeout(() => {
+            fixedHeader.classList.remove('compact');
+            dom.result.style.paddingTop = '10px';
+            btnAssetInfo.style.display = 'none';
+            qiHideOverlay(assetInfoOverlay);
+            btnFullscreen.style.display = 'inline-block';
+            btnExitFullscreen.style.display = 'none';
+            dom.result.classList.remove('fullscreen-exit');
+        }, 300);
+    }
+
+    // ====== 渲染市场行情（完全照搬原版DAMIPhone的renderStockPage） ======
+    function renderStockPage() {
+        let totalVal = 0; stockPortfolio.forEach(p => { totalVal += p.shares * stockPrices[p.code]; }); let totalAsset = stockCash + totalVal;
+        let html = '<div style="padding:10px;"><div style="background:rgba(0,0,0,0.05); border-radius:14px; padding:15px; margin-bottom:20px;"><div style="font-size:14px; color:#666;">总资产</div><div style="font-size:28px; font-weight:bold;" id="stockTotalAsset">¥' + totalAsset.toFixed(2) + '</div><div style="display:flex; justify-content:space-between; margin-top:8px; font-size:13px;"><span id="stockCash">可用资金: ¥' + stockCash.toFixed(2) + '</span><span id="stockHoldingVal">持仓市值: ¥' + totalVal.toFixed(2) + '</span></div></div><div style="font-weight:500; margin-bottom:10px;">持仓</div><div id="stockHoldings"></div><div style="font-weight:500; margin:15px 0 10px;">市场行情</div><div id="stockMarket"></div></div>';
+        dom.result.innerHTML = html;
+
+        // 持仓
+        let hDiv = document.getElementById('stockHoldings');
+        if (hDiv) {
+            if (stockPortfolio.length === 0) {
+                hDiv.innerHTML = '<div style="color:#999; padding:10px;">暂无持仓</div>';
+            } else {
+                let h = '';
+                let sortedH = [...stockPortfolio].sort((a, b) => b.shares - a.shares);
+                sortedH.forEach((p, idx) => {
+                    let price = stockPrices[p.code] || 0;
+                    let profit = (price - p.avgCost) * p.shares;
+                    let percent = p.avgCost ? ((price - p.avgCost) / p.avgCost * 100) : 0;
+                    let stockInfo = stockList.find(s => s.code === p.code) || volatileStockList.find(s => s.code === p.code);
+                    let name = stockInfo ? stockInfo.name : '';
+                    h += '<div class="store-item" style="flex-direction:column; align-items:flex-start;"><div style="display:flex; justify-content:space-between; width:100%;"><span><b>' + p.code + '</b> ' + name + '</span><span style="color:#007aff;">' + p.shares + '股</span></div><div style="display:flex; justify-content:space-between; width:100%; margin-top:5px; font-size:13px;"><span>成本: ¥' + p.avgCost.toFixed(2) + '</span><span id="holding_price_' + idx + '">现价: ¥' + price.toFixed(2) + '</span></div><div style="display:flex; justify-content:space-between; width:100%; margin-top:3px; font-size:13px; color:' + (profit >= 0 ? '#34c759' : '#ff3b30') + ';"><span id="holding_profit_' + idx + '">盈亏: ¥' + profit.toFixed(2) + '</span><span id="holding_percent_' + idx + '">' + percent.toFixed(2) + '%</span></div><button class="btn" style="margin-top:8px; padding:4px 12px; font-size:12px; background:#ff3b30;" data-action="sell" data-idx="' + idx + '">卖出</button></div>';
+                });
+                hDiv.innerHTML = h;
+            }
+        }
+
+        // 市场行情（完全照搬原版DAMIPhone的HTML结构和CSS类）
+        let mDiv = document.getElementById('stockMarket');
+        if (mDiv) {
+            let m = '';
+            const currentList = currentMarket === 'volatile' ? volatileStockList : stockList;
+            currentList.forEach(s => {
+                let price = stockPrices[s.code];
+                let isLow = s.code.startsWith("PENNY");
+                let isVolatile = currentMarket === 'volatile';
+                let defaultQty = isLow ? 1 : 10;
+                let volatileTag = isVolatile ? '<span class="volatile-tag">高波动</span>' : '';
+                let btnStyle = isVolatile ? 'style="background:#ff9500;"' : '';
+                m += '<div class="store-item" style="flex-direction:column; align-items:flex-start;"><div style="display:flex; justify-content:space-between; width:100%;"><span><b>' + s.code + '</b> ' + s.name + volatileTag + '</span><span style="display:flex; align-items:center; gap:6px;"><span id="market_price_' + s.code + '">¥' + price.toFixed(2) + '</span><span class="chart-icon" data-action="chart" data-code="' + s.code + '" style="cursor:pointer; font-size:13px; background:rgba(52,199,89,0.15); color:#34c759; padding:2px 8px; border-radius:6px; font-weight:600; transition:all 0.2s; user-select:none;">📈走势</span></span></div><div class="stock-qty-row"><button class="stock-qty-btn" data-action="qty_minus" data-code="' + s.code + '" data-step="1">−1</button><button class="stock-qty-btn" data-action="qty_minus" data-code="' + s.code + '" data-step="10">−10</button><input class="inp stock-qty-inp" id="qty_' + s.code + '" value="' + defaultQty + '" readonly style="margin:0;pointer-events:none;min-width:45px;" type="text"><button class="stock-qty-btn" data-action="qty_plus" data-code="' + s.code + '" data-step="1">+1</button><button class="stock-qty-btn" data-action="qty_plus" data-code="' + s.code + '" data-step="10">+10</button></div><div style="display:flex; gap:10px; margin-top:6px; width:100%;"><button class="btn" style="background:#ff3b30; padding:4px 12px; font-size:12px; flex:1;" data-action="sell_stock" data-code="' + s.code + '">卖出</button><button class="btn" ' + btnStyle + ' style="padding:4px 12px; font-size:12px; flex:1;" data-action="buy" data-code="' + s.code + '">买入</button></div></div>';
+            });
+            mDiv.innerHTML = m;
+        }
+
+        // 绑定事件（照搬原版DAMIPhone的事件绑定方式）
+        dom.result.querySelectorAll('.stock-qty-btn').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); let action = btn.dataset.action, code = btn.dataset.code, step = parseInt(btn.dataset.step), inp = document.getElementById('qty_' + code); if (inp) { let val = parseInt(inp.value) || 0; if (action === 'qty_plus') val = Math.max(0, val + step); else if (action === 'qty_minus') val = Math.max(0, val - step); inp.value = val; } };
+        });
+        dom.result.querySelectorAll('button[data-action="buy"]').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); let code = btn.dataset.code, qty = parseInt(document.getElementById('qty_' + code)?.value) || 0; if (qty <= 0) return; let price = stockPrices[code], cost = price * qty; if (stockCash >= cost) { stockCash -= cost; let exist = stockPortfolio.find(p => p.code === code); if (exist) { let total = exist.shares + qty; exist.avgCost = (exist.avgCost * exist.shares + cost) / total; exist.shares = total; } else stockPortfolio.push({ code, shares: qty, avgCost: price }); saveStockData(); renderStockPage(); } else { showAlert('你没钱你买密码呢？'); } };
+        });
+        dom.result.querySelectorAll('button[data-action="sell_stock"]').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); let code = btn.dataset.code, qty = parseInt(document.getElementById('qty_' + code)?.value) || 0; if (qty <= 0) return; let exist = stockPortfolio.find(p => p.code === code); if (exist && exist.shares >= qty) { let price = stockPrices[code]; stockCash += price * qty; exist.shares -= qty; if (exist.shares === 0) stockPortfolio = stockPortfolio.filter(p => p.code !== code); saveStockData(); renderStockPage(); } else { showAlert('没有你卖密码呢？'); } };
+        });
+        dom.result.querySelectorAll('button[data-action="sell"]').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); let idx = parseInt(btn.dataset.idx); if (idx >= 0 && idx < stockPortfolio.length) { let p = stockPortfolio[idx]; stockCash += stockPrices[p.code] * p.shares; stockPortfolio.splice(idx, 1); saveStockData(); renderStockPage(); } };
+        });
+        dom.result.querySelectorAll('.chart-icon').forEach(icon => {
+            icon.onclick = (e) => { e.stopPropagation(); let code = icon.dataset.code; showStockChart(code); };
+        });
+
+        updateInfo();
+        updateStat();
+    }
+
+    function refreshStockPricesOnly() {
+        const currentList = currentMarket === 'volatile' ? volatileStockList : stockList;
+        currentList.forEach(s => {
+            let priceEl = document.getElementById('market_price_' + s.code);
+            if (priceEl) priceEl.innerText = '¥' + stockPrices[s.code].toFixed(2);
+        });
+        stockPortfolio.forEach((p, idx) => {
+            let price = stockPrices[p.code] || 0;
+            let priceEl = document.getElementById('holding_price_' + idx);
+            let profitEl = document.getElementById('holding_profit_' + idx);
+            let percentEl = document.getElementById('holding_percent_' + idx);
+            if (priceEl) priceEl.innerText = '现价: ¥' + price.toFixed(2);
+            if (profitEl || percentEl) {
+                let profit = (price - p.avgCost) * p.shares;
+                let percent = p.avgCost ? ((price - p.avgCost) / p.avgCost * 100) : 0;
+                if (profitEl) { profitEl.innerText = '盈亏: ¥' + profit.toFixed(2); profitEl.style.color = profit >= 0 ? '#34c759' : '#ff3b30'; }
+                if (percentEl) { percentEl.innerText = percent.toFixed(2) + '%'; percentEl.style.color = profit >= 0 ? '#34c759' : '#ff3b30'; }
+            }
+        });
+        let totalVal = 0;
+        stockPortfolio.forEach(p => { totalVal += p.shares * (stockPrices[p.code] || 0); });
+        dom.totalAsset.innerText = '¥' + (stockCash + totalVal).toFixed(2);
+        dom.availableCash.innerText = '¥' + stockCash.toFixed(2);
+        dom.holdingValue.innerText = '¥' + totalVal.toFixed(2);
+        let innerTotal = document.getElementById('stockTotalAsset');
+        let innerCash = document.getElementById('stockCash');
+        let innerHolding = document.getElementById('stockHoldingVal');
+        if (innerTotal) innerTotal.innerText = '¥' + (stockCash + totalVal).toFixed(2);
+        if (innerCash) innerCash.innerText = '可用资金: ¥' + stockCash.toFixed(2);
+        if (innerHolding) innerHolding.innerText = '持仓市值: ¥' + totalVal.toFixed(2);
+        updateStat();
+        // 持仓详情弹框实时刷新
+        if (holdingDetailOverlay.style.display === 'flex' && detailCurrentCode) {
+            let p = stockPortfolio.find(x => x.code === detailCurrentCode);
+            if (p) {
+                let stockInfo = stockList.find(s => s.code === detailCurrentCode) || volatileStockList.find(s => s.code === detailCurrentCode);
+                let name = stockInfo ? stockInfo.name : detailCurrentCode;
+                let price = stockPrices[detailCurrentCode] || 0;
+                let profit = (price - p.avgCost) * p.shares;
+                let percent = p.avgCost ? ((price - p.avgCost) / p.avgCost * 100) : 0;
+                let profitColor = profit >= 0 ? '#34c759' : '#ff3b30';
+                document.getElementById('holdingDetailTitle').innerText = name + ' 持仓详情';
+                document.getElementById('holdingDetailContent').innerHTML =
+                    '<div class="holding-detail-row"><span class="holding-detail-label">股票代码</span><span class="holding-detail-value">' + detailCurrentCode + '</span></div>' +
+                    '<div class="holding-detail-row"><span class="holding-detail-label">股票名称</span><span class="holding-detail-value">' + name + '</span></div>' +
+                    '<div class="holding-detail-row"><span class="holding-detail-label">持有股数</span><span class="holding-detail-value">' + p.shares + ' 股</span></div>' +
+                    '<div class="holding-detail-row"><span class="holding-detail-label">平均成本</span><span class="holding-detail-value">¥' + p.avgCost.toFixed(2) + '</span></div>' +
+                    '<div class="holding-detail-row"><span class="holding-detail-label">当前价格</span><span class="holding-detail-value">¥' + price.toFixed(2) + '</span></div>' +
+                    '<div class="holding-detail-row"><span class="holding-detail-label">盈亏金额</span><span class="holding-detail-value" style="color:' + profitColor + ';">¥' + profit.toFixed(2) + '</span></div>' +
+                    '<div class="holding-detail-row"><span class="holding-detail-label">盈亏比例</span><span class="holding-detail-value" style="color:' + profitColor + ';">' + percent.toFixed(2) + '%</span></div>';
+            }
+        }
+    }
+
+    // ====== 股票趋势折线图弹框 ======
+    const chartOverlay = document.getElementById('chartOverlay');
+    const chartClose = document.getElementById('chartClose');
+    const stockChartCanvas = document.getElementById('stockChart');
+    chartClose.addEventListener('click', () => { qiHideOverlay(chartOverlay); });
+    chartOverlay.addEventListener('click', (e) => { if (e.target === chartOverlay) qiHideOverlay(chartOverlay); });
+    function showStockChart(code) {
+        let history = stockPriceHistory[code] || [];
+        if (history.length < 2) {
+            // 如果没有历史数据，生成一些模拟历史
+            let currentPrice = stockPrices[code] || 100;
+            history = [];
+            for (let i = 0; i < 30; i++) {
+                history.push(currentPrice + (Math.random() - 0.5) * currentPrice * 0.1);
+            }
+            stockPriceHistory[code] = history;
+        }
+        let stockInfo = stockList.find(s => s.code === code) || volatileStockList.find(s => s.code === code);
+        let name = stockInfo ? stockInfo.name : code;
+        document.getElementById('chartTitle').innerText = name + ' (' + code + ') 价格趋势';
+        drawStockChart(history);
+        let minVal = Math.min(...history);
+        let maxVal = Math.max(...history);
+        document.getElementById('chartMin').innerText = '最低: ¥' + minVal.toFixed(2);
+        document.getElementById('chartMax').innerText = '最高: ¥' + maxVal.toFixed(2);
+        qiShowOverlay(chartOverlay);
+    }
+    function drawStockChart(data) {
+        const canvas = stockChartCanvas;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const padding = 20;
+        ctx.clearRect(0, 0, w, h);
+        if (data.length < 2) return;
+        let minVal = Math.min(...data);
+        let maxVal = Math.max(...data);
+        let range = maxVal - minVal || 1;
+        // 绘制网格线
+        ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+            let y = padding + (h - 2 * padding) * i / 4;
+            ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(w - padding, y); ctx.stroke();
+        }
+        // 绘制折线
+        let gradient = ctx.createLinearGradient(0, 0, 0, h);
+        let startColor = data[0] <= data[data.length - 1] ? 'rgba(52,199,89,0.3)' : 'rgba(255,59,48,0.3)';
+        let lineColor = data[0] <= data[data.length - 1] ? '#34c759' : '#ff3b30';
+        gradient.addColorStop(0, startColor);
+        gradient.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.beginPath();
+        data.forEach((val, i) => {
+            let x = padding + (w - 2 * padding) * i / (data.length - 1);
+            let y = padding + (h - 2 * padding) * (1 - (val - minVal) / range);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(padding + (w - 2 * padding), h - padding);
+        ctx.lineTo(padding, h - padding);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        // 绘制线条
+        ctx.beginPath();
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2;
+        data.forEach((val, i) => {
+            let x = padding + (w - 2 * padding) * i / (data.length - 1);
+            let y = padding + (h - 2 * padding) * (1 - (val - minVal) / range);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        // 绘制端点
+        let lastX = padding + (w - 2 * padding);
+        let lastY = padding + (h - 2 * padding) * (1 - (data[data.length - 1] - minVal) / range);
+        ctx.beginPath(); ctx.arc(lastX, lastY, 4, 0, Math.PI * 2); ctx.fillStyle = lineColor; ctx.fill();
+    }
+
+    // ====== 状态栏时间和电池 ======
+    const statusTime = document.getElementById('statusTime');
+    const batteryText = document.getElementById('batteryText');
+    const batteryLevel = document.getElementById('batteryLevel');
+    const chargingIcon = document.getElementById('chargingIcon');
+    function updateTime() { const now = new Date(); statusTime.textContent = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0'); }
+    function scheduleUpdate() {
+        updateTime();
+        const delay = 1000 - (Date.now() % 1000);
+        setTimeout(scheduleUpdate, delay);
+    }
+    scheduleUpdate();
+    document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') scheduleUpdate(); });
+    function updateBatteryUI(battery) {
+        const level = Math.round(battery.level * 100);
+        batteryText.textContent = level;
+        batteryLevel.style.width = (level * 22 / 100) + 'px';
+        batteryLevel.classList.remove('low', 'charging');
+        if (battery.charging) batteryLevel.classList.add('charging');
+        else if (level <= 20) batteryLevel.classList.add('low');
+        if (level <= 20 && !battery.charging) batteryText.classList.add('low');
+        else batteryText.classList.remove('low');
+        chargingIcon.style.display = battery.charging ? 'inline' : 'none';
+    }
+    if (typeof navigator.getBattery === 'function') {
+        navigator.getBattery().then(function(battery) {
+            if(!battery||typeof battery.level!=="number"||!isFinite(battery.level)){if(window.qiBatFallback)window.qiBatFallback();return}if(window.qiBatOk)window.qiBatOk();
+            updateBatteryUI(battery);
+            battery.addEventListener('levelchange', function() { updateBatteryUI(battery); });
+            battery.addEventListener('chargingchange', function() { updateBatteryUI(battery); });
+        });
+    }
+
+    // ====== 初始化 ======
+    loadStockData();
+    initStockPrices();
+    renderStockPage();
+    startStockPriceUpdate();
+
+    // 每次打开先显示公告，关闭公告后再判断是否显示"泥嚎"弹框
+    qiShowOverlay(announcementOverlay);
+    announceClose.onclick = () => { qiHideOverlay(announcementOverlay); showWelcomeIfNeeded(); };
+    announcementOverlay.addEventListener('click', function handler(e) {
+        if (e.target === announcementOverlay) { qiHideOverlay(announcementOverlay); showWelcomeIfNeeded(); }
+    });
+    function showWelcomeIfNeeded() {
+        if (stockCash === 0 && stockPortfolio.length === 0) {
+            qiShowOverlay(stockWelcomeDialog);
+        }
+    }
+})();
+</script>
+<script src="qiao.js"></script>
+</body>
+</html>

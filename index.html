@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101018">
+<title>qiyuOS 6.2</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --qi-icon-radius: 13.5%; }
+/* 系统色令牌 */
+:root {
+  --qi-solid:#333; --qi-ink:#1a1a20; --qi-ink-2:#8a8a96; --qi-line:#ccc;
+  --qi-fill:rgba(0,0,0,.05); --qi-surface:#fff; --qi-card:#fff;
+  --qi-stroke:rgba(255,255,255,.34); --qi-glow:rgba(255,255,255,.6);
+  --qi-btn-stroke:rgba(255,255,255,.28); --qi-hero-stroke:rgba(255,255,255,.78);
+}
+.screen.qi-dark {
+  --qi-solid:#fff; --qi-ink:#fff; --qi-ink-2:rgba(255,255,255,.62); --qi-line:rgba(255,255,255,.32);
+  --qi-fill:rgba(255,255,255,.10); --qi-surface:rgba(255,255,255,.16); --qi-card:#2c2c2e;
+  --qi-stroke:#fff; --qi-glow:#fff;   
+  --qi-btn-stroke:rgba(255,255,255,.34); --qi-hero-stroke:rgba(255,255,255,.70);
+}
+/* 质感降级 */
+.screen.no-stroke-glass, .screen.qi-dark.no-stroke-glass,
+.screen.no-glass, .screen.qi-dark.no-glass {
+  --qi-stroke:var(--qi-line); --qi-glow:transparent;
+  --qi-btn-stroke:var(--qi-line); --qi-hero-stroke:var(--qi-line);
+}
+
+
+:root { --qi-wall: radial-gradient(130% 78% at 50% -12%,rgba(250,238,206,.44),rgba(252,242,214,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(238,208,140,.72) 0 60%,rgba(238,208,140,0) 66%),radial-gradient(ellipse 58% 60% at 112% 48%,rgba(178,156,214,.72) 0 58%,rgba(178,156,214,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(142,116,190,.62) 0 58%,rgba(142,116,190,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(206,182,216,.60) 0 56%,rgba(206,182,216,0) 62%),linear-gradient(158deg,#f6e9c6 0%,#f1e3c8 46%,#ded0ee 100%); }
+html.qi-dark, .screen.qi-dark{
+  --qi-solid:#fff; --qi-ink:#fff; --qi-ink-2:rgba(255,255,255,.62);
+  --qi-page:#1c1c1e; --qi-card:#2c2c2e;
+  --qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(246,226,178,.10),rgba(246,226,178,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(212,174,102,.34) 0 60%,rgba(212,174,102,0) 66%),radial-gradient(ellipse 58% 60% at 112% 44%,rgba(126,98,182,.62) 0 58%,rgba(126,98,182,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(52,40,104,.86) 0 58%,rgba(52,40,104,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(150,106,158,.56) 0 56%,rgba(150,106,158,0) 62%),linear-gradient(158deg,#3a3020 0%,#2e2740 48%,#382540 100%);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font:400 15px system-ui,-apple-system,sans-serif;background:var(--qi-wall);background-size:cover;background-position:center;background-repeat:no-repeat;-webkit-user-select:none;user-select:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* ====== 按钮 ====== */
+.btn-primary { width: 100%; padding: 14px 24px; background: #007aff; color: #fff; border: 1px solid var(--qi-btn-stroke); border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.2s, opacity 0.2s; margin-top: auto; margin-bottom: 8px; box-shadow: inset 0 1px 0 var(--qi-glow), 0 4px 15px rgba(0,122,255,0.3); }
+.btn-primary:active { transform: scale(0.96); opacity: 0.85; }
+.btn-secondary { width: 100%; padding: 14px 24px; background: rgba(255,255,255,0.35); backdrop-filter: blur(13px) saturate(1.06); -webkit-backdrop-filter: blur(13px) saturate(1.06); color: #007aff; border: 1px solid var(--qi-btn-stroke); border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.2s; margin-top: 0; margin-bottom: 8px; box-shadow: inset 0 1px 0 var(--qi-glow), 0 4px 15px rgba(0,0,0,0.06); }
+.btn-secondary:active { transform: scale(0.96); }
+.btn-back { position: absolute; top: calc(50px + env(safe-area-inset-top)); left: 20px; width: 36px; height: 36px; border-radius: 50%; background: var(--qi-fill); backdrop-filter: blur(13px) saturate(1.06); -webkit-backdrop-filter: blur(13px) saturate(1.06); border: 1px solid var(--qi-btn-stroke); box-shadow: inset 0 1px 0 var(--qi-glow), 0 2px 10px rgba(0,0,0,.06); color: #333; font-size: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 20; transition: transform 0.2s; }
+.btn-back:active { transform: scale(0.9); }
+
+
+/* ====== 欢迎logo ====== */
+.welcome-logo { margin-bottom: 30px; animation: logoPulse 2s ease-in-out infinite; }
+@keyframes logoPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.welcome-title { font-size: 28px; font-weight: 700; color: #1a1a20; margin-bottom: 0; text-align: center; }
+
+
+
+
+.dami-badge {
+  --dbg-size: 110px;
+  --dbg-fw: calc(var(--dbg-size) * .0185);
+  --qi-stroke: rgba(255,255,255,.55);
+  --qi-glow: rgba(255,255,255,.78);
+  --qi-glass: rgba(255,255,255,.26);
+  --qi-fill-a:.98; --qi-fill-b:.64; --qi-fill-c:.88;
+  --qi-edge-op:.64; --qi-edge-w:5; --qi-sheen-op:.85;
+  --qi-legibility:1;
+  --qi-text-shade:
+    drop-shadow(0 1px 0 rgba(255,255,255,.40))
+    drop-shadow(0 0 5px rgba(56,36,88,.38))
+    drop-shadow(0 3px 6px rgba(56,36,88,.30))
+    drop-shadow(0 10px 22px rgba(56,36,88,.22));
+  --qi-banner-lift: 0 10px 24px rgba(56,36,88,.20), 0 2px 6px rgba(56,36,88,.14);
+  --qi-banner-text-shade: drop-shadow(0 0 4px rgba(48,32,80,.42)) drop-shadow(0 1px 2px rgba(48,32,80,.34));
+  --qi-frame-lift: 0 0 0 1px rgba(56,36,88,.16);
+  --qi-shadow: 0 22px 56px rgba(31,38,135,.20), 0 4px 14px rgba(31,38,135,.10);
+  position: relative;
+  width: var(--dbg-size); height: var(--dbg-size);
+  border-radius: var(--qi-icon-radius);
+  overflow: hidden; isolation: isolate; box-sizing: border-box;
+  background: var(--qi-wall);
+  border: var(--dbg-fw) solid rgba(255,255,255,.30);
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,.42),
+    inset 0 0 0 var(--dbg-fw) rgba(255,255,255,.10),
+    inset 0 4px 0 rgba(255,255,255,.40),
+    inset 0 -4px 0 rgba(255,255,255,.16),
+    inset 0 0 calc(var(--dbg-fw) * 2) rgba(255,255,255,.18),
+    0 0 0 1px rgba(255,255,255,.18),
+    var(--qi-frame-lift),
+    var(--qi-shadow);
+}
+/* 厚玻璃边框环：只在边框上折射，中心保持清晰 */
+.dami-badge .dbg-frame {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  border-radius: inherit;
+  border: var(--dbg-fw) solid rgba(255,255,255,.10);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+@supports not ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+  .dami-badge .dbg-frame { display: none; }
+}
+/* 厚玻璃的立体棱：上下左右四道高光 */
+.dami-badge::after {
+  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.40),
+    inset 0 2px 0 var(--qi-glow),
+    inset 0 -2px 0 rgba(255,255,255,.22),
+    inset 2px 0 0 rgba(255,255,255,.30),
+    inset -2px 0 0 rgba(255,255,255,.20);
+}
+.dami-badge .dbg-sheen {
+  position: absolute; inset: -30% -60%; z-index: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 38%, rgba(255,255,255,.20) 50%, transparent 62%);
+  animation: dbgWallFlow 9s ease-in-out infinite alternate;
+}
+.dami-badge .dbg-veil {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(255,255,255,.26), rgba(255,255,255,.04) 34%, rgba(255,255,255,0) 62%),
+    radial-gradient(ellipse 60% 42% at 12% 4%, rgba(255,255,255,.28), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 100% 100%, rgba(255,255,255,.12), transparent 72%);
+}
+/* 浅色壁纸下给玻璃字垫一层柔暗晕，深色由 --qi-legibility 关掉 */
+.dami-badge .dbg-shade {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  opacity: var(--qi-legibility);
+  background:
+    radial-gradient(ellipse 62% 20% at 50% 52%, rgba(56,36,88,.14), rgba(56,36,88,0) 76%),
+    radial-gradient(ellipse 46% 12% at 50% 72%, rgba(56,36,88,.16), rgba(56,36,88,0) 80%);
+  filter: blur(6px);
+  transition: opacity .3s ease;
+}
+.dami-badge .dbg-content {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--dbg-size) * .055);
+  padding: 0 calc(var(--dbg-size) * .10);
+}
+.dami-badge .dbg-word {
+  display: block; width: 100%; height: auto; overflow: visible;
+  filter: var(--qi-text-shade);
+}
+.dbg-glyph {
+  font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
+  font-size: 124px; font-weight: 700; letter-spacing: 7px;
+}
+.dbg-main {
+  fill: url(#dbgFill); stroke: #fff;
+  stroke-opacity: var(--qi-edge-op); stroke-width: var(--qi-edge-w);
+  stroke-linejoin: round; stroke-linecap: round;
+}
+#dbgFill .dbg-sa { stop-color: #fff; stop-opacity: var(--qi-fill-a); }
+#dbgFill .dbg-sb { stop-color: #fff; stop-opacity: var(--qi-fill-b); }
+#dbgFill .dbg-sc { stop-color: #fff; stop-opacity: var(--qi-fill-c); }
+#dbgSheen .dbg-s0 { stop-color: #fff; stop-opacity: 0; }
+#dbgSheen .dbg-s1 { stop-color: #fff; stop-opacity: .92; }
+.dbg-word-sheen {
+  transform-box: view-box;
+  opacity: var(--qi-sheen-op);
+  animation: dbgTextSheen 6.5s ease-in-out infinite;
+}
+@keyframes dbgTextSheen {
+  0%,18% { transform: translateX(-480px); }
+  62%,100% { transform: translateX(960px); }
+}
+@keyframes dbgWallFlow { from { transform: translateX(-16%); } to { transform: translateX(16%); } }
+.dami-badge .dbg-banner {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: calc(var(--dbg-size) * .60);
+  min-height: calc(var(--dbg-size) * .132);
+  padding: 0 calc(var(--dbg-size) * .03);
+  border-radius: calc(var(--dbg-size) * .042);
+  background: var(--qi-glass);
+  border: 1px solid var(--qi-stroke);
+  box-shadow:
+    inset 0 1px 0 var(--qi-glow),
+    inset 0 0 0 .5px rgba(255,255,255,.22),
+    var(--qi-banner-lift);
+  -webkit-backdrop-filter: blur(14px) saturate(1.18);
+  backdrop-filter: blur(14px) saturate(1.18);
+  overflow: hidden;
+}
+.dami-badge .dbg-banner::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255,255,255,.24), rgba(255,255,255,0) 55%);
+}
+.dami-badge .dbg-banner-text {
+  position: relative; z-index: 1;
+  font-size: calc(var(--dbg-size) * .050);
+  font-weight: 600; letter-spacing: .10em; white-space: nowrap;
+  background: linear-gradient(158deg, rgba(255,255,255,.98), rgba(255,255,255,.72) 46%, rgba(255,255,255,.90));
+  -webkit-background-clip: text; background-clip: text;
+  color: #fff; -webkit-text-fill-color: #fff;
+  text-shadow: 0 1px 2px rgba(48,32,80,.50);
+  filter: var(--qi-banner-text-shade);
+}
+@supports (-webkit-background-clip: text) {
+  .dami-badge .dbg-banner-text { -webkit-text-fill-color: transparent; color: transparent; }
+}
+/* 深色：沿用参考文件的深色令牌，壁纸仍由 .screen.qi-dark 的 --qi-wall 提供 */
+.screen.qi-dark .dami-badge {
+  --qi-stroke: rgba(255,255,255,.82);
+  --qi-glow: rgba(255,255,255,.92);
+  --qi-glass: rgba(255,255,255,.15);
+  --qi-fill-b:.50; --qi-fill-c:.72;
+  --qi-edge-op:.78; --qi-sheen-op:.72;
+  --qi-legibility:0;
+  --qi-text-shade: drop-shadow(0 1px 0 rgba(255,255,255,.38)) drop-shadow(0 10px 24px rgba(0,0,0,.44));
+  --qi-banner-lift: 0 10px 24px rgba(31,38,135,.12);
+  --qi-banner-text-shade: drop-shadow(0 1px 2px rgba(0,0,0,.45));
+  --qi-frame-lift: 0 0 0 0 rgba(0,0,0,0);
+  --qi-shadow: 0 26px 64px rgba(0,0,0,.52), 0 4px 16px rgba(0,0,0,.30);
+}
+.no-advanced-animations :is(.dbg-sheen, .dbg-word-sheen) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.dbg-sheen, .dbg-word-sheen) { animation: none; } }
+
+
+
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 70px 30px calc(30px + env(safe-area-inset-bottom)); z-index: 10; transform: translateX(100%); transition: transform var(--flow-dur) cubic-bezier(0.32, 0.72, 0, 1); }
+.page.active { transform: translateX(0); }
+:root { --flow-dur: 0.5s; }
+/* ===================== 激活向导 · 完善版补充样式 ===================== */
+:root { --flow-dur: 0.5s; }
+.page { transition: transform var(--flow-dur) cubic-bezier(0.32, 0.72, 0, 1); padding: calc(94px + env(safe-area-inset-top)) 26px calc(24px + env(safe-area-inset-bottom)); }
+.page#page-welcome, .page#page-loading, .page#page-done { padding-top: calc(70px + env(safe-area-inset-top)); }
+.status-bar { cursor: default; }
+input, textarea { -webkit-user-select: text !important; user-select: text !important; }
+
+/* 顶部步骤进度（左侧让出返回按钮） */
+.page .btn-back { z-index: 35; }
+.progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; color: rgba(26,26,32,0.55); margin-bottom: 6px; letter-spacing: .2px; }
+.progress-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,0.5); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04), inset 0 1px 0 var(--qi-glow); }
+.progress-fill { position: relative; height: 100%; width: 0; border-radius: 4px; overflow: hidden; background: linear-gradient(90deg, #7c3aed, #007aff, #34c759); background-size: 200% 100%; transition: width 0.45s cubic-bezier(0.32,0.72,0,1); animation: progressFlow 6s linear infinite; }
+
+/* 欢迎页 */
+.welcome-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+.welcome-title { letter-spacing: .5px; }
+.welcome-actions { width: 100%; margin-top: auto; }
+.welcome-actions .btn-primary { margin-top: 0; }
+
+
+/* 深色外观下，直接压在壁纸上的文字与图标反白；卡片内文字保持原样 */
+.screen.qi-dark :is(.page-title,.page-desc,.welcome-title,.showcase-title h2,.showcase-title p,.fp-hint,.face-hint,.progress-meta,.loading-text,.checkbox-label,.face-progress-text,.os-text) { color: #fff; }
+.screen.qi-dark .showcase-title h2, .screen.qi-dark .ceremony-brand span { background: none; -webkit-text-fill-color: #fff; }
+.screen.qi-dark .os-text { color: rgba(255,255,255,0.34); }
+.screen.qi-dark .progress-track { background: rgba(255,255,255,0.22); }
+.screen.qi-dark .btn-back { color: #fff; background: rgba(255,255,255,0.16); border-color: var(--qi-btn-stroke); box-shadow: inset 0 1px 0 var(--qi-glow), 0 2px 10px rgba(0,0,0,.28); }
+.screen.qi-dark .fp-cancel-btn, .screen.qi-dark .face-cancel-btn { background: rgba(255,255,255,0.18); color: #fff; }
+.screen.qi-dark .theme-seg { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25); }
+.screen.qi-dark .theme-seg button { color: #fff; }
+.screen.qi-dark .setting-divider { background: rgba(255,255,255,0.16); }
+
+
+/* ====== 状态栏 ====== */
+.status-bar { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 14px; font-weight: 500; background: transparent; position: absolute; top: 0; left: 0; right: 0; z-index: 9999; cursor: default; }
+.status-left { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+.status-right { font-size: 14px; display: flex; align-items: center; gap: 4px; }
+.battery-wrap, .cellular-icon, .wifi-icon { height: 14px; display: flex; align-items: center; }
+.wifi-icon { margin-top: -1.5px; }
+.cellular-icon { margin-top: -3px; }
+.wifi-icon svg { width: 16px; height: 20px; fill: none; stroke: var(--qi-solid); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cellular-icon svg { width: 18px; height: 22px; fill: var(--qi-solid); }
+.battery-wrap { gap: 2px; }
+.battery-icon { width: 28px; height: 14px; border: 1.5px solid var(--qi-solid); border-radius: 3px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; }
+.battery-icon::after { content: ''; position: absolute; right: -3px; top: 50%; transform: translateY(-50%); width: 2px; height: 5px; background: var(--qi-solid); border-radius: 0 1px 1px 0; }
+.battery-level { position: absolute; left: 1px; top: 1px; bottom: 1px; background: var(--qi-solid); border-radius: 1px; transition: width .3s, background .3s; z-index: 0; max-width: 22px; }
+.battery-level.low { background: #ff3b30; }
+.battery-level.charging { background: #34c759; }
+.battery-text { position: relative; z-index: 1; font-size: 10px; font-weight: 600; color: #fff; text-shadow: 0 0 2px #333; }
+.battery-text.low { color: var(--qi-ink); text-shadow: none; }
+.charging-icon { font-size: 12px; margin-left: 1px; color: var(--qi-ink); }
+.charging-icon .qi g { stroke: currentColor; }
+.charging-icon .qi path { fill: currentColor; stroke: currentColor; }
+.charging-icon .qi { width: 13px !important; height: 13px !important; }
+.status-bar .qi { stroke: var(--qi-solid) !important; }
+.screen.qi-dark .status-bar, .screen.qi-dark .status-left, .screen.qi-dark .status-right { color: #fff; }
+.screen.qi-dark .battery-level, .screen.qi-dark .battery-icon::after { background: var(--qi-solid); }
+.screen.qi-dark .battery-level:not(.low):not(.charging):not(.saver) { background: #fff !important; }
+.screen.qi-dark .battery-text { color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 0 1px rgba(0,0,0,.95); }
+.screen.qi-dark .charging-icon { color: #fff; }
+.screen .battery-level.charging, .screen.qi-dark .battery-level.charging { background: #34c759 !important; }
+.screen.qi-power-save .battery-level:not(.charging):not(.low) { background: #ffcc00 !important; }
+.battery-icon.low .battery-level, .screen.qi-dark .battery-icon.low .battery-level { background: #ff3b30 !important; }
+.wifi-icon, .cellular-icon { transition: opacity .25s ease; }
+
+/* 徽章、标题、按钮成组上移 */
+.page{justify-content:flex-start}
+.welcome-center{flex:none;justify-content:flex-start;padding-top:130px;transform:none}
+.welcome-actions{margin-top:calc(29vh)}
+/* 徽章可点 */
+.welcome-logo.dami-badge{cursor:pointer}
+.welcome-logo.dami-badge:active{animation:none;transform:scale(.96)}
+
+/* 导航条 */
+.nav-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:var(--qi-solid);opacity:.25;z-index:100000;cursor:pointer;transition:width .2s ease,opacity .2s ease}
+.nav-bar:active{opacity:.4;width:132px}
+.screen.qi-dark .nav-bar{background:#fff}
+html.qi-booting .status-bar,html.qi-booting .page,html.qi-booting .nav-bar{visibility:hidden}
+html.no-advanced-animations *, .screen.no-advanced-animations *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+</style>
+</head>
+<body class="qi-booting">
+<div class="screen qi-wall-surface" id="screen">
+
+  <!-- 状态栏 -->
+  <div class="status-bar" id="statusBar">
+    <div class="status-left" id="statusLeft"><span id="statusTime">00:00</span></div>
+    <div class="status-right" id="statusRight">
+      <span class="wifi-icon">
+        <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><circle cx="12" cy="20" r="1"></circle></svg>
+      </span>
+      <span class="cellular-icon">
+        <svg viewBox="0 0 24 24"><rect x="1" y="18" width="4" height="4" rx="1"></rect><rect x="7" y="14" width="4" height="8" rx="1"></rect><rect x="13" y="10" width="4" height="12" rx="1"></rect><rect x="19" y="6" width="4" height="16" rx="1"></rect></svg>
+      </span>
+      <div class="battery-wrap">
+        <div class="battery-icon" id="batteryIcon">
+          <div class="battery-level" id="batteryLevel" style="width:22px;"></div>
+          <span class="battery-text" id="batteryText" style="display:none;"></span>
+        </div>
+        <span class="charging-icon" id="chargingIcon" style="display:none;"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 12 28h11l-2 17 15-23H25l2-17Z"/></g></svg></span>
+      </div>
+    </div>
+  </div>
+
+<div class="page active" id="page-welcome">
+    <div class="welcome-center">
+        <div class="welcome-logo dami-badge qi-wall-surface" role="img" aria-label="DAMI by qiyuOS">
+        <i class="dbg-sheen"></i><i class="dbg-veil"></i><i class="dbg-shade"></i><i class="dbg-frame"></i>
+        <div class="dbg-content">
+          <svg class="dbg-word" viewBox="0 0 480 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="dbgFill" x1="0" y1="0" x2=".28" y2="1">
+                <stop class="dbg-sa" offset="0" stop-opacity=".98"/><stop class="dbg-sb" offset=".46" stop-opacity=".64"/><stop class="dbg-sc" offset="1" stop-opacity=".88"/>
+              </linearGradient>
+              <linearGradient id="dbgSheen" x1="0" y1="0" x2="1" y2="0">
+                <stop class="dbg-s0" offset="0"/><stop class="dbg-s0" offset=".42"/>
+                <stop class="dbg-s1" offset=".50"/><stop class="dbg-s0" offset=".58"/><stop class="dbg-s0" offset="1"/>
+              </linearGradient>
+              <clipPath id="dbgClip"><text class="dbg-glyph" x="240" y="120" text-anchor="middle">DAMI</text></clipPath>
+            </defs>
+            <text class="dbg-glyph dbg-main" x="240" y="120" text-anchor="middle"
+                  paint-order="stroke fill" stroke-linejoin="round" stroke-linecap="round">DAMI</text>
+            <g clip-path="url(#dbgClip)"><rect class="dbg-word-sheen" x="0" y="0" width="480" height="150" fill="url(#dbgSheen)"/></g>
+          </svg>
+          <div class="dbg-banner"><span class="dbg-banner-text">by qiyuOS</span></div>
+        </div>
+      </div>
+        <div class="welcome-title">欢迎使用 DAMI</div>
+    </div>
+    <div class="welcome-actions">
+        <button class="btn-primary" id="enterBtn">进入系统</button>
+    </div>
+</div>
+
+
+  <div class="nav-bar" id="navBar"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var OS_ENTRY='dami.html';
+  var PREFIX='#qiyuCfg=';
+
+  function cfgGet(k){
+    try{
+      var h=location.hash||'';
+      if(h.indexOf(PREFIX)!==0)return null;
+      var o=JSON.parse(decodeURIComponent(h.slice(PREFIX.length)));
+      return o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:null;
+    }catch(e){return null}
+  }
+  function get(k){try{var v=localStorage.getItem(k);if(v!==null)return v}catch(e){}return cfgGet(k)}
+  function activated(){var v=get('damiActivated');return v==='1'||v===1||v===true}
+  function settings(){try{return JSON.parse(get('damiSettings')||'null')||{}}catch(e){return {}}}
+
+  /* 深浅色跟随系统外观与设置 */
+  var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
+  var screenEl=document.getElementById('screen');
+  function theme(){
+    var t=settings().theme||'auto';
+    var dark=t==='dark'||(t!=='light'&&mq&&mq.matches);
+    document.documentElement.classList.toggle('qi-dark',!!dark);
+    document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+    screenEl.classList.toggle('qi-dark',!!dark);
+    screenEl.classList.toggle('qi-power-save',!!settings().powerSave);
+  }
+  try{if(mq&&mq.addEventListener)mq.addEventListener('change',theme)}catch(e){}
+  theme();
+  if(settings().animation===false)document.documentElement.classList.add('no-advanced-animations');
+
+  /* 激活状态决定欢迎文案 */
+  var on=activated();
+  document.querySelector('.welcome-title').textContent=on?'欢迎回来':'欢迎使用 DAMI';
+
+  function clock(){
+    var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
+    document.getElementById('statusTime').textContent=p(d.getHours())+':'+p(d.getMinutes());
+  }
+  clock();setInterval(clock,15000);
+
+  /* 电池：读不到电量时满格且不显示百分比 */
+  var levelEl=document.getElementById('batteryLevel'),
+      textEl=document.getElementById('batteryText'),
+      chargeEl=document.getElementById('chargingIcon'),
+      bIcon=document.getElementById('batteryIcon');
+  function unavailable(){
+    levelEl.className='battery-level';
+    levelEl.style.width='22px';
+    textEl.textContent='100';
+    textEl.style.display='none';
+    chargeEl.style.display='none';
+    bIcon.classList.remove('low');
+  }
+  function update(b){
+    var lvl=b&&b.level,charging=!!(b&&b.charging);
+    if(typeof lvl!=='number'||!isFinite(lvl)||lvl<0||lvl>1){unavailable();return}
+    var level=Math.round(lvl*100);
+    levelEl.style.width=(level*22/100)+'px';
+    levelEl.classList.remove('low','charging','saver');
+    if(charging)levelEl.classList.add('charging');
+    else if(level<=20)levelEl.classList.add('low');
+    else if(settings().powerSave)levelEl.classList.add('saver');
+    bIcon.classList.toggle('low',level<=20&&!charging);
+    textEl.textContent=level;
+    textEl.classList.toggle('low',level<=20&&!charging);
+    textEl.style.display=settings().showBatteryPercent===false?'none':'';
+    chargeEl.style.display=charging?'inline':'none';
+  }
+  try{
+    if(typeof navigator.getBattery==='function')navigator.getBattery().then(function(b){
+      if(!b){unavailable();return}
+      update(b);
+      try{b.addEventListener('levelchange',function(){update(b)});
+          b.addEventListener('chargingchange',function(){update(b)})}catch(e){}
+    }).catch(function(){unavailable()});
+    else unavailable();
+  }catch(e){unavailable()}
+
+  /* 点击或上滑进入主界面 */
+  var busy=false;
+  function enter(){
+    if(busy)return;busy=true;
+    screenEl.style.opacity='.92';
+    window.location.href=OS_ENTRY;
+    setTimeout(function(){busy=false},1200);
+  }
+  document.getElementById('enterBtn').addEventListener('click',enter);
+  document.getElementById('enterBtn').addEventListener('click',function(e){e.stopPropagation()});
+  var logo=document.querySelector('.welcome-logo.dami-badge');
+  if(logo)logo.addEventListener('click',function(e){e.stopPropagation();enter()});
+  document.getElementById('navBar').addEventListener('click',enter);
+  screenEl.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('.enter-btn'))return;enter();
+  });
+  var sy=0;
+  document.addEventListener('touchstart',function(e){sy=e.changedTouches[0].clientY},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(sy-e.changedTouches[0].clientY>=56)enter();
+  },{passive:true});
+
+  document.documentElement.classList.remove('qi-booting');
+})();
+</script>
+</body>
+</html>

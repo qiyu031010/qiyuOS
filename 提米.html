@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="qi-bat-unavailable">
+<head>
+<style id="qiBatStateStyle">
+html.qi-bat-unavailable .battery-text,
+html.qi-bat-unavailable .music-battery-text,
+html.qi-bat-unavailable .lock-battery-text,
+html.qi-bat-unavailable .qi-bat-hero-text span{display:none!important}
+html.qi-bat-unavailable .charging-icon,
+html.qi-bat-unavailable #chargingIcon,
+html.qi-bat-unavailable #musicChargingIcon{display:none!important}
+html.qi-bat-unavailable .battery-level,
+html.qi-bat-unavailable .music-battery-level,
+html.qi-bat-unavailable .lock-battery-level{width:22px!important}
+html.qi-bat-unavailable .qi-bat-liquid{width:calc(100% - 12px)!important}
+html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
+</style>
+<script>
+(function(){
+ var T='电池信息暂不可用';
+ window.QI_BAT_OK=false; window.QI_BAT_TEXT=T;
+ window.qiBatFallback=function(){
+  window.QI_BAT_OK=false;
+  document.documentElement.classList.add('qi-bat-unavailable');
+  ['batteryLevel','musicBatteryLevel','lockBatteryLevel'].forEach(function(id){
+   var e=document.getElementById(id);if(!e)return;
+   e.style.setProperty('width','22px','important');
+   e.classList.remove('low','charging','saver');
+   e.style.setProperty('background','var(--qi-solid,#333)','important');
+  });
+  ['batteryIcon','musicBatteryIcon','lockBatteryIcon'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.classList.remove('low');
+  });
+  var lq=document.getElementById('qiBatLiquid');if(lq)lq.style.setProperty('width','calc(100% - 12px)','important');
+  var st=document.getElementById('qiBatState');if(st)st.textContent=T;
+  var h=document.getElementById('qiBatHint');if(h){h.textContent=T;h.style.display=''}
+  var sw=document.getElementById('batteryPercentSwitch');if(sw){sw.classList.add('off');sw.style.pointerEvents='none';sw.style.opacity='.45'}
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+  if(typeof window.QiOS_updateBatteryUI==='function'){try{window.QiOS_updateBatteryUI()}catch(e){}}
+ };
+ window.qiBatOk=function(){
+  window.QI_BAT_OK=true;document.documentElement.classList.remove('qi-bat-unavailable');
+  var h=document.getElementById('qiBatHint');if(h)h.textContent='在状态栏电池图标内显示剩余电量百分比。';
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+ };
+ window.QiOS_applyBatteryPercent=function(){
+  var on=true,ok=window.QI_BAT_OK!==false;
+  try{var s=JSON.parse(localStorage.getItem("damiSettings")||"{}");on=s.showBatteryPercent!==false}catch(e){}
+  ['batteryText','musicBatteryText','lockBatteryText'].forEach(function(id){var t=document.getElementById(id);if(t)t.style.display=(ok&&on)?'':'none'});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){window.QiOS_applyBatteryPercent()},{once:true});
+ function boot(){
+  if(!navigator.getBattery){window.qiBatFallback();return}
+  try{
+   navigator.getBattery().then(function(b){
+    if(!b||typeof b.level!=='number'||!isFinite(b.level)||b.level<0||b.level>1){window.qiBatFallback();return}
+    window.qiBatOk();
+   })['catch'](function(){window.qiBatFallback()});
+  }catch(e){window.qiBatFallback()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+ window.addEventListener('unhandledrejection',function(e){e.preventDefault();if(window.qiBatFallback)window.qiBatFallback()});
+
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>TIMI AI·qiyuOS</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --card-bg:rgba(255,255,255,.22);
+  --card-border:rgba(255,255,255,.34);
+  --card-shadow:0 8px 26px rgba(31,38,135,.07),inset 0 1px 1px rgba(255,255,255,.26);
+  --glass-blur:13px;--glass-sat:1.06;
+  --modal-bg:rgba(255,255,255,.22);
+  --sub-bg:rgba(255,255,255,.16);
+  --text:#1a1a20;
+  --text-secondary:#666;
+  --accent:#6c3fc7;
+  --accent-light:#9b7de8;
+  --danger:#c0392b;
+  --font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+/* 质感轮廓玻璃：对齐 qiyuOS 液态玻璃 —— 底色压到极低，靠模糊与高光勾轮廓 */
+body.liquid-glass{
+  --card-bg:rgba(255,255,255,.075);
+  --card-border:rgba(255,255,255,.42);
+  --card-shadow:0 6px 22px rgba(31,38,135,.06),inset 0 1px 2px rgba(255,255,255,.5),inset 0 0 8px -3px rgba(255,255,255,.2);
+  --modal-bg:rgba(255,255,255,.055);
+  --sub-bg:rgba(255,255,255,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;outline:none;}
+body{
+  font-family:var(--font);background:#101018;min-height:100vh;
+  display:flex;justify-content:center;align-items:center;
+  color:var(--text);user-select:none;-webkit-user-select:none;overflow-x:hidden;
+}
+.phone{
+  width:375px;height:667px;border-radius:38px;overflow:hidden;position:relative;
+  background:#f0f0f6;padding:0;box-shadow:0 0 100px #0008;
+  opacity:0;transform:scale(.86);
+  animation:phoneEnter .6s cubic-bezier(.2,.8,.2,1) forwards;
+  transition:width .3s,height .3s,border-radius .3s;
+}
+.phone.fullscreen-adaptive{width:100vw;height:100vh;border-radius:0;box-shadow:none;}
+@keyframes phoneEnter{to{opacity:1;transform:scale(1);}}
+.app-container{
+  width:100%;height:100%;display:flex;flex-direction:column;
+  padding-top:max(44px,env(safe-area-inset-top));padding-bottom:52px;
+  box-sizing:border-box;overflow:hidden;
+  background:linear-gradient(to bottom,#d0c4f0,#ffe8c0,#c4e0f0);
+}
+.phone.fullscreen-adaptive .app-container{padding-bottom:max(52px,calc(30px + env(safe-area-inset-bottom)));}
+/* 状态栏 */
+.status-bar{
+  height:44px;display:flex;justify-content:space-between;align-items:center;
+  padding:0 22px;font-size:14px;font-weight:500;position:absolute;
+  top:0;left:0;right:0;z-index:9999;
+}
+.status-left{font-size:15px;font-weight:600;}
+.status-right{font-size:14px;display:flex;align-items:center;gap:4px;}
+.wifi-icon svg{width:16px;height:20px;fill:none;stroke:#333;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+.cellular-icon svg{width:18px;height:22px;fill:#333;}
+.battery-wrap{gap:2px;display:flex;align-items:center;}
+.battery-icon{width:28px;height:14px;border:1.5px solid #333;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;}
+.battery-icon::after{content:'';position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:#333;border-radius:0 1px 1px 0;}
+.battery-level{position:absolute;left:1px;top:1px;bottom:1px;width:22px;background:#333;border-radius:1px;z-index:0;transition:width .3s,background .3s;}
+.battery-text{position:relative;z-index:1;font-size:10px;font-weight:600;color:#fff;text-shadow:0 0 2px #333;}
+.battery-level.low{background:#ff3b30;}
+.battery-level.charging{background:#34c759;}
+.battery-text.low{color:#333;text-shadow:none;}
+.charging-icon{font-size:12px;margin-left:1px;}
+/* 顶部导航 */
+.nav-bar{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:4px 15px 2px;position:relative;}
+.nav-btn{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:34px;height:34px;border-radius:50%;
+  background:var(--sub-bg);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:16px;color:#333;opacity:.8;transition:transform .2s;z-index:20;
+  border:1px solid var(--card-border);
+}
+.nav-btn:active{transform:translateY(-50%) scale(1.6);}
+.nav-btn.left{left:16px;}
+.nav-btn.right{right:16px;}
+.title{
+  text-align:center;font-size:20px;font-weight:700;letter-spacing:2px;
+  background:linear-gradient(135deg,#6c3fc7,#9b7de8,#d4652a);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.info-panel{
+  background:var(--card-bg);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--card-shadow);
+  padding:8px 12px;margin:4px 15px;display:flex;flex-wrap:wrap;
+  gap:4px 12px;justify-content:center;align-items:center;font-size:11px;font-weight:500;
+}
+.info-panel .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px;vertical-align:middle;position:relative;top:-1px;}
+.dot-green{background:#34c759;box-shadow:0 0 6px #34c759;}
+.dot-purple{background:#6c3fc7;box-shadow:0 0 6px #6c3fc7;}
+.dot-orange{background:#d4652a;box-shadow:0 0 6px #d4652a;}
+.info-panel .val{color:var(--accent);font-weight:700;font-size:12px;}
+/* 聊天区 */
+.chat-panel{
+  flex:1;background:var(--card-bg);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--card-shadow);
+  padding:10px 12px;overflow-y:auto;margin:4px 15px;scroll-behavior:smooth;
+}
+.chat-panel::-webkit-scrollbar{width:3px;}
+.chat-panel::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:3px;}
+.msg-row{display:flex;gap:8px;margin:7px 0;animation:fadeInSlide .32s ease;}
+.msg-row.user{flex-direction:row-reverse;}
+@keyframes fadeInSlide{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.msg-avatar{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:var(--sub-bg);border:1px solid var(--card-border);
+}
+.msg-body{max-width:min(78%,270px);min-width:0;}
+.msg-bubble{
+  padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.65;
+  word-break:break-word;cursor:pointer;border:1px solid var(--card-border);
+}
+.msg-row.ai .msg-bubble{background:var(--sub-bg);color:#333;border-top-left-radius:4px;}
+.msg-row.user .msg-bubble{background:rgba(108,63,199,.16);color:#3a1f6e;border-top-right-radius:4px;}
+.msg-time{font-size:9px;color:#8a8496;margin-top:3px;text-align:right;}
+.msg-row.ai .msg-time{text-align:left;}
+.msg-bubble code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;font-family:"SF Mono",Menlo,monospace;font-size:12px;}
+.msg-bubble pre{background:rgba(0,0,0,.08);padding:8px 10px;border-radius:8px;overflow-x:auto;margin:6px 0;font-size:11px;line-height:1.4;font-family:"SF Mono",Menlo,monospace;white-space:pre-wrap;}
+.msg-bubble strong{font-weight:700;}
+.model-tag{display:table;font-size:9px;padding:1px 6px;border-radius:6px;background:rgba(108,63,199,.12);color:#6c3fc7;margin-bottom:4px;}
+.msg-actions{display:flex;gap:10px;margin-top:3px;padding-left:2px;}
+.msg-row.user .msg-actions{justify-content:flex-end;}
+.msg-actions span{font-size:10px;color:#7a7290;cursor:pointer;opacity:.75;}
+.msg-actions span:active{opacity:1;color:var(--accent);}
+.msg-row.think{justify-content:center;margin:2px 0;}
+.thinking-line{font-size:10px;color:#8a8496;font-style:italic;text-align:center;padding:2px 6px;}
+.typing-indicator{display:flex;gap:4px;padding:6px 2px;}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:var(--accent-light);opacity:.3;animation:dotBounce 1.4s infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes dotBounce{0%,80%,100%{opacity:.3;transform:translateY(0);}40%{opacity:1;transform:translateY(-5px);}}
+/* 输入区 */
+.input-area{flex-shrink:0;padding:8px 15px 6px;display:flex;gap:8px;align-items:flex-end;}
+.input-box{
+  flex:1;background:var(--card-bg);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--card-shadow);
+  padding:10px 16px;font-size:14px;font-family:var(--font);color:var(--text);
+  resize:none;outline:none;min-height:42px;max-height:80px;line-height:1.4;overflow-y:auto;
+  user-select:text;-webkit-user-select:text;
+}
+.input-box::placeholder{color:#9a94a8;}
+.input-box:disabled{opacity:.6;}
+.input-box::-webkit-scrollbar{width:2px;}
+.input-box::-webkit-scrollbar-thumb{background:rgba(0,0,0,.1);border-radius:2px;}
+.send-btn{
+  width:42px;height:42px;border-radius:50%;border:none;flex-shrink:0;
+  background:linear-gradient(135deg,#6c3fc7,#9b7de8);color:#fff;font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(108,63,199,.3);transition:transform .2s,opacity .2s;
+}
+.send-btn:active{transform:scale(.9);}
+.send-btn:disabled{opacity:.45;cursor:not-allowed;}
+/* 弹框 */
+.modal-overlay{
+  position:absolute;inset:0;background:transparent!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  z-index:9999;display:none;align-items:center;justify-content:center;
+  border-radius:38px;overflow:hidden;
+  /* 对齐 qiyuOS：遮罩本身不做透明度动画。
+     祖先 opacity<1 会创建合成层并让子元素的 backdrop-filter 整段失效，
+     弹框进入/退出只由 .modal-dialog 自身动画负责。 */
+}
+.phone.fullscreen-adaptive .modal-overlay{border-radius:0;}
+.modal-dialog{
+  /* 与 qiyuOS 一致：模糊写在静态样式里，全程生效；动画只动 opacity / transform */
+  background:var(--modal-bg);
+  -webkit-backdrop-filter:blur(13px) saturate(1.06);
+  backdrop-filter:blur(13px) saturate(1.06);
+  border-radius:22px;padding:24px 20px 18px;width:310px;max-width:86%;max-height:76vh;
+  overflow-y:auto;text-align:center;
+  box-shadow:var(--card-shadow);
+  border:1px solid var(--card-border)!important;
+  animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards;position:relative;color:var(--text);
+}
+@keyframes modalPop{
+  from{opacity:0;transform:scale(.8) translateY(30px);}
+  to{opacity:1;transform:scale(1) translateY(0);}
+}
+/* ===== 关闭类动画（与 qiyuOS 同款） ===== */
+@keyframes qiDialogOut{
+  0%{opacity:1;transform:scale(1) translateY(0);}
+  100%{opacity:0;transform:scale(.86) translateY(16px);}
+}
+.modal-overlay.qi-closing{
+  pointer-events:none!important;
+  /* 遮罩透明，无需淡出；若对祖先做 opacity 动画会破坏弹框模糊 */
+}
+.modal-overlay.qi-closing > :first-child{
+  animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important;
+}
+body.no-anim .modal-overlay.qi-closing,
+body.no-anim .modal-overlay.qi-closing > :first-child{animation:none!important;}
+.modal-dialog::-webkit-scrollbar{width:3px;}
+.modal-dialog::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:3px;}
+.modal-close{
+  position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;
+  background:var(--sub-bg);border:1px solid var(--card-border);color:#444;font-size:17px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;z-index:10;padding:0;line-height:1;
+}
+.modal-close:active{transform:scale(.9);}
+.modal-title{text-align:center;font-size:16px;font-weight:600;margin-bottom:14px;color:#1a1a20;}
+.modal-text{font-size:13px;color:#444;line-height:1.75;text-align:left;padding:0 4px;}
+.modal-text b{color:#4a2d7a;}
+.setting-group{margin:12px 0;text-align:left;}
+.setting-group h4{font-size:13px;text-align:center;margin-bottom:8px;color:#4a2d7a;}
+/* 在线引擎 */
+.cloud-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:5px 0;background:var(--sub-bg);border-radius:14px;}
+.cloud-row .setting-label{flex-shrink:0;}
+.cloud-select,.cloud-input{
+  flex:1;min-width:0;max-width:64%;font-family:var(--font);font-size:12px;color:#333;
+  background:var(--sub-bg);border:1px solid var(--card-border);border-radius:10px;
+  padding:7px 9px;user-select:text;-webkit-user-select:text;
+}
+.cloud-select:focus,.cloud-input:focus{border-color:var(--accent);}
+.cloud-btns{display:flex;gap:6px;margin:8px 0 4px;}
+.cloud-btns .dialog-btn{flex:1;padding:9px 4px;font-size:12px;}
+.cloud-note{font-size:10px;line-height:1.6;color:#8a5a2a;background:rgba(212,101,42,.075);border-radius:10px;padding:8px 10px;margin:6px 0;}
+.cloud-status{font-size:11px;line-height:1.5;margin-top:6px;padding:6px 9px;border-radius:10px;background:var(--sub-bg);color:#666;min-height:15px;word-break:break-word;}
+.cloud-status.ok{color:#1f7a3d;background:rgba(52,199,89,.13);}
+.cloud-status.bad{color:#b3352b;background:rgba(192,57,43,.11);}
+.model-list{max-height:140px;overflow-y:auto;margin-top:6px;display:none;}
+.model-list.show{display:block;}
+.model-item{font-size:11px;padding:7px 9px;border-radius:9px;background:var(--sub-bg);margin:4px 0;cursor:pointer;word-break:break-all;}
+.model-item:active{background:rgba(108,63,199,.16);}
+.tag-cloud{background:rgba(52,199,89,.16);color:#1f7a3d;}
+.send-btn.stopping{background:linear-gradient(135deg,#c0392b,#e07a5f);font-size:14px;}
+/* 免费领 Key 入口 */
+.free-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:2px 0 6px;}
+.free-head .setting-label{font-size:12px;color:#4a2d7a;font-weight:600;}
+.free-list{max-height:196px;overflow-y:auto;padding-right:2px;}
+.free-list::-webkit-scrollbar{width:3px;}
+.free-list::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:3px;}
+.free-card{
+  background:var(--sub-bg);border:1px solid var(--card-border);
+  border-radius:14px;padding:9px 10px;margin:6px 0;
+}
+.free-top{display:flex;align-items:center;gap:6px;}
+.free-name{font-size:12px;font-weight:700;color:#2f2350;flex:1;}
+.free-badge{font-size:9px;padding:2px 6px;border-radius:6px;background:rgba(52,199,89,.18);color:#1f7a3d;white-space:nowrap;}
+.free-desc{font-size:10px;color:#6b6478;line-height:1.5;margin:4px 0 6px;}
+.free-base{font-size:9px;color:#8a8296;word-break:break-all;line-height:1.4;margin-bottom:6px;user-select:text;-webkit-user-select:text;}
+.free-btns{display:flex;gap:6px;}
+.free-btns .dialog-btn{flex:1;padding:7px 4px;font-size:11px;}
+.free-btns .dialog-btn.ghost{background:var(--sub-bg);color:#4a2d7a;}
+/* 我的 API */
+.api-list{margin:6px 0;}
+.api-item{
+  display:flex;align-items:center;gap:8px;padding:9px 10px;margin:5px 0;
+  background:var(--sub-bg);border:1px solid var(--card-border);border-radius:14px;
+}
+.api-item.active{border-color:var(--accent);background:rgba(108,63,199,.10);}
+.api-item-main{flex:1;min-width:0;}
+.api-item-name{font-size:12px;font-weight:600;color:#333;word-break:break-all;}
+.api-item-sub{font-size:9px;color:#8a8296;word-break:break-all;margin-top:2px;}
+.api-mini{
+  flex-shrink:0;width:28px;height:28px;border-radius:9px;border:none;
+  background:var(--sub-bg);color:#4a2d7a;font-size:13px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.api-mini:active{transform:scale(.9);}
+.api-empty{font-size:11px;color:#8a8296;text-align:center;padding:10px 4px;}
+.api-edit-row{display:flex;align-items:center;gap:8px;margin:7px 0;}
+.api-edit-row .setting-label{width:58px;flex-shrink:0;font-size:12px;}
+.api-edit-row .cloud-input{max-width:none;flex:1;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;margin:4px 0;background:var(--sub-bg);border-radius:14px;}
+.setting-label{font-size:13px;color:#333;}
+.setting-desc{font-size:10px;color:#888;margin:3px 0 4px;padding-left:4px;line-height:1.5;}
+.switch{width:44px;height:24px;border-radius:12px;background:#007aff;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.switch.off{background:#c7c2d0;}
+.switch::after{content:'';width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:22px;transition:left .2s;box-shadow:0 1px 3px #0002;}
+.switch.off::after{left:2px;}
+.personality-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
+.personality-card{padding:10px 8px;border-radius:14px;cursor:pointer;text-align:center;border:2px solid transparent;transition:all .2s;background:var(--sub-bg);}
+.personality-card.active{border-color:var(--accent);background:rgba(108,63,199,.10);}
+.personality-card:active{transform:scale(.95);}
+.personality-card .emoji{font-size:22px;margin-bottom:3px;}
+.personality-card .name{font-size:12px;font-weight:600;color:#333;}
+.personality-card .desc{font-size:9px;color:#888;margin-top:2px;}
+.jump-row{cursor:pointer;padding:11px 14px;border-radius:14px;background:var(--sub-bg);margin:7px 0;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#333;transition:transform .15s;}
+.jump-row:active{transform:scale(.97);}
+.jump-row span:last-child{color:#888;font-size:16px;}
+.dialog-btn{padding:10px 18px;font-size:13px;cursor:pointer;border:none;border-radius:12px;font-weight:600;transition:transform .15s;color:#fff;}
+.dialog-btn:active{transform:scale(.95);}
+.dialog-btn.primary{background:#6c3fc7;}
+.dialog-btn.danger{background:var(--danger);}
+.dialog-btn.cancel{background:#8b8696;}
+.dialog-btn.soft{background:rgba(108,63,199,.12);color:#4a2d7a;}
+.confirm-buttons{display:flex;gap:8px;justify-content:center;margin-top:16px;}
+.confirm-buttons .dialog-btn{flex:1;}
+.data-btns{display:flex;gap:6px;margin-top:8px;}
+.data-btns .dialog-btn{flex:1;padding:9px 4px;font-size:12px;}
+/* 欢迎卡片 */
+.welcome-card{background:linear-gradient(135deg,rgba(108,63,199,.07),rgba(212,101,42,.07));border:1px solid var(--card-border);border-radius:16px;padding:16px 14px;margin:10px 0;text-align:center;}
+.welcome-card .emoji{font-size:36px;margin-bottom:6px;}
+.welcome-card .welcome-title{font-size:16px;font-weight:700;color:#4a2d7a;margin-bottom:5px;}
+.welcome-card .welcome-desc{font-size:11px;color:#5f5870;line-height:1.7;}
+.quick-actions{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
+.quick-btn{padding:6px 12px;border-radius:16px;font-size:11px;border:1px solid var(--card-border);background:var(--sub-bg);color:#6c3fc7;cursor:pointer;transition:all .15s;}
+.quick-btn:active{transform:scale(.93);background:rgba(108,63,199,.18);}
+/* 提示条 / 手势条 */
+.toast{
+  position:absolute;left:50%;bottom:64px;transform:translateX(-50%) translateY(8px);
+  background:rgba(30,26,42,.86);color:#fff;font-size:12px;padding:9px 16px;border-radius:14px;
+  z-index:10002;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;white-space:nowrap;max-width:86%;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.gesture-bar{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:120px;height:4px;border-radius:2px;background:rgba(0,0,0,.28);
+  z-index:10000;cursor:pointer;touch-action:none;
+  transition:width .2s ease,background .2s ease;
+}
+.gesture-bar::after{content:'';position:absolute;top:-14px;left:0;right:0;height:34px;}
+.gesture-bar:active{width:140px;background:rgba(0,0,0,.45);}
+/* 显示模式 */
+/* 边缘高光由 --card-border / --card-shadow 随「质感轮廓玻璃」开关切换 */
+body.no-glass .info-panel,body.no-glass .chat-panel,body.no-glass .input-box,
+body.no-glass .modal-dialog,body.no-glass .msg-bubble,body.no-glass .msg-avatar,
+body.no-glass .nav-btn,body.no-glass .quick-btn,body.no-glass .welcome-card{
+  background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border-color:rgba(0,0,0,.14)!important;box-shadow:0 4px 16px rgba(0,0,0,.08)!important;
+}
+body.no-glass .cloud-row,body.no-glass .setting-row,body.no-glass .personality-card,
+body.no-glass .jump-row,body.no-glass .free-card,body.no-glass .api-item,
+body.no-glass .model-item,body.no-glass .cloud-select,body.no-glass .cloud-input,
+body.no-glass .api-mini,body.no-glass .modal-close,body.no-glass .cloud-note,
+body.no-glass .free-btns .dialog-btn.ghost{
+  background:#fff!important;border-color:rgba(0,0,0,.12)!important;box-shadow:none!important;
+}
+body.no-glass .modal-overlay{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+body.no-glass .msg-row.user .msg-bubble{background:rgba(108,63,199,.14)!important;}
+body.no-glass .info-panel,body.no-glass .chat-panel,body.no-glass .input-box{border:1px solid rgba(0,0,0,.14)!important;}
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!important;transition:none!important;}
+body.no-anim .phone{opacity:1!important;transform:none!important;}
+@media (max-height:600px){
+  .welcome-card{padding:10px;margin:4px 0;}
+  .welcome-card .emoji{font-size:26px;}
+  .welcome-card .welcome-desc{font-size:10px;}
+  .info-panel{padding:5px 10px;margin:2px 15px;}
+}
+</style>
+<!-- 状态栏统一样式：与主系统同一套，文字与图标随深浅色反白 -->
+<style id="qiStatusBarUnify">
+:root{--qi-status-h:44px;--qi-topbar-fg:var(--qi-solid,#333)}
+:root.qi-dark,.screen.qi-dark,body.qi-dark,body.dark-mode,body.dark-pro,
+:root.qi-topbar-on-dark,.screen.qi-topbar-on-dark,body.qi-browser-dark{--qi-topbar-fg:#fff}
+.status-bar,.music-status-bar{
+  height:44px!important;display:flex!important;justify-content:space-between!important;
+  align-items:center!important;padding:0 22px!important;
+  font-size:14px!important;font-weight:500!important;
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  position:absolute!important;top:0!important;left:0!important;right:0!important;
+  color:var(--qi-topbar-fg)!important;
+}
+.status-bar{z-index:9999!important}
+.status-left,.music-status-left,.status-right,.music-status-right{color:var(--qi-topbar-fg)!important}
+.status-left,.music-status-left{font-size:15px!important;font-weight:600!important;display:flex!important;align-items:center!important;gap:6px!important;margin-top:1px!important}
+.status-right,.music-status-right{font-size:14px!important;display:flex!important;align-items:center!important;gap:4px!important}
+.status-bar .qi,.music-status-bar .qi,.status-right .qi,.music-status-right .qi{stroke:var(--qi-topbar-fg)!important}
+.wifi-icon svg,.music-wifi-icon svg{stroke:var(--qi-topbar-fg)!important}
+.cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
+.battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
+.battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+<div class="app-container">
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <div class="status-left"><span id="statusTime">12:00</span></div>
+    <div class="status-right">
+      <span class="wifi-icon"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></span>
+      <span class="cellular-icon"><svg viewBox="0 0 24 24"><rect x="1" y="18" width="4" height="4" rx="1"/><rect x="7" y="14" width="4" height="8" rx="1"/><rect x="13" y="10" width="4" height="12" rx="1"/><rect x="19" y="6" width="4" height="16" rx="1"/></svg></span>
+      <div class="battery-wrap">
+        <div class="battery-icon"><div class="battery-level" id="batteryLevel" style="width:22px;"></div><span class="battery-text" id="batteryText" style="display:none;"></span></div>
+        <span class="charging-icon" id="chargingIcon" style="display:none;">⚡</span>
+      </div>
+    </div>
+  </div>
+  <!-- 标题栏 -->
+  <div class="nav-bar">
+    <div class="nav-btn left" id="clearBtn" title="清空对话">🗑️</div>
+    <div>
+      <h1 class="title">✦ TIMI AI 2.2 ✦</h1>
+    </div>
+    <div class="nav-btn right" id="settingsBtn" title="设置">⚙️</div>
+  </div>
+  <!-- 信息条 -->
+  <div class="info-panel">
+    <div><span class="dot dot-green" id="engineDot"></span>引擎：<span class="val" id="engineStatus">本地引擎</span></div>
+    <div><span class="dot dot-purple"></span>人格：<span class="val" id="personaStatus">温柔陪伴</span></div>
+    <div><span class="dot dot-orange"></span>消息：<span class="val" id="msgCount">0</span> 条</div>
+  </div>
+  <!-- 聊天区 -->
+  <div class="chat-panel" id="chatPanel"></div>
+  <!-- 输入区 -->
+  <div class="input-area">
+    <textarea class="input-box" id="inputBox" placeholder="问点什么…（/帮助 查看指令）" rows="1"></textarea>
+    <button class="send-btn" id="sendBtn" aria-label="发送">➤</button>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal-dialog" style="text-align:left;">
+    <button class="modal-close" data-close="settingsOverlay">✕</button>
+    <div class="modal-title">⚙️ 设置</div>
+    <div class="setting-group" id="cloudSection">
+      <h4>☁️ 在线大脑（可选）</h4>
+      <div class="cloud-row">
+        <span class="setting-label">对话引擎</span>
+        <select class="cloud-select" id="cloudProvider">
+          <option value="local">离线应答 · 默认</option>
+          <option value="pollinations">Pollinations · 免 Key</option>
+        </select>
+      </div>
+      <div class="setting-desc" id="providerDesc">默认完全离线，不发送任何数据。</div>
+      <div class="cloud-btns">
+        <button class="dialog-btn soft" id="testCloudBtn">🔌 测试连接</button>
+        <button class="dialog-btn soft" id="fetchModelsBtn">📜 拉取模型</button>
+      </div>
+      <div class="model-list" id="modelList"></div>
+      <div class="cloud-status" id="cloudStatus">未启用云端引擎</div>
+      <div class="setting-row"><span class="setting-label">失败自动回退本地</span><div class="switch" id="fallbackSwitch"></div></div>
+      <div class="setting-desc">超时 / 限流 / 断网时自动用本地引擎接着答，不冷场</div>
+      <div class="setting-row"><span class="setting-label">携带最近对话</span><div class="switch" id="cloudCtxSwitch"></div></div>
+      <div class="setting-desc">把最近 8 条消息一起发给模型，回复更连贯</div>
+      <div class="cloud-note">⚠️ 开启云端后，提问内容会离开本机发给所选服务商；免费额度可能附带数据使用条款，请勿输入隐私信息。纯前端里的 Key 只适合本机自用，不要把带 Key 的文件发出去或部署到公开网站。<br>部分平台会限制浏览器直连（CORS），能不能用请以「测试连接」为准；仍不行就把整个目录放到本地静态服务器再打开。</div>
+    </div>
+    <div class="setting-group" id="myApiSection">
+      <h4>➕ 我的 API（自己添加）</h4>
+      <div class="api-list" id="apiList"></div>
+      <button class="dialog-btn primary" id="addApiBtn" style="width:100%;">＋ 添加自己的 API</button>
+      <div class="setting-desc">任意 OpenAI 兼容服务都能加：国内平台、第三方中转、本机 Ollama。保存后会自动出现在上方「对话引擎」里。</div>
+    </div>
+    <div class="setting-group" id="freeKeySection">
+      <h4>🔑 登录就能免费领 Key</h4>
+      <div class="free-head"><span class="setting-label">点「打开官网」登录，领到 Key 再回来添加</span></div>
+      <div class="free-list" id="freeList"></div>
+      <div class="setting-desc">这里只是官网入口，不是预制模型：Key、模型 ID 都由你自己填。免费政策会变，以各平台官网实时显示为准；能用哪家以「测试连接」为准。</div>
+    </div>
+    <div class="setting-group">
+      <h4>🧠 智能选项</h4>
+      <div class="setting-row"><span class="setting-label">上下文记忆</span><div class="switch" id="contextSwitch"></div></div>
+      <div class="setting-desc">记住最近对话，追问更连贯</div>
+      <div class="setting-row"><span class="setting-label">思考过程显示</span><div class="switch" id="thinkingSwitch"></div></div>
+      <div class="setting-desc">在回复上方显示过程提示</div>
+      <div class="setting-row"><span class="setting-label">打字机效果</span><div class="switch" id="typewriterSwitch"></div></div>
+      <div class="setting-desc">逐字输出回复；关掉动画时自动停用</div>
+    </div>
+    <div class="setting-group" id="personaSection">
+      <h4>🎭 人格风格</h4>
+      <div class="personality-grid" id="personaGrid"></div>
+      <div class="setting-desc">不同人格会改变语气与开场白，随时可切换</div>
+    </div>
+    <div class="setting-group">
+      <h4>✨ 显示效果</h4>
+      <div class="setting-row"><span class="setting-label">沉浸光感视效</span><div class="switch" id="glassSwitch"></div></div>
+      <div class="setting-desc">关闭后削弱毛玻璃，低配设备更流畅</div>
+      <div class="setting-row"><span class="setting-label">质感轮廓玻璃</span><div class="switch" id="liquidSwitch"></div></div>
+      <div class="setting-desc">开启后更通透，并加重边缘高光；关闭后回到普通玻璃</div>
+      <div class="setting-row"><span class="setting-label">高级动画效果</span><div class="switch" id="animSwitch"></div></div>
+      <div class="setting-desc">关闭后停用全部界面动画</div>
+      <div class="setting-row"><span class="setting-label">全面屏自适应</span><div class="switch" id="fullscreenSwitch"></div></div>
+      <div class="setting-desc">移除圆角与黑边，铺满整块屏幕</div>
+    </div>
+    <div class="setting-group">
+      <h4>ℹ️ 关于</h4>
+      <div class="jump-row" id="jumpAnnounceBtn"><span>更新公告</span><span>›</span></div>
+      <div class="jump-row" id="jumpAuthorBtn"><span>关于作者</span><span>›</span></div>
+      <div class="jump-row" id="jumpGuideBtn"><span>使用指南</span><span>›</span></div>
+    </div>
+    <div class="setting-group">
+      <h4>📦 数据管理</h4>
+      <div class="data-btns">
+        <button class="dialog-btn soft" id="exportBtn">⬇️ 导出</button>
+        <button class="dialog-btn soft" id="copyAllBtn">📋 复制</button>
+        <button class="dialog-btn danger" id="resetBtn">🗑️ 重置</button>
+      </div>
+      <div class="setting-desc">聊天记录仅保存在本机浏览器，不会上传</div>
+    </div>
+  </div>
+</div>
+
+<!-- 公告 -->
+<div class="modal-overlay" id="announcementOverlay">
+  <div class="modal-dialog" style="text-align:left;">
+    <button class="modal-close" data-close="announcementOverlay">✕</button>
+    <div class="modal-title">📢 TIMI AI 2.2 更新公告</div>
+    <div class="modal-text">
+      <b>预制云端引擎精简了</b>：Gemini / Groq / OpenRouter 等海外项国内直连基本打不通，已全部移除，只留两个真正能开箱即用的：<br><br>
+      · 默认离线，不上传<br>
+      · <b>Pollinations</b>：免注册免 Key，点开就能用（匿名限流较紧，约 45 秒一次、每天约 100 条）<br><br>
+      新增两块，想用哪家自己加：<br>
+      · <b>🔑 登录就能免费领 Key</b>：智谱、硅基流动、魔搭、商汤、百炼、千帆等国内平台的官网入口，点一下就打开网页登录，领到 Key 再回来填<br>
+      · <b>➕ 我的 API</b>：手动填名称 / 接口地址 / Key / 模型 ID，可存多条、随时切换、编辑或删除，本机 Ollama 也能加<br><br>
+      · 连不上就点「测试连接」<br>
+      · 4 种人格可以切换<br>
+      · 超时 / 限流 / 断网自动<b>回退本地引擎</b>，等待中可点 ■ 停止<br><br>
+      默认离线，开启云端后提问内容会发给所选服务商，别输入隐私信息。
+    </div>
+  </div>
+</div>
+
+<!-- 关于作者 -->
+<div class="modal-overlay" id="authorOverlay">
+  <div class="modal-dialog" style="text-align:left;">
+    <button class="modal-close" data-close="authorOverlay">✕</button>
+    <div class="modal-title">👤 关于作者</div>
+    <div class="modal-text">
+      作者：气宇<br>
+      版本：TIMI AI 2.2（离线基础应答 + 可选在线大脑）
+    </div>
+  </div>
+</div>
+
+<!-- 使用指南 -->
+<div class="modal-overlay" id="guideOverlay">
+  <div class="modal-dialog" style="text-align:left;">
+    <button class="modal-close" data-close="guideOverlay">✕</button>
+    <div class="modal-title">📖 使用指南</div>
+    <div class="modal-text">
+      <b>基本操作</b><br>
+      · 输入消息后按 Enter 发送，Shift + Enter 换行<br>
+      · 点气泡可复制，下方「↻ 重写」换一个回答<br>
+      · 欢迎页快捷按钮可一键提问<br><br>
+      <b>快捷指令</b><br>
+      · /帮助　列出全部指令<br>
+      · /人格　打开人格切换<br>
+      · /云端　/我的API　/领Key　/本地　/测试<br>
+      · /清空　/导出　/关于　/时间　/返回<br>
+      · /骰子　/硬币　/随机数 1-100<br><br>
+      <b>底部手势条</b><br>
+      · 点击 / 上滑 / 长按：弹出「返回桌面」确认<br>
+      · 有弹框打开时：关闭最上层弹框<br>
+      · 对话与设置会自动保存到本机<br><br>
+      <b>☁️ 在线大脑</b><br>
+      · 预制只有「本地」和免 Key 的「Pollinations」<br>
+      · 想用别家：设置 → 🔑 登录就能免费领 Key → 点「打开官网登录」，注册后在控制台建 Key<br>
+      · 回设置 → ➕ 我的 API → 填名称 / 接口地址 / Key / 模型 ID，保存后自动出现在引擎下拉里<br>
+      · 卡片上「用此地址添加」可一键带入接口地址；不知道模型 ID 就点「拉取模型」<br>
+      · 能存多条，随时切换 / 编辑 / 删除；本机 Ollama 也能加<br>
+      · 云端连不上会回到本地回答；等待时可点 ■ 停止<br>
+      · 报 CORS / 网络错误时，换一家平台或把目录用本地静态服务器打开<br><br>
+      <b>DAMI 玩机助手</b><br>
+      · 直接问：锁屏、灵动岛、控制中心、答案之书、桌面图标长按、玩机技巧等
+    </div>
+  </div>
+</div>
+
+<!-- 清空对话 -->
+<div class="modal-overlay" id="clearOverlay">
+  <div class="modal-dialog">
+    <div class="modal-title">清空当前对话？</div>
+    <div class="setting-desc" style="text-align:center;padding:0;">聊天记录会一并从本机删除，不可恢复。</div>
+    <div class="confirm-buttons">
+      <button class="dialog-btn cancel" id="clearCancelBtn">取消</button>
+      <button class="dialog-btn danger" id="clearConfirmBtn">清空</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重置数据 -->
+<div class="modal-overlay" id="resetOverlay">
+  <div class="modal-dialog">
+    <div class="modal-title">重置全部数据？</div>
+    <div class="setting-desc" style="text-align:center;padding:0;">将清空聊天记录、人格与全部显示设置，恢复默认。</div>
+    <div class="confirm-buttons">
+      <button class="dialog-btn cancel" id="resetCancelBtn">取消</button>
+      <button class="dialog-btn danger" id="resetConfirmBtn">重置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 返回桌面 -->
+<div class="modal-overlay" id="homeOverlay">
+  <div class="modal-dialog">
+    <div class="modal-title">🏠 返回桌面？</div>
+    <div class="setting-desc" style="text-align:center;padding:0 6px;">对话会自动保存。若无法返回，请从应用列表重新打开 TIMI AI。</div>
+    <div class="confirm-buttons">
+      <button class="dialog-btn cancel" id="homeCancelBtn">再聊聊</button>
+      <button class="dialog-btn primary" id="homeConfirmBtn">返回桌面</button>
+    </div>
+  </div>
+</div>
+
+<!-- 云端隐私确认 -->
+<div class="modal-overlay" id="cloudConsentOverlay">
+  <div class="modal-dialog" style="text-align:left;">
+    <div class="modal-title">☁️ 启用在线大脑？</div>
+    <div class="modal-text" style="font-size:12px;">
+      切换后，你发出的消息会离开本机、发送给所选服务商。<b>免费层可能将内容用于改进其产品</b>，请不要输入账号、密码、身份证等隐私信息。<br><br>
+      API Key 只保存在这台设备的浏览器里，但纯前端页面里的 Key 对能打开页面的人可见，<b>仅限本机自用</b>，别把文件发给别人。<br><br>
+      随时可以切回「离线应答」，恢复零联网。云端失败时也会自动回退本地。
+    </div>
+    <div class="confirm-buttons">
+      <button class="dialog-btn cancel" id="consentCancelBtn">保持离线</button>
+      <button class="dialog-btn primary" id="consentOkBtn">我已了解，开启</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加 / 编辑我的 API -->
+<div class="modal-overlay" id="apiEditOverlay">
+  <div class="modal-dialog" style="text-align:left;">
+    <button class="modal-close" data-close="apiEditOverlay">✕</button>
+    <div class="modal-title" id="apiEditTitle">➕ 添加自己的 API</div>
+    <div class="setting-desc" style="text-align:center;">只支持 OpenAI 兼容的 /chat/completions 接口</div>
+    <div class="api-edit-row"><span class="setting-label">名称</span><input class="cloud-input" id="apiName" placeholder="例如：智谱 GLM"></div>
+    <div class="api-edit-row"><span class="setting-label">接口地址</span><input class="cloud-input" id="apiBase" placeholder="https://…/v1" autocomplete="off" spellcheck="false"></div>
+    <div class="api-edit-row"><span class="setting-label">API Key</span><input class="cloud-input" id="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></div>
+    <div class="api-edit-row"><span class="setting-label">模型 ID</span><input class="cloud-input" id="apiModel" placeholder="例如 glm-4.7-flash" autocomplete="off" spellcheck="false"></div>
+    <div class="setting-desc">不知道模型 ID？保存后回到设置点「📜 拉取模型」，会从接口拉取可用列表。</div>
+    <div class="confirm-buttons">
+      <button class="dialog-btn cancel" id="apiEditCancelBtn">取消</button>
+      <button class="dialog-btn primary" id="apiSaveBtn">保存并启用</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="gesture-bar" id="gestureBar" title="点击 / 上滑 / 长按 返回桌面"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ======================= 常量与存储 ======================= */
+const VERSION = '2.2';
+const KEY_SETTINGS = 'timi_settings';
+const KEY_MESSAGES = 'timi_messages';
+const KEY_ANNOUNCE = 'timi_announce_v22_seen';
+const KEY_CLOUD_CONSENT = 'timi_cloud_consent';
+const KEY_MY_APIS = 'timi_my_apis';
+const HOME_DEFAULT = '';
+
+/* 预制引擎只有两个：离线本地 + 免 Key 的 Pollinations。其余全部由用户自己添加 */
+const CLOUD_PROVIDERS = {
+  local:{name:'离线应答',mode:'local',needKey:false,desc:'默认完全离线，不发送任何数据。'},
+  pollinations:{
+    name:'Pollinations',mode:'openai',needKey:false,model:'openai',
+    url:'https://text.pollinations.ai/openai',modelsUrl:'https://text.pollinations.ai/models',
+    desc:'免注册、免 Key、支持浏览器直连；但官方匿名限流较紧（约 45 秒一次、每天约 100 条），适合尝鲜。'
+  }
+};
+
+/* 「登录就能免费用」的官网入口：点按钮打开网页自行登录领 Key，再填进「我的 API」。
+   这里只是网址清单，不预置任何 Key / 模型，也不写死引擎选项。 */
+const FREE_KEY_SITES = [
+  {name:'智谱 AI（GLM）',tag:'国内 · 永久免费模型',
+   desc:'手机号注册即可，GLM-4.7-Flash / GLM-4-Flash 等长期免费，OpenAI 兼容。到控制台建「标准 API Key」。',
+   base:'https://open.bigmodel.cn/api/paas/v4/',url:'https://bigmodel.cn/'},
+  {name:'硅基流动 SiliconFlow',tag:'国内 · 注册送额度',
+   desc:'手机号登录后领免费 Token 代金券，另有 0 元小模型；一个 Key 可调 100+ 开源模型，需实名。',
+   base:'https://api.siliconflow.cn/v1',url:'https://cloud.siliconflow.cn/'},
+  {name:'魔搭 ModelScope',tag:'国内 · 每日免费',
+   desc:'注册即送 API-Inference 额度（常见 2000 次/天，0 点重置），在「访问令牌」页拿 ms- 开头的 Key。',
+   base:'https://api-inference.modelscope.cn/v1',url:'https://modelscope.cn/my/myaccesstoken'},
+  {name:'商汤 SenseNova',tag:'国内 · 公测免费',
+   desc:'Token Plan 公测期完全免费，单模型每 5 小时约 1500 次；注册后选 Free 套餐再建 Key。',
+   base:'https://token.sensenova.cn/v1',url:'https://www.sensenova.cn/token-plan'},
+  {name:'阿里云百炼',tag:'国内 · 新用户额度',
+   desc:'新用户各模型送免费 Token（常见 90 天有效），用 OpenAI 兼容模式地址，模型名以控制台为准。',
+   base:'https://dashscope.aliyuncs.com/compatible-mode/v1',url:'https://bailian.console.aliyun.com/'},
+  {name:'百度千帆',tag:'国内 · 长期免费模型',
+   desc:'ERNIE-Speed / Lite / Tiny 等按量价格为 0，实名后在控制台领额度；地址以控制台显示为准。',
+   base:'https://qianfan.baidubce.com/v2',url:'https://console.bce.baidu.com/qianfan/'}
+];
+
+const PERSONAS = {
+  gentle:{
+    id:'gentle',emoji:'😊',name:'温柔陪伴',tag:'💡 TIMI · 温柔',
+    desc:'耐心倾听，适合聊天解压',
+    greet:'你好呀，我是 TIMI AI 2.2，今天想聊点什么？',
+    wrap:(t)=>t
+  },
+  funny:{
+    id:'funny',emoji:'😜',name:'幽默逗趣',tag:'💡 TIMI · 幽默',
+    desc:'段子手附体，聊天不冷场',
+    greet:'嘿！TIMI 2.2 上线，想先听个笑话还是聊点啥？',
+    wrap:(t)=>{
+      const pre=['哈哈，','嘿，','（搓手）'];
+      const suf=[' 😜',' 你说是不是~','',' 嘿嘿~'];
+      return pre[Math.floor(Math.random()*pre.length)]+t+suf[Math.floor(Math.random()*suf.length)];
+    }
+  },
+  pro:{
+    id:'pro',emoji:'🧠',name:'专业高效',tag:'💡 TIMI · 专业',
+    desc:'少废话，直接给结论',
+    greet:'TIMI AI 2.2 已就绪，请描述你的问题。',
+    wrap:(t)=>{
+      let s=t.replace(/哈哈|嘿嘿|呀~|~/g,'').replace(/[～]/g,'。').replace(/。{2,}/g,'。');
+      if(s && !/[。！？!?\.]$/.test(s)) s+='。';
+      return s;
+    }
+  },
+  sassy:{
+    id:'sassy',emoji:'😏',name:'毒舌吐槽',tag:'💡 TIMI · 毒舌',
+    desc:'嘴上不饶人，但随叫随到',
+    greet:'来了？TIMI 2.2 升级完毕，别又拿简单问题考我。',
+    wrap:(t)=>{
+      const suf=[' —— 这都想不到？','（小声：这题不难吧）',' 别发呆，接着问。',' 嗯，就这？'];
+      return t+suf[Math.floor(Math.random()*suf.length)];
+    }
+  }
+};
+
+const DEFAULT_SETTINGS = {
+  glass:true, liquidGlass:true, animation:true, fullscreen:true,
+  context:true, thinking:false, typewriter:true, persona:'gentle',
+  cloudProvider:'local', pollinationsModel:'openai',
+  cloudFallback:true, cloudCtx:true
+};
+let settings = Object.assign({},DEFAULT_SETTINGS);
+let myApis = [];   // [{id,name,base,key,model}]
+
+function loadMyApis(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY_MY_APIS)||'[]');
+    myApis=(Array.isArray(raw)?raw:[]).filter(a=>a&&a.id&&a.name&&a.base).map(a=>({
+      id:String(a.id),name:String(a.name),base:String(a.base),
+      key:String(a.key||''),model:String(a.model||'')
+    }));
+  }catch(e){ myApis=[]; }
+}
+function saveMyApis(){
+  try{ localStorage.setItem(KEY_MY_APIS,JSON.stringify(myApis)); }catch(e){}
+}
+function findMyApi(id){
+  return myApis.find(a=>a.id===id)||null;
+}
+function activeMyApi(){
+  if(!settings.cloudProvider.startsWith('my:')) return null;
+  return findMyApi(settings.cloudProvider.slice(3));
+}
+
+function loadSettings(){
+  loadMyApis();
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY_SETTINGS)||'{}');
+    let cp=typeof s.cloudProvider==='string'?s.cloudProvider:'local';
+    if(!cp||(!CLOUD_PROVIDERS[cp]&&!cp.startsWith('my:'))) cp='local'; // 老预制项直接丢弃
+    if(cp.startsWith('my:')&&!findMyApi(cp.slice(3))) cp='local';
+    settings={
+      glass:s.glass!==false,
+      liquidGlass:s.liquidGlass!==false,
+      animation:s.animation!==false,
+      fullscreen:s.fullscreen!==false,
+      context:s.context!==false,
+      thinking:!!s.thinking,
+      typewriter:s.typewriter!==false,
+      persona:PERSONAS[s.persona]?s.persona:'gentle',
+      cloudProvider:cp,
+      pollinationsModel:typeof s.pollinationsModel==='string'&&s.pollinationsModel?s.pollinationsModel:'openai',
+      cloudFallback:s.cloudFallback!==false,
+      cloudCtx:s.cloudCtx!==false
+    };
+  }catch(e){ settings=Object.assign({},DEFAULT_SETTINGS); }
+  // 支持桌面用 URL 参数注入显示设置（不写回本地）
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.has('glass')) settings.glass=q.get('glass')!=='0';
+    if(q.has('liquid')) settings.liquidGlass=q.get('liquid')!=='0';
+    if(q.has('anim')) settings.animation=q.get('anim')!=='0';
+    if(q.has('fullscreen')) settings.fullscreen=q.get('fullscreen')!=='0';
+  }catch(e){}
+}
+function saveSettings(){
+  try{ localStorage.setItem(KEY_SETTINGS,JSON.stringify(settings)); }catch(e){}
+}
+function persona(){ return PERSONAS[settings.persona]||PERSONAS.gentle; }
+
+function applyDisplay(){
+  document.body.classList.toggle('no-glass',!settings.glass);
+  document.body.classList.toggle('liquid-glass',settings.liquidGlass);
+  document.body.classList.toggle('no-anim',!settings.animation);
+  document.getElementById('phone').classList.toggle('fullscreen-adaptive',settings.fullscreen);
+  document.getElementById('personaStatus').textContent=persona().name;
+  updateEngineStatus();
+}
+function cloudOn(){ return !!settings.cloudProvider && settings.cloudProvider!=='local'; }
+function updateEngineStatus(ok){
+  const dot=document.getElementById('engineDot');
+  const txt=document.getElementById('engineStatus');
+  if(!dot||!txt) return;
+  if(!cloudOn()){
+    dot.className='dot dot-green';
+    txt.textContent='本地引擎 v'+VERSION;
+    return;
+  }
+  const c=CLOUD_PROVIDERS[settings.cloudProvider];
+  const name=c?c.name:(activeMyApi()?activeMyApi().name:'我的 API');
+  dot.className='dot '+(ok===false?'dot-orange':'dot-purple');
+  txt.textContent='☁️ '+name+(ok===true?' · 已连通':'');
+}
+function engineName(){
+  if(!cloudOn()) return '本地引擎';
+  const c=CLOUD_PROVIDERS[settings.cloudProvider];
+  if(c) return c.name;
+  const a=activeMyApi();
+  return a?a.name:'我的 API';
+}
+function cloudLabel(){ return cloudOn()?'☁️ '+engineName():'离线应答'; }
+
+/* ======================= 工具函数 ======================= */
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function md(text){
+  return escapeHtml(text)
+    .replace(/```([\s\S]*?)```/g,'<pre>$1</pre>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>');
+}
+function getTimeStr(){
+  const n=new Date();
+  return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>el.classList.remove('show'),1900);
+}
+function copyText(text){
+  const done=()=>toast('已复制到剪贴板');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallback());
+  }else fallback();
+  function fallback(){
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); done();
+    }catch(e){ toast('复制失败，请长按选择文字'); }
+  }
+}
+function chatToText(){
+  const lines=['TIMI AI '+VERSION+' · 聊天记录','导出时间：'+new Date().toLocaleString('zh-CN'),'人格：'+persona().name,''];
+  messages.forEach(m=>lines.push('['+(m.time||'--:--')+'] '+(m.role==='user'?'我':'TIMI')+'：'+m.content));
+  return lines.join('\n');
+}
+function exportChat(){
+  if(!messages.length){ toast('还没有聊天记录'); return; }
+  try{
+    const blob=new Blob(['\ufeff'+chatToText()],{type:'text/plain;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    const d=new Date();
+    const pad=x=>String(x).padStart(2,'0');
+    a.href=url;
+    a.download='TIMI聊天记录_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+'.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast('已导出聊天记录');
+  }catch(e){ copyText(chatToText()); }
+}
+
+/* ======================= 本地应答 ======================= */
+const CN_DIGITS={'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function cn2num(s){
+  if(!s) return null;
+  let total=0,section=0,num=0;
+  for(const ch of s){
+    if(ch in CN_DIGITS){ num=CN_DIGITS[ch]; }
+    else if(ch==='十'){ section+=(num||1)*10; num=0; }
+    else if(ch==='百'){ section+=(num||1)*100; num=0; }
+    else if(ch==='千'){ section+=(num||1)*1000; num=0; }
+    else return null;
+  }
+  total+=section+num;
+  return total;
+}
+const TIMI={
+  context:[],maxContext:12,repeatCount:0,
+
+  calc(text){
+    let expr=text.toLowerCase()
+      .replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+      .replace(/[，,]/g,'')
+      .replace(/等于多少|等于几|是多少|等于|结果是|结果|得几|几啊|多少|算一下|算算|帮我算|计算一下|计算|请问|？|\?|吗|呢|啊/g,'')
+      .replace(/加上|加号|加上去|加/g,'+')
+      .replace(/减去|减掉|减/g,'-')
+      .replace(/乘以|乘上|乘于|乘|×|x/g,'*')
+      .replace(/除以|除于|除|÷/g,'/')
+      .replace(/的平方|平方/g,'^2')
+      .replace(/的立方|立方/g,'^3')
+      .replace(/次方|次幂|的幂/g,'^')
+      .replace(/π|pi/g,'3.141592653589793')
+      .replace(/%/g,'/100')
+      .replace(/\^/g,'**')
+      .trim();
+    expr=expr.replace(/[零一二两三四五六七八九十百千]+/g,m=>{
+      const n=cn2num(m); return n===null?m:String(n);
+    });
+    if(expr.length>80||!/[-+*/]|\*\*/.test(expr)) return null;
+    if(!/^[\d\s+\-*/().]+$/.test(expr)) return null;
+    try{
+      const r=Function('"use strict"; return ('+expr+')')();
+      if(typeof r==='number'&&!isFinite(r)) return '🧮 这个算式结果无穷大，检查一下是不是除以 0 了？';
+      if(typeof r==='number'&&isFinite(r)){
+        const shown=Number.isInteger(r)?r:Math.round(r*1e10)/1e10;
+        return '🧮 '+expr.replace(/\*\*/g,'^')+' = '+shown;
+      }
+    }catch(e){}
+    return null;
+  },
+
+  knowledge:{
+    'timi':'我是 TIMI。会算数、能聊几句，也能帮着看看 DAMI 的用法。',
+    'ollama':'不知道',
+    'python':'Python 是简洁优雅的编程语言，广泛用于 AI、数据分析与 Web 开发，特色是**缩进语法**和丰富的第三方库。入门推荐从变量、循环、函数开始~',
+    'javascript':'脚本语言，常用于网页交互与逻辑，可写前端交互、后端服务(Node.js)甚至移动端(React Native)。学 Web 开发必学！',
+    'linux':'Linux 是开源操作系统，服务器领域占有率极高。常用发行版有 Ubuntu、Debian、Arch 等。`ls`、`cd`、`grep` 是最常用的命令~',
+    '原神':'原神是米哈游开发的开放世界 RPG，提瓦特大陆七国各有特色。五星保底 90 抽（限定池），四星 10 抽保底。你是欧皇还是非酋？',
+    'minecraft':'Minecraft（我的世界）是全球最畅销的沙盒游戏，用方块建造一切。Java 版可装模组，基岩版可跨平台联机，红石电路是进阶玩法~',
+    'html':'HTML 是网页的骨架，用标签定义内容结构，再配合样式与交互，就能构成完整的页面。',
+    'css':'CSS 负责网页样式与布局，可控制颜色、字体、间距、动画。Flexbox 和 Grid 是现代布局的两大神器。',
+    '人工智能':'这个我不知道。',
+    '纯本地':'聊天记录只存在这台设备上，可以导出或删掉。',
+    '隐私':'聊天记录只在本机，不上传。设置里可以导出或重置。',
+
+    'damiphone':'这里就是 **qiyuOS** 系统，具备桌面、应用、控制中心、多任务、灵动岛等完整交互体验。当前为 qiyuOS 桌面版。',
+    'qiyuos':'桌面有备忘录、股市、相机、相册、录音机、答案之书、玩机技巧这些。',
+    '导航栏':'DAMIPhone 底部手势提示线：**点击**返回上一级或关闭界面；**上滑**快速回桌面；**长按**打开多任务。在 TIMI AI 页面里，点击/上滑/长按都会先弹出「返回桌面」确认框，对话会自动保存。控制中心打开时，点击或上滑提示线可关闭控制中心。',
+    '返回桌面':'在这个页面，点底部横条（或上滑 / 长按）→ 在确认框点「返回桌面」即可，对话会自动保存。也可以直接输入 /返回。',
+    '锁屏':'锁屏：桌面点「一键锁屏」→ 点锁屏界面中央时间区域 → 点底部指纹图标解锁。锁屏底部还有右下角📷相机（轻触打开，长按约 0.8 秒触发光晕）、左下角🔦手电筒（长按约 0.8 秒触发光晕）。关闭「高级动画效果」会削弱解锁动画。',
+    '灵动岛':'屏幕顶部灵动岛可显示来电、充电、音乐等实时状态：**通话时**自动展开显示号码，点击展开通话卡片；**充电时**显示充电状态与电量；**音乐播放**时显示专辑与音轨。点卡片外部或再点灵动岛收起，约 20 秒后自动消失。',
+    '控制中心':'点击屏幕**顶部状态栏区域**打开控制中心。功能：亮度/音量滑块、右上角「🔄」系统菜单（关机/重启）、左上角重启按钮、右上角设置按钮、通知中心（电池充电提醒等）。关闭方式：点外部区域、返回键或桌面键。',
+    '多任务':'长按手势提示线进入多任务界面 → 上下滑动查看后台应用卡片 → 点卡片右上角「×」关闭单个 → 点卡片本身快速返回应用 → 底部「一键清除」关闭全部。开启「沉浸光感视效」体验更佳。',
+    '显示效果':'qiyuOS 桌面版的显示设置：**沉浸光感视效**（毛玻璃模糊，关闭后大幅提升流畅度）、**质感轮廓玻璃**（更通透、加重边缘高光）、**高级动画效果**（应用打开/解锁/二级菜单/多任务动画，关闭后削减）、**全面屏自适应**（移除圆角黑边铺满屏幕）。另外还有「质感轮廓玻璃」「动画速率」「深色图标」等选项，在桌面 设置 → 显示与动画效果 / 桌面与个性化 里调。',
+    '桌面图标':'桌面版支持**图标长按菜单**（移除应用、查看信息等）与**拖拽排序**：长按图标进入拖拽状态，拖到目标位置松手即可，其它图标会带过渡动画让位。',
+    '玩机技巧':'「玩机技巧」是系统内置的分级教程（基础 / 进阶 / 专家玩法），从「我的DAMI」进入，逐条展开可看操作步骤与提示。里面也写了 TIMI AI 的两个入口：桌面「TIMI AI」里的在线对话页，以及这里的「TIMI AI助手」本地顾问页。',
+    '答案之书':'从桌面「提米百宝箱」→「答案之书」进入：输入想问的问题 → 点「揭晓」→ 等「翻页中…」走完 → 看答案 → 点「确定」后输入框清空可继续问。答案是随机的，图个乐就好。',
+    '百宝箱':'「提米百宝箱」是内置工具集合，当前桌面版包含**答案之书**（输入问题获取随机答案指引），做决定、骰子等玩法请以系统实际版本为准。',
+    'timiai':'桌面「TIMI AI」里有一个在线对话页，这里是本地页面。',
+    'dami账号':'登录路径：设置 → 点击顶部登录区域 → 点头像区域选择头像（文字/数字/emoji 均可）→ 输入昵称 → 保存。登录后「关于本机」会显示「你的昵称＋的＋手机型号」。',
+    '浏览器':'内置浏览器支持搜索与直接访问网址：输入关键词跳搜索结果，输入完整 http 网址直达；进入网页后顶部会显示地址栏。**注意**：浏览网页时点导航栏返回键可能直接回桌面，请用手机侧滑返回上一页。',
+    '音乐':'「气宇音乐」是官方播放器：点列表歌曲播放，顶部「🔄 切换音源」可跳第三方音乐平台，底部播放栏显示播放状态。VIP 弹窗点「现在就去」可进入 VIP 页面。',
+    '应用商店':'应用商店提供应用下载入口与「元服务」。搜索框输入应用名；没找到可点「继续搜」跳外部搜索；点「元服务」进入程序服务。**注意**：元服务不支持米哈游系列产品。',
+    '相机':'相机支持前后摄像头切换，拍照后自动保存到相册。中央白钮拍照，右侧「🔄」切换摄像头，左侧「🖼️」查看最近照片；锁屏长按相机图标可快速启动。',
+    '相册':'相册支持添加、预览与删除：右上角「+」从本地添加照片，「🗑️」进入删除模式，点照片预览大图（删除模式下点照片弹删除确认），预览时点任意位置关闭。',
+    '电话':'电话应用：点数字键输入号码，「⌫」删除，「拨打」开始通话。通话时灵动岛显示号码，点灵动岛可展开通话卡片，点卡片可返回通话界面。',
+    '计时器':'官方计时工具，支持秒与毫秒：「开始」启动、「暂停」保留已计时间、「重置」清零。**注意**：退出应用会自动重置。',
+    '计算器':'计算器支持四则运算与括号表达式：「C」清空、「⌫」退格、「=」计算结果。请确保算式完整。也可以直接在这里问我，例如「(12+8)*3」或「三加五」。',
+    '录音机':'红色「●」开始录音并变为「■」，点击「■」停止并保存，点录音项播放/暂停，「🗑️」进入删除模式。**注意**：退出应用录音会中断。',
+    '备忘录':'右下角蓝色「+」新建，输入标题与内容后「保存」；点已有条目可编辑，长按显示「×」删除。编辑时底部会显示创建/修改时间。',
+    '股市':'股市体验投资乐趣：首次进入获得 **917813 元**启动资金；顶部显示总资产/可用资金/持仓市值；行情区可买入卖出，「+1/+10/-1/-10」调数量。**注意**：股价每 2 秒波动，跳转会重新加载页面，留意持仓是否存住。',
+    '抽卡':'抽卡模拟器支持**原神祈愿**、**星穹铁道跃迁**，绝区零/终末地/鸣潮等敬请期待。**注意**：跳转后会重新加载手机，这是底层限制。',
+    '天气':'不知道',
+    '地图':'地图与导航数据来自百度地图，支持搜索地点、查看路线。用手机侧滑返回上一页。',
+    'b站':'哔哩哔哩应用支持浏览视频、搜索内容，数据来自 B 站。用手机侧滑返回上一页。',
+    '设置':'qiyuOS 设置应用：顶部登录区管理 DAMI 账号；显示与动画效果调整视觉；桌面与个性化管图标；通用 → 系统操作可关机/重启；关于本机查看设备信息与更新日志。',
+    '动画效果':'「高级动画效果」包含：应用从图标位置放大展开、关闭时反向收起、解锁桌面图标载入动画、二级菜单滑动翻页、多任务卡片放大过渡。关闭开关会削减这些效果。',
+    '数据保存':'系统会自动保存显示设置、DAMI 账号头像昵称、备忘录、相册照片、录音、股市资金与持仓。**注意**：卸载重装会删除用户数据。TIMI AI 的聊天记录则单独存于本机浏览器。',
+    '电池':'状态栏右侧显示电量百分比与充电状态；充电时显示「⚡」并触发灵动岛通知，控制中心也有充电提醒。**注意**：过充过放不利于电池健康。',
+    '关机':'两种方式：**控制中心右上角「🔄」** → 系统操作菜单；或 **设置 → 通用 → 系统操作 → 关机/重启**。关机后点屏幕开机；重启会重新加载系统，清除后台任务、灵动岛与充电状态。',
+    '更新':'当前版本 2.2。',
+    '导出':'在「设置 → 数据管理」点「导出」下载 .txt，或点「复制」把全部聊天记录放进剪贴板；输入 /导出 也能直接导出。记录只在本机，不上传。'
+  },
+
+  topics:{
+    greeting:{keywords:['你好','hi','hello','嗨','哈喽','hey','早上好','下午好','晚上好','在吗','在不在'],replies:['嗨！说吧~','你好呀！','嘿，在呢~','哟，来啦！','Hello~ 有啥事？','你好你好~ 今天想聊点啥？']},
+    identity:{keywords:['你是谁','你叫什么','自我介绍','介绍一下你','你能做什么','你有什么功能'],replies:['我是 TIMI。','我叫 TIMI，会算数，也能聊聊玩机的事。']},
+    joke:{keywords:['笑话','搞笑','逗我开心','冷笑话','讲个笑话'],replies:['为什么程序员分不清万圣节和圣诞节？因为 **Oct 31 = Dec 25**。','有个 SQL 语句走进酒吧，看到两张 table，问：可以 **JOIN** 吗？','为什么 Java 开发者戴眼镜？因为他们看不到 **C#**（see sharp）。','一个 bug 走进酒吧，酒保说：这里不欢迎你。bug 说：那太好了，我就是来找茬的。','程序员最怕什么？——**需求变更**。','什么是递归？如果你已经知道，请看「什么是递归」。','为什么做样式的人总是单身？因为他们无法处理 **margin** 问题。']},
+    bored:{keywords:['无聊','没意思','好无聊','没事做','干什么'],replies:['无聊的话，试试输入 /帮助 看看我能玩什么~','要不我给你讲个冷笑话？','无聊是创意的开始！想想有什么一直想了解的事？','来玩个游戏吧：/骰子 或 /硬币，我陪你~']},
+    thanks:{keywords:['谢谢','感谢','thanks','thx','多谢','谢了'],replies:['不客气~','没事儿，随时找我~','别客气！','小事一桩~','能帮到你就好~']},
+    goodbye:{keywords:['再见','拜拜','bye','晚安','goodbye','走了','溜了','下线'],replies:['拜拜~ 下次见！','晚安，好梦~','走啦？下次再来聊~','See ya~','对话已经自动保存，随时回来~']},
+    food:{keywords:['吃','美食','好吃','饿','午饭','晚饭','早餐','夜宵','外卖','火锅','烧烤','奶茶'],replies:['说到吃的我就来劲了！','建议打开外卖 App，这题我不会。','你吃什么？告诉我让我馋一下...','火锅还是烧烤？这是个永恒的问题。','奶茶三分糖还是全糖？']},
+    game:{keywords:['游戏','原神','王者','吃鸡','lol','steam','minecraft','我的世界','塞尔达','黑神话','艾尔登','只狼'],replies:['说到游戏我可就不困了！你最近在玩什么？','欧皇还是非酋？抽卡运如何？','最近有什么好游戏推荐吗？说来听听~','黑神话悟空通关了吗？']},
+    study:{keywords:['学习','作业','考试','复习','数学','英语','语文','物理','化学','生物','历史','地理'],replies:['学习的事我可以帮忙！具体是什么问题？','别焦虑，一步一步来。有什么不懂的尽管问~','加油！需要我帮你复习什么知识点吗？','考试加油！相信自己~']},
+    mood:{keywords:['心情','难过','伤心','不开心','郁闷','烦','压力大','焦虑','崩溃','累','委屈'],replies:['怎么了？想聊聊吗？','每个人都有低落的时候，没关系的。说出来会好受一些~','抱抱你~ 不管怎样，我都在这里陪你。','深呼吸，慢慢来。一切都会好起来的~','你的感受很重要，不要忽视自己的情绪。']},
+    love:{keywords:['喜欢','爱','恋爱','单身','对象','crush','暗恋','表白','分手','约会','结婚'],replies:['感情的事最复杂了~ 不过有我在，至少可以聊聊心事','无论感情状态如何，先好好爱自己~','感情的事急不来，顺其自然~','遇到对的人之前，先成为对的自己。']},
+    work:{keywords:['工作','上班','加班','老板','同事','辞职','面试','工资','摸鱼','KPI','项目'],replies:['打工人辛苦了！有什么想吐槽的尽管说~','工作的事让人头疼吧？来聊聊天放松一下~','摸鱼也是一门艺术~','KPI 完成了吗？没有的话...加油！']},
+    music:{keywords:['音乐','歌','听歌','歌曲','歌手','乐队','演唱会','专辑','流行','摇滚','说唱'],replies:['音乐是灵魂的良药！你最近在听什么？','心情不好的时候听首歌，效果拔群~','有什么歌单推荐吗？说来让我也「听听」~']},
+    movie:{keywords:['电影','电视剧','动漫','番剧','综艺','追剧','Netflix','B站','演员','导演'],replies:['最近有什么好看的推荐吗？','影视话题！虽然我看不了，但可以聊聊剧情~','B 站有什么好看的番推荐吗？']},
+    sport:{keywords:['运动','健身','跑步','游泳','篮球','足球','瑜伽','羽毛球','乒乓球','减肥'],replies:['运动使人快乐！你平时喜欢什么运动？','保持运动习惯很重要！你坚持多久了？','减肥三分练七分吃，记住了吗？']},
+    travel:{keywords:['旅游','旅行','出去玩','景点','度假','机票','酒店','攻略','护照','签证'],replies:['旅行是最好的投资——投资自己的见识！想去哪里？','世界那么大，你想去哪里看看？','旅行攻略做好了没？说来听听~']},
+    sleep:{keywords:['睡觉','失眠','熬夜','困','早起','闹钟','睡眠质量','做梦'],replies:['早点休息吧，身体最重要~','熬夜伤身！听我的，放下手机去睡觉~','失眠的话试试深呼吸或者数羊...虽然程序员数羊会开始优化算法。']},
+    code:{keywords:['编程','代码','程序','开发','bug','debug','前端','后端','全栈','算法','数据结构'],replies:['编程话题！这是我的主场~ 什么语言什么问题？','bug 是程序员的宿命，但修完的成就感无与伦比~','写代码最重要的是逻辑清晰，你遇到什么问题了？']},
+    tech:{keywords:['大模型','gpt','chatgpt','claude','llm','神经网络','机器学习','ai是什么'],replies:['这个不知道。','这个不知道。','这个不知道。']},
+    money:{keywords:['钱','工资','穷','富','赚钱','理财','存钱','投资','股票','基金','比特币'],replies:['钱的话题总是让人又爱又恨...','理财很重要，但别太焦虑~','投资有风险，入市需谨慎！']},
+    pet:{keywords:['宠物','猫','狗','猫猫','狗狗','养猫','养狗','铲屎官','喵','汪'],replies:['猫猫狗狗最治愈了！你有养宠物吗？','铲屎官辛苦了！今天铲屎了吗？','猫派还是狗派？这是个立场问题。']},
+    health:{keywords:['健康','生病','感冒','发烧','医院','医生','药','体检','养生','维生素'],replies:['身体不舒服吗？严重的话一定要看医生哦~','健康是第一位的，别忽视了身体信号。','多喝水、多休息，这是万能药方~']},
+    weather:{keywords:['天气','下雨','晴天','阴天','台风','下雪','温度','热','冷','雾霾'],replies:['天气这题不知道。','天气这题不知道。']},
+    time:{keywords:['几点','日期','星期','今天几号','现在时间'],replies:()=>{const n=new Date();return '现在是 '+n.getFullYear()+'年'+(n.getMonth()+1)+'月'+n.getDate()+'日 '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+'，星期'+['日','一','二','三','四','五','六'][n.getDay()]+'。';}},
+    help:{keywords:['帮助','怎么用','功能','说明','教程','指南'],replies:['我会算数，也能聊聊 DAMI 的用法。输入 **/帮助** 看快捷指令~','试试这些：\n- 算「(12+8)*3」或「三加五」\n- /骰子 /硬币\n- 讲个笑话\n- 问「怎么回桌面」「答案之书怎么用」']},
+    dami:{keywords:['damiphone','dami手机','我的dami','手机怎么用','手机功能','手机设置','手机操作'],replies:['可以问导航栏、锁屏、灵动岛、控制中心这些怎么用~','想了解哪方面？直接说关键词。']}
+  },
+
+  generalReplies:['不知道'],
+
+
+  isFollowUp(text){
+    const ps=['然后呢','接着呢','还有呢','后来呢','为什么','什么意思','怎么说','举个例子'];
+    return ps.some(p=>text.startsWith(p)) || (text.length<=6 && ps.concat(['怎么']).some(p=>text.includes(p)));
+  },
+
+  reply(input){
+    const text=input.trim();
+    if(!text) return {text:'你什么都没说呀~',type:'general'};
+    this.repeatCount++;
+
+    const math=this.calc(text);
+    if(math) return {text:math,type:'math'};
+
+    const lower=text.toLowerCase();
+    // 知识库：长关键词优先，避免短词误伤
+    const entries=Object.entries(this.knowledge).sort((a,b)=>b[0].length-a[0].length);
+    for(const [key,value] of entries){
+      if(lower.includes(key)){
+        return {text:value,type:'knowledge',hit:key};
+      }
+    }
+    // 话题：取命中最长关键词的分类
+    let best=null,bestLen=0;
+    for(const [name,topic] of Object.entries(this.topics)){
+      if(['greeting','identity','help','dami'].indexOf(name)<0) continue;
+      let len=0;
+      for(const k of topic.keywords) if(lower.includes(k)&&k.length>len) len=k.length;
+      if(len>bestLen){ bestLen=len; best={name,topic}; }
+    }
+    if(best){
+      const r=best.topic.replies;
+      const out=typeof r==='function'?r():pick(r);
+      return {text:out,type:'topic',topic:best.name,hit:best.name};
+    }
+    // 追问
+    if(settings.context&&this.context.length&&this.isFollowUp(text)){
+      return {text:'不知道',type:'general'};
+    }
+    return {text:'不知道',type:'general'};
+  },
+
+  addContext(role,content){
+    this.context.push({role,content,time:Date.now()});
+    if(this.context.length>this.maxContext) this.context=this.context.slice(-this.maxContext);
+  },
+  thinkingText(res){
+    const map={math:'算了一下',knowledge:'想起一点',topic:'聊两句',general:'没想起来',command:'快捷指令'};
+    const hit=res.hit?'（'+res.hit+'）':'';
+    return '💭 '+(map[res.type]||'想一想')+hit;
+  }
+};
+
+function applyPersona(text,res){
+  if(res.type==='general'||['math','knowledge','command'].includes(res.type)) return text;
+  if(res.type==='topic'&&['mood','health'].includes(res.topic)) return text;
+  return persona().wrap(text);
+}
+
+/* ======================= ☁️ 在线大脑 ======================= */
+let activeAbort=null;
+let cancelRequested=false;
+function cloudCfg(){
+  const p=settings.cloudProvider||'local';
+  const d=CLOUD_PROVIDERS[p];
+  if(d) return Object.assign({},d,{
+    provider:p,name:d.name,
+    key:'',base:d.base||'',
+    model:p==='pollinations'?((settings.pollinationsModel||d.model||'openai')+'').trim():(d.model||'').trim()
+  });
+  const a=activeMyApi();
+  if(!a) throw new Error('这个 API 已经不存在了，请在「我的 API」里重新添加');
+  return {
+    provider:'my',apiId:a.id,name:a.name,mode:'openai',needKey:true,
+    key:(a.key||'').trim(),model:(a.model||'').trim(),base:(a.base||'').trim()
+  };
+}
+function endpointFor(c){
+  if(c.url) return c.url;
+  const b=(c.base||'').replace(/\/$/,'');
+  if(!b) throw new Error('请先填写接口地址');
+  return /\/chat\/completions$/.test(b)?b:b+'/chat/completions';
+}
+function modelsUrlFor(c){
+  if(c.provider==='pollinations') return c.modelsUrl||'https://text.pollinations.ai/models';
+  const b=(c.base||'').replace(/\/$/,'');
+  return b?b+'/models':'';
+}
+function systemPrompt(){
+  const p=persona();
+  const tone={
+    gentle:'语气温柔耐心，像朋友一样倾听，可适当共情',
+    funny:'轻松幽默，爱用俏皮话和段子，但别影响信息准确',
+    pro:'专业高效，先给结论再给要点，少用语气词',
+    sassy:'带一点毒舌吐槽，嘴上不饶人但依然帮忙解决问题'
+  }[p.id]||'';
+  return '你是 TIMI，请用简洁中文回复，通常 2-5 句。当前人格：'+p.name+'；'+tone+'。不确定就说不知道。';
+}
+function buildCloudMessages(text,noCtx){
+  if(noCtx) return [{role:'user',content:text}];
+  const arr=[];
+  if(settings.cloudCtx){
+    messages.slice(-8).forEach(m=>arr.push({role:m.role==='user'?'user':'assistant',content:m.content}));
+  }
+  if(!arr.length||arr[arr.length-1].content!==text) arr.push({role:'user',content:text});
+  return arr;
+}
+function friendlyError(e){
+  const m=(e&&e.message)||String(e);
+  if(m==='__CANCEL__') return '已取消';
+  return m.replace(/^Error:\s*/,'');
+}
+async function readErr(resp){
+  let body='';
+  try{
+    const j=await resp.clone().json();
+    body=(j.error&&(j.error.message||j.error))||j.detail||j.message||'';
+    if(typeof body==='object') body=JSON.stringify(body);
+  }catch(e){ try{ body=(await resp.text()).slice(0,160); }catch(_){} }
+  const code=resp.status;
+  if(code===402) return '免费额度用完或触发限流（402）。稍后再试，或到「我的 API」换一家平台。';
+  if(code===429) return '请求太频繁（429），等几秒再发。';
+  if(code===401||code===403) return 'Key 无效 / 无权限（'+code+'），也可能是当前网络环境拦截了该服务。';
+  if(code===404) return '接口或模型不存在（404），点「拉取模型」换一个模型 ID。';
+  return 'HTTP '+code+(body?'：'+String(body).slice(0,140):'');
+}
+async function fetchWithTimeout(url,opts,ms){
+  cancelRequested=false;
+  const ctrl=new AbortController();
+  activeAbort=ctrl;
+  const timer=setTimeout(()=>ctrl.abort(),ms||60000);
+  try{
+    return await fetch(url,Object.assign({},opts,{signal:ctrl.signal}));
+  }catch(e){
+    if(e.name==='AbortError') throw new Error(cancelRequested?'__CANCEL__':'请求超时（60 秒），可切换引擎或关掉云端');
+    throw new Error('网络请求失败：断网、CORS 限制，或当前地区无法访问该服务。'+(e.message?'（'+e.message+'）':''));
+  }finally{
+    clearTimeout(timer);
+    if(activeAbort===ctrl) activeAbort=null;
+  }
+}
+async function callOpenAI(c,text,noCtx){
+  const payload={
+    model:c.model||'openai',
+    messages:[{role:'system',content:systemPrompt()},...buildCloudMessages(text,noCtx)],
+    stream:false,temperature:.7,max_tokens:800
+  };
+  const headers={'Content-Type':'application/json'};
+  if(c.needKey){
+    if(!c.key) throw new Error('还没填 API Key，请到「我的 API」里补上');
+    headers['Authorization']='Bearer '+c.key;
+  }
+  if(!c.model) throw new Error('还没填模型 ID，点「📜 拉取模型」选一个');
+  const resp=await fetchWithTimeout(endpointFor(c),{method:'POST',headers,body:JSON.stringify(payload)},60000);
+  if(!resp.ok) throw new Error(await readErr(resp));
+  const data=await resp.json();
+  const out=(data&&data.choices&&data.choices[0]&&(data.choices[0].message||{}).content)
+    ||(data&&data.choices&&data.choices[0]&&data.choices[0].text)
+    ||data&&(data.content||data.message&&data.message.content);
+  if(!out) throw new Error('接口返回了空内容，点「拉取模型」换个模型 ID 试试');
+  return String(out).trim();
+}
+async function callCloud(text,noCtx){
+  return callOpenAI(cloudCfg(),text,noCtx);
+}
+function setCloudStatus(text,cls){
+  const el=document.getElementById('cloudStatus');
+  if(!el) return;
+  el.textContent=text;
+  el.className='cloud-status'+(cls?' '+cls:'');
+}
+async function testCloud(){
+  if(!cloudOn()){ setCloudStatus('当前是本地引擎，无需连接测试',''); return; }
+  let c;
+  try{ c=cloudCfg(); }catch(e){ setCloudStatus('❌ '+friendlyError(e),'bad'); return; }
+  setCloudStatus('正在连接 '+c.name+' …','');
+  try{
+    const r=await callCloud('只回复两个字：收到',true);
+    setCloudStatus('✅ 连通，模型回复：'+r.slice(0,60),'ok');
+    updateEngineStatus(true);
+    toast('云端连接成功');
+  }catch(e){
+    const msg=friendlyError(e);
+    setCloudStatus('❌ '+msg,'bad');
+    updateEngineStatus(false);
+    toast('连接失败，看设置里的提示');
+  }
+}
+function setCurrentModel(id){
+  const p=settings.cloudProvider;
+  if(p==='pollinations'){
+    settings.pollinationsModel=id;
+    saveSettings();
+  }else{
+    const a=activeMyApi();
+    if(a){ a.model=id; saveMyApis(); }
+  }
+  renderApiList();
+}
+async function fetchModels(){
+  if(!cloudOn()){ setCloudStatus('先选一个在线引擎','bad'); return; }
+  let c;
+  try{ c=cloudCfg(); }catch(e){ setCloudStatus('❌ '+friendlyError(e),'bad'); return; }
+  const url=modelsUrlFor(c);
+  if(!url){ setCloudStatus('请先在「我的 API」里填接口地址','bad'); return; }
+  const headers={};
+  if(c.key) headers['Authorization']='Bearer '+c.key;
+  setCloudStatus('正在拉取模型列表 …','');
+  const listEl=document.getElementById('modelList');
+  try{
+    const resp=await fetchWithTimeout(url,{method:'GET',headers},20000);
+    if(!resp.ok) throw new Error(await readErr(resp));
+    const data=await resp.json();
+    let list=[];
+    if(Array.isArray(data)) list=data.map(x=>typeof x==='string'?x:(x.name||x.id||x.model||''));
+    else if(Array.isArray(data.models)) list=data.models.map(x=>(x.name||x.id||'').replace(/^models\//,''));
+    else if(Array.isArray(data.data)) list=data.data.map(x=>x.id||x.name||'');
+    list=list.filter(Boolean);
+    if(!list.length) throw new Error('没解析到模型，可能需要 Key，或该平台不开放 /models 列表');
+    setCloudStatus('找到 '+list.length+' 个模型，点一个填入','ok');
+    listEl.innerHTML=list.slice(0,60).map(id=>'<div class="model-item" data-model="'+escapeHtml(id)+'">'+escapeHtml(id)+'</div>').join('');
+    listEl.classList.add('show');
+  }catch(e){
+    listEl.classList.remove('show');
+    setCloudStatus('❌ 拉取失败：'+friendlyError(e)+'　可直接在「我的 API」里手填模型 ID','bad');
+  }
+}
+
+/* ======================= 指令 ======================= */
+function handleCommand(raw){
+  const text=raw.trim();
+  if(!text.startsWith('/')) return null;
+  const [cmd,...args]=text.slice(1).split(/\s+/);
+  const c=cmd.toLowerCase();
+  switch(c){
+    case '帮助':case 'help':case '?':
+      return {text:'📌 快捷指令\n· /帮助　列出指令\n· /云端　打开在线大脑设置\n· /我的API　添加自己的 API\n· /领Key　登录领免费 Key 入口\n· /本地　切回离线引擎\n· /测试　测云端连接\n· /人格　打开人格切换\n· /清空　/导出　/复制　/关于\n· /时间　/返回　/公告　/指南\n· /骰子　/硬币　/随机数 1-100\n\n当前引擎：'+cloudLabel()+'\n不带 / 直接说话也行~',type:'command'};
+    case '人格':case 'persona':
+      openOverlay('settingsOverlay');
+      setTimeout(()=>{const s=document.getElementById('personaSection');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});},60);
+      return {text:'已为你打开人格切换，点一张卡片就能换语气~',type:'command',noDelay:true};
+    case '清空':case 'clear':
+      openOverlay('clearOverlay');
+      return {text:'已打开清空确认框，点「清空」就会删掉本机记录~',type:'command',noDelay:true};
+    case '导出':case 'export':
+      exportChat();
+      return {text:'正在导出聊天记录…如果下载没开始，我用「复制全部」兜底。',type:'command',noDelay:true};
+    case '复制':case 'copy':
+      copyText(chatToText());
+      return {text:'已复制全部聊天记录~',type:'command',noDelay:true};
+    case '关于':case 'about':
+      openOverlay('authorOverlay');
+      return {text:'TIMI AI '+VERSION+' · 已打开「关于作者」~',type:'command',noDelay:true};
+    case '公告':case 'news':
+      openOverlay('announcementOverlay');
+      return {text:'已打开 '+VERSION+' 更新公告~',type:'command',noDelay:true};
+    case '云端':case 'cloud':
+      openOverlay('settingsOverlay');
+      setTimeout(()=>{const s=document.getElementById('cloudSection');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start'});},60);
+      return {text:'已打开「☁️ 在线大脑」设置，挑引擎后点「测试连接」~',type:'command',noDelay:true};
+    case '我的api':case '我的':case 'api':case 'myapi':
+      openOverlay('settingsOverlay');
+      setTimeout(()=>{const s=document.getElementById('myApiSection');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});},60);
+      return {text:'已定位到「➕ 我的 API」，点按钮填接口地址、Key 和模型 ID 就能加~',type:'command',noDelay:true};
+    case '领key':case '免费':case 'key':
+      openOverlay('settingsOverlay');
+      setTimeout(()=>{const s=document.getElementById('freeKeySection');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start'});},60);
+      return {text:'已定位到「🔑 登录就能免费领 Key」，点「打开官网登录」领到 Key 后回来添加~',type:'command',noDelay:true};
+    case '本地':case 'offline':
+      applyCloudProvider('local',true);
+      return {text:'已切回离线应答，恢复零联网~',type:'command',noDelay:true};
+    case '测试':case 'ping':
+      if(!cloudOn()) return {text:'现在是本地引擎，不用测连接。先输 /云端 选一个在线引擎~',type:'command',noDelay:true};
+      testCloud();
+      return {text:'正在测试云端连接，结果看设置里的状态条~',type:'command',noDelay:true};
+    case '指南':case 'guide':
+      openOverlay('guideOverlay');
+      return {text:'已打开使用指南~',type:'command',noDelay:true};
+    case '时间':case 'time':{
+      const n=new Date();
+      return {text:'🕒 '+n.getFullYear()+'年'+(n.getMonth()+1)+'月'+n.getDate()+'日 '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+'，星期'+['日','一','二','三','四','五','六'][n.getDay()]+'。',type:'command',noDelay:true};
+    }
+    case '返回':case 'home':case 'back':
+      openOverlay('homeOverlay');
+      return {text:'已打开返回桌面确认框~',type:'command',noDelay:true};
+    case '骰子':case 'dice':
+      return {text:'🎲 你掷出了 **'+Math.ceil(Math.random()*6)+'** 点！再来一发？输入 /骰子',type:'command',noDelay:true};
+    case '硬币':case 'coin':
+      return {text:'🪙 硬币落下：'+pick(['**正面**','**反面**'])+'！',type:'command',noDelay:true};
+    case '随机数':case 'random':{
+      const m=(args.join('')||'1-100').match(/^(\d+)\s*[-~到]\s*(\d+)$/);
+      const a=m?+m[1]:1,b=m?+m[2]:100;
+      if(b<a) return {text:'范围写得不太对，试试 /随机数 1-100',type:'command',noDelay:true};
+      return {text:'🎯 随机数（'+a+'~'+b+'）：**'+(a+Math.floor(Math.random()*(b-a+1)))+'**',type:'command',noDelay:true};
+    }
+    default:
+      return {text:'没认出「/'+cmd+'」这个指令~ 输入 **/帮助** 看看我都支持什么。',type:'command',noDelay:true};
+  }
+}
+
+/* ======================= DOM 与消息 ======================= */
+const dom={
+  chatPanel:document.getElementById('chatPanel'),
+  inputBox:document.getElementById('inputBox'),
+  sendBtn:document.getElementById('sendBtn'),
+  msgCount:document.getElementById('msgCount')
+};
+let messages=[];
+let isGenerating=false;
+
+function welcomeHTML(){
+  const p=persona();
+  return '<div class="welcome-card" id="welcomeCard">'
+    +'<div class="emoji">'+p.emoji+'</div>'
+    +'<div class="welcome-title">你好，我是 TIMI AI '+VERSION+'</div>'
+    +'<div class="welcome-desc">'
+    +p.desc+'　|　当前人格：<b>'+p.name+'</b><br>'
+    +'会算数，也能聊聊玩机的事<br>'
+    +'输入 <b>/帮助</b> 查看快捷指令，点气泡可复制回复</div>'
+    +'<div class="quick-actions">'
+    +'<div class="quick-btn" data-msg="你能做什么？">能做什么</div>'
+    +'<div class="quick-btn" data-msg="怎么回桌面？">回桌面</div>'
+    +'<div class="quick-btn" data-msg="玩机技巧有什么？">玩机技巧</div>'
+    +'<div class="quick-btn" data-msg="讲个笑话">讲个笑话</div>'
+    +'</div></div>';
+}
+function persist(){
+  try{ localStorage.setItem(KEY_MESSAGES,JSON.stringify(messages.slice(-100))); }catch(e){}
+  dom.msgCount.textContent=messages.length;
+}
+function updateCount(){ dom.msgCount.textContent=messages.length; }
+
+function addMessage(role,content,opts){
+  opts=opts||{};
+  const wc=dom.chatPanel.querySelector('.welcome-card');
+  if(wc) wc.remove();
+
+  const row=document.createElement('div');
+  row.className='msg-row '+(role==='user'?'user':'ai');
+  const mid=opts.mid||uid();
+  row.dataset.mid=mid;
+
+  const avatar=document.createElement('div');
+  avatar.className='msg-avatar';
+  avatar.textContent=role==='user'?'👤':(opts.emoji||persona().emoji);
+
+  const body=document.createElement('div');
+  body.className='msg-body';
+  const bubble=document.createElement('div');
+  bubble.className='msg-bubble';
+  bubble.dataset.content=content;
+  if(role==='ai') bubble.innerHTML='<div class="model-tag'+(opts.cloud?' tag-cloud':'')+'">'+(opts.tag||persona().tag)+'</div>'+md(content);
+  else bubble.textContent=content;
+
+  const time=document.createElement('div');
+  time.className='msg-time';
+  time.textContent=opts.time||getTimeStr();
+
+  body.appendChild(bubble);
+  if(role==='ai'){
+    const acts=document.createElement('div');
+    acts.className='msg-actions';
+    acts.innerHTML='<span data-act="copy">复制</span><span data-act="regen">↻ 重写</span>';
+    acts.addEventListener('click',e=>{
+      const act=e.target.getAttribute('data-act');
+      if(!act) return;
+      e.stopPropagation();
+      if(act==='copy') copyText(bubble.dataset.content||content);
+      else regenerate(mid,bubble,row);
+    });
+    body.appendChild(acts);
+  }
+  body.appendChild(time);
+  row.appendChild(avatar); row.appendChild(body);
+  dom.chatPanel.appendChild(row);
+
+  bubble.addEventListener('click',()=>copyText(bubble.dataset.content||content));
+  dom.chatPanel.scrollTop=dom.chatPanel.scrollHeight;
+
+  if(!opts.noPush){
+    messages.push({role,content,time:time.textContent,mid,emoji:avatar.textContent,tag:role==='ai'?(opts.tag||persona().tag):''});
+    persist();
+  }
+  return bubble;
+}
+
+async function regenerate(mid,bubble,row){
+  if(isGenerating){ toast('上一条还在生成，稍等一下~'); return; }
+  const idx=messages.findIndex(m=>m.mid===mid);
+  if(idx<0) return;
+  let userText='';
+  for(let i=idx-1;i>=0;i--){ if(messages[i].role==='user'){ userText=messages[i].content; break; } }
+  if(!userText){ toast('找不到对应的问题啦'); return; }
+  if(userText.trim().startsWith('/')){ toast('指令消息不支持重写哦~'); return; }
+
+  let text,tag=persona().tag,isCloudReply=false;
+  if(cloudOn()){
+    setGenerating(true,true);
+    try{
+      text=await callCloud(userText,true);
+      tag='☁️ '+engineName()+' · '+persona().name;
+      isCloudReply=true;
+    }catch(e){
+      if(e.message==='__CANCEL__'){ setGenerating(false); return; }
+      toast('云端重写失败，已用本地兜底');
+      const res=TIMI.reply(userText);
+      text=applyPersona(res.text,res);
+      tag='⚠️ 云端失败 · 本地兜底';
+    }
+    setGenerating(false);
+  }else{
+    const res=TIMI.reply(userText);
+    text=applyPersona(res.text,res);
+  }
+
+  messages[idx].content=text;
+  messages[idx].time=getTimeStr();
+  messages[idx].emoji=persona().emoji;
+  messages[idx].tag=tag;
+  bubble.dataset.content=text;
+  bubble.innerHTML='<div class="model-tag'+(isCloudReply?' tag-cloud':'')+'">'+tag+'</div>'+md(text);
+  row.querySelector('.msg-avatar').textContent=persona().emoji;
+  row.querySelector('.msg-time').textContent=getTimeStr();
+  persist();
+  toast(isCloudReply?'已让云端重写':'已换一个回答');
+  if(settings.animation){ row.style.animation='none'; void row.offsetWidth; row.style.animation=''; }
+}
+
+function showTyping(){
+  const row=document.createElement('div');
+  row.className='msg-row ai'; row.id='typingRow';
+  const av=document.createElement('div');
+  av.className='msg-avatar'; av.textContent=persona().emoji;
+  const bub=document.createElement('div');
+  bub.className='msg-bubble';
+  bub.innerHTML='<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  row.appendChild(av); row.appendChild(bub);
+  dom.chatPanel.appendChild(row);
+  dom.chatPanel.scrollTop=dom.chatPanel.scrollHeight;
+}
+function removeTyping(){ const t=document.getElementById('typingRow'); if(t) t.remove(); }
+
+function showThinking(text){
+  const old=dom.chatPanel.querySelector('.msg-row.think');
+  if(old) old.remove();
+  const row=document.createElement('div');
+  row.className='msg-row think';
+  row.innerHTML='<div class="thinking-line">'+escapeHtml(text)+'</div>';
+  const typing=document.getElementById('typingRow');
+  if(typing) dom.chatPanel.insertBefore(row,typing);
+  else dom.chatPanel.appendChild(row);
+  dom.chatPanel.scrollTop=dom.chatPanel.scrollHeight;
+}
+function clearThinking(){ dom.chatPanel.querySelectorAll('.msg-row.think').forEach(n=>n.remove()); }
+
+async function streamInto(bubble,text,tag,isCloud){
+  const chars=Array.from(text);
+  const step=Math.max(1,Math.ceil(chars.length/45));
+  const span=document.createElement('span');
+  const cls=isCloud?' tag-cloud':'';
+  bubble.innerHTML='<div class="model-tag'+cls+'">'+tag+'</div>';
+  bubble.appendChild(span);
+  for(let i=0;i<chars.length;i+=step){
+    span.innerHTML=escapeHtml(chars.slice(0,i+step).join('')).replace(/\n/g,'<br>');
+    dom.chatPanel.scrollTop=dom.chatPanel.scrollHeight;
+    await sleep(18);
+  }
+  bubble.innerHTML='<div class="model-tag'+cls+'">'+tag+'</div>'+md(text);
+  dom.chatPanel.scrollTop=dom.chatPanel.scrollHeight;
+}
+
+function setGenerating(v,canStop){
+  isGenerating=v;
+  dom.inputBox.disabled=v;
+  if(v&&canStop){
+    dom.sendBtn.disabled=false;
+    dom.sendBtn.textContent='■';
+    dom.sendBtn.classList.add('stopping');
+    dom.sendBtn.setAttribute('aria-label','停止生成');
+  }else{
+    dom.sendBtn.disabled=v;
+    dom.sendBtn.textContent='➤';
+    dom.sendBtn.classList.remove('stopping');
+    dom.sendBtn.setAttribute('aria-label','发送');
+  }
+}
+
+async function sendMessage(){
+  const text=dom.inputBox.value.trim();
+  if(!text||isGenerating) return;
+  cancelRequested=false;
+  dom.inputBox.value=''; dom.inputBox.style.height='auto';
+  addMessage('user',text);
+  TIMI.addContext('user',text);
+  setGenerating(true,cloudOn());
+
+  // 指令永远本地执行，不消耗云端额度，也不把 /导出 之类内容发出去
+  const cmd=handleCommand(text);
+  if(cmd){
+    const localText=applyPersona(cmd.text,cmd);
+    showTyping();
+    if(!cmd.noDelay) await sleep(300+Math.random()*300);
+    removeTyping();
+    const t1=persona().tag;
+    const b1=addMessage('ai',localText,{tag:t1});
+    if(settings.typewriter&&settings.animation&&!cmd.noDelay) await streamInto(b1,localText,t1,false);
+    TIMI.addContext('ai',localText);
+    setGenerating(false);
+    return;
+  }
+
+  let replyText='',tag=persona().tag,isCloudReply=false,cloudErr='';
+  showTyping();
+  if(settings.thinking){
+    showThinking(cloudOn()?'💭 正在向 '+engineName()+' 请求回复…':'💭 正在分析问题…');
+  }
+
+  if(cloudOn()){
+    try{
+      replyText=await callCloud(text);
+      tag='☁️ '+engineName()+' · '+persona().name;
+      isCloudReply=true;
+      setCloudStatus('✅ 最近一次云端请求成功','ok');
+      updateEngineStatus(true);
+    }catch(e){
+      if(e.message==='__CANCEL__'){
+        removeTyping(); clearThinking(); setGenerating(false);
+        toast('已停止云端请求');
+        return;
+      }
+      cloudErr=friendlyError(e);
+      setCloudStatus('❌ '+cloudErr,'bad');
+      updateEngineStatus(false);
+      if(!settings.cloudFallback){
+        removeTyping(); clearThinking();
+        addMessage('ai','☁️ 云端请求失败：'+cloudErr+'\n\n可以在设置里开启「失败自动回退本地」，或输入 /本地 切回离线引擎。',{tag:'⚠️ 云端失败'});
+        setGenerating(false);
+        return;
+      }
+      const res=TIMI.reply(text);
+      replyText=applyPersona(res.text,res);
+      tag='⚠️ 云端失败 · 本地兜底';
+    }
+  }else{
+    await sleep(360+Math.random()*420);
+    const res=TIMI.reply(text);
+    replyText=applyPersona(res.text,res);
+    if(settings.thinking) showThinking(TIMI.thinkingText(res));
+  }
+
+  removeTyping();
+  const bubble=addMessage('ai',replyText,{tag,cloud:isCloudReply});
+  if(settings.typewriter&&settings.animation) await streamInto(bubble,replyText,tag,isCloudReply);
+  TIMI.addContext('ai',replyText);
+  if(cloudErr) toast('云端不可用，已用本地引擎回答');
+  setGenerating(false);
+}
+
+function clearChat(){
+  messages=[]; TIMI.context=[];
+  dom.chatPanel.innerHTML=welcomeHTML();
+  persist();
+  toast('对话已清空');
+}
+
+function restoreMessages(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY_MESSAGES)||'[]');
+    if(!raw.length){ dom.chatPanel.innerHTML=welcomeHTML(); updateCount(); return; }
+    // 兼容旧版本存储格式，并保证 DOM 与数据使用同一个 mid
+    const saved=raw.map(m=>({
+      role:m.role,content:m.content,time:m.time||'',mid:m.mid||uid(),
+      emoji:m.emoji||persona().emoji,tag:m.tag||persona().tag
+    }));
+    saved.forEach(m=>addMessage(m.role,m.content,{noPush:true,mid:m.mid,time:m.time,emoji:m.emoji,tag:m.tag}));
+    messages=saved;
+    updateCount();
+    dom.chatPanel.scrollTop=dom.chatPanel.scrollHeight;
+  }catch(e){ dom.chatPanel.innerHTML=welcomeHTML(); }
+}
+
+/* ======================= 弹框管理 ======================= */
+const OVERLAY_IDS=['settingsOverlay','announcementOverlay','authorOverlay','guideOverlay','clearOverlay','resetOverlay','homeOverlay','cloudConsentOverlay','apiEditOverlay'];
+/* 打开时清掉关闭动画残留；关闭时先播完退场动画再真正隐藏（对齐 qiyuOS） */
+function qiShowOverlay(ov){
+  if(!ov) return;
+  if(ov.__qiCloseTimer){ clearTimeout(ov.__qiCloseTimer); ov.__qiCloseTimer=0; }
+  ov.classList.remove('qi-closing');
+  ov.style.pointerEvents='';
+  ov.style.display='flex';
+}
+function qiHideOverlay(ov){
+  if(!ov||ov.classList.contains('qi-closing')) return;
+  if(getComputedStyle(ov).display==='none'){ ov.style.display='none'; return; }
+  ov.classList.add('qi-closing');
+  ov.style.pointerEvents='none';
+  const ms=document.body.classList.contains('no-anim')?0:290;
+  ov.__qiCloseTimer=setTimeout(()=>{
+    ov.__qiCloseTimer=0;
+    ov.classList.remove('qi-closing');
+    ov.style.pointerEvents='';
+    ov.style.display='none';
+  },ms);
+}
+function openOverlay(id){
+  closeTopOverlay();
+  qiShowOverlay(document.getElementById(id));
+}
+function closeOverlay(id){ qiHideOverlay(document.getElementById(id)); }
+function openTop(){
+  for(let i=OVERLAY_IDS.length-1;i>=0;i--){
+    const id=OVERLAY_IDS[i],el=document.getElementById(id);
+    if(el&&el.style.display==='flex'&&!el.classList.contains('qi-closing')) return id;
+  }
+  return '';
+}
+function closeTopOverlay(){
+  const id=openTop();
+  if(id){ closeOverlay(id); return true; }
+  return false;
+}
+
+/* ======================= 返回桌面 ======================= */
+function goHome(){
+  let home=null;
+  try{ home=new URLSearchParams(location.search).get('home'); }catch(e){}
+  if(home){ var _h=decodeURIComponent(home);
+    if(window.qiSubOpen)qiSubOpen(_h); else if(window.qiSubClose)qiSubClose(); else location.href=_h;
+    return; }
+  let ref=null;
+  try{ if(document.referrer) ref=new URL(document.referrer,location.href); }catch(e){}
+  if(ref&&ref.origin===location.origin&&/\.html?$/i.test(ref.pathname)){
+    if(history.length>1){ if(window.qiSubClose)qiSubClose(); else history.back(); }
+    else if(window.qiSubClose)qiSubClose();
+    return;
+  }
+  if(history.length>1){ if(window.qiSubClose)qiSubClose(); else history.back(); return; }
+  if(window.qiSubClose)qiSubClose();
+}
+
+/* ======================= 事件绑定 ======================= */
+dom.sendBtn.addEventListener('click',()=>{
+  if(isGenerating){
+    if(activeAbort){ cancelRequested=true; activeAbort.abort(); toast('正在停止…'); }
+    return;
+  }
+  sendMessage();
+});
+dom.inputBox.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+dom.inputBox.addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,80)+'px';
+});
+dom.chatPanel.addEventListener('click',e=>{
+  const btn=e.target.closest('.quick-btn');
+  if(btn&&btn.dataset.msg){ dom.inputBox.value=btn.dataset.msg; sendMessage(); }
+});
+
+// 设置面板开关
+function bindSwitch(id,key,after){
+  const el=document.getElementById(id);
+  el.addEventListener('click',()=>{
+    settings[key]=!settings[key];
+    el.classList.toggle('off',!settings[key]);
+    saveSettings();
+    if(after) after();
+  });
+}
+bindSwitch('contextSwitch','context');
+bindSwitch('thinkingSwitch','thinking',()=>{ if(!settings.thinking) clearThinking(); });
+bindSwitch('typewriterSwitch','typewriter');
+bindSwitch('glassSwitch','glass',applyDisplay);
+bindSwitch('liquidSwitch','liquidGlass',applyDisplay);
+bindSwitch('animSwitch','animation',applyDisplay);
+bindSwitch('fullscreenSwitch','fullscreen',applyDisplay);
+bindSwitch('fallbackSwitch','cloudFallback');
+bindSwitch('cloudCtxSwitch','cloudCtx');
+function syncSwitches(){
+  [['contextSwitch','context'],['thinkingSwitch','thinking'],['typewriterSwitch','typewriter'],
+   ['glassSwitch','glass'],['liquidSwitch','liquidGlass'],['animSwitch','animation'],['fullscreenSwitch','fullscreen'],
+   ['fallbackSwitch','cloudFallback'],['cloudCtxSwitch','cloudCtx']]
+   .forEach(([id,k])=>document.getElementById(id).classList.toggle('off',!settings[k]));
+}
+
+/* ---- 在线大脑设置：预制两项 + 我的 API + 免费领 Key 入口 ---- */
+let pendingProvider=null;
+let editingApiId=null;
+
+function openSite(url){
+  try{
+    const w=window.open(url,'_blank','noopener,noreferrer');
+    if(!w) location.href=url;
+  }catch(e){ location.href=url; }
+}
+function validProvider(v){
+  if(v==='local'||v==='pollinations') return true;
+  return v.startsWith('my:')&&!!findMyApi(v.slice(3));
+}
+function renderProviderSelect(){
+  const sel=document.getElementById('cloudProvider');
+  let html='<option value="local">离线应答 · 默认</option>'
+          +'<option value="pollinations">Pollinations · 免 Key</option>';
+  if(myApis.length){
+    html+='<optgroup label="我的 API">'+myApis.map(a=>
+      '<option value="my:'+escapeHtml(a.id)+'">'+escapeHtml(a.name)+'</option>').join('')+'</optgroup>';
+  }
+  sel.innerHTML=html;
+  sel.value=validProvider(settings.cloudProvider)?settings.cloudProvider:'local';
+}
+function renderCloudUI(){
+  const p=settings.cloudProvider||'local';
+  const on=p!=='local';
+  renderProviderSelect();
+  const c=CLOUD_PROVIDERS[p];
+  const desc=c?c.desc:(activeMyApi()
+    ?'这是你自己添加的 API。点「测试连接」确认可用，或修改「我的 API」里的参数。'
+    :'这个 API 已不存在，请在「我的 API」里重新添加。');
+  document.getElementById('providerDesc').textContent=desc;
+  document.getElementById('testCloudBtn').style.display=on?'':'none';
+  document.getElementById('fetchModelsBtn').style.display=on?'':'none';
+  document.getElementById('modelList').classList.remove('show');
+  if(!on) setCloudStatus('未启用云端引擎 · 完全离线','');
+  else if(!document.getElementById('cloudStatus').textContent
+          ||document.getElementById('cloudStatus').textContent.indexOf('未启用')>=0)
+    setCloudStatus('点「测试连接」确认能否访问','');
+  renderApiList();
+  renderFreeList();
+  updateEngineStatus();
+}
+function renderApiList(){
+  const box=document.getElementById('apiList');
+  if(!myApis.length){
+    box.innerHTML='<div class="api-empty">还没添加过 API，点下面按钮加一个~</div>';
+    return;
+  }
+  box.innerHTML=myApis.map(a=>{
+    const active=settings.cloudProvider==='my:'+a.id;
+    let host=a.base;
+    try{ host=new URL(a.base).host; }catch(e){}
+    return '<div class="api-item'+(active?' active':'')+'" data-id="'+escapeHtml(a.id)+'">'
+      +'<div class="api-item-main"><div class="api-item-name">'+escapeHtml(a.name)+'</div>'
+      +'<div class="api-item-sub">'+(active?'【使用中】':'')+escapeHtml(a.model||'（未填模型）')+'　'+escapeHtml(host)+'</div></div>'
+      +'<button class="api-mini" data-act="use" title="启用">▶</button>'
+      +'<button class="api-mini" data-act="edit" title="编辑">✎</button>'
+      +'<button class="api-mini" data-act="del" title="删除">🗑</button>'
+      +'</div>';
+  }).join('');
+}
+function renderFreeList(){
+  document.getElementById('freeList').innerHTML=FREE_KEY_SITES.map((s,i)=>
+    '<div class="free-card" data-i="'+i+'">'
+    +'<div class="free-top"><span class="free-name">'+escapeHtml(s.name)+'</span>'
+    +'<span class="free-badge">'+escapeHtml(s.tag)+'</span></div>'
+    +'<div class="free-desc">'+escapeHtml(s.desc)+'</div>'
+    +'<div class="free-base">'+escapeHtml(s.base)+'</div>'
+    +'<div class="free-btns"><button class="dialog-btn primary" data-act="open">🌐 打开官网登录</button></div>'
+    +'<div class="free-btns" style="margin-top:5px;">'
+    +'<button class="dialog-btn ghost" data-act="copy">复制地址</button>'
+    +'<button class="dialog-btn ghost" data-act="use">用此地址添加</button></div>'
+    +'</div>').join('');
+}
+function openApiEdit(id,preset){
+  editingApiId=id||null;
+  const a=id?findMyApi(id):null;
+  document.getElementById('apiEditTitle').textContent=a?'✎ 编辑我的 API':'➕ 添加自己的 API';
+  document.getElementById('apiName').value=a?a.name:(preset&&preset.name||'');
+  document.getElementById('apiBase').value=a?a.base:(preset&&preset.base||'');
+  document.getElementById('apiKey').value=a?a.key:'';
+  document.getElementById('apiModel').value=a?a.model:'';
+  qiShowOverlay(document.getElementById('apiEditOverlay'));
+}
+function closeApiEdit(){
+  qiHideOverlay(document.getElementById('apiEditOverlay'));
+  editingApiId=null;
+}
+function saveApiFromForm(){
+  const name=document.getElementById('apiName').value.trim();
+  const base=document.getElementById('apiBase').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('apiKey').value.trim();
+  const model=document.getElementById('apiModel').value.trim();
+  if(!name){ toast('给这个 API 起个名字'); return; }
+  if(!/^https?:\/\//.test(base)){ toast('接口地址要以 http(s):// 开头'); return; }
+  let a=editingApiId?findMyApi(editingApiId):null;
+  if(a){ Object.assign(a,{name,base,key,model}); }
+  else{ a={id:'api_'+uid(),name,base,key,model}; myApis.push(a); }
+  saveMyApis();
+  closeApiEdit();
+  renderCloudUI();
+  toast('已保存「'+name+'」');
+  applyCloudProvider('my:'+a.id);
+}
+function cancelCloudConsent(){
+  pendingProvider=null;
+  closeOverlay('cloudConsentOverlay');
+  renderCloudUI();
+}
+function applyCloudProvider(v,skipConsent){
+  if(!validProvider(v)) v='local';
+  if(v!=='local'&&!skipConsent){
+    let seen=false;
+    try{ seen=localStorage.getItem(KEY_CLOUD_CONSENT)==='1'; }catch(e){}
+    if(!seen){
+      pendingProvider=v;
+      qiShowOverlay(document.getElementById('cloudConsentOverlay'));
+      renderProviderSelect();
+      return;
+    }
+  }
+  settings.cloudProvider=v;
+  saveSettings();
+  renderCloudUI();
+  applyDisplay();
+  if(!messages.length) dom.chatPanel.innerHTML=welcomeHTML();
+  toast(v==='local'?'已切回本地引擎（零联网）':'已切换到 '+engineName()+'，建议先测试连接');
+}
+
+document.getElementById('cloudProvider').addEventListener('change',e=>applyCloudProvider(e.target.value));
+document.getElementById('testCloudBtn').addEventListener('click',testCloud);
+document.getElementById('fetchModelsBtn').addEventListener('click',fetchModels);
+document.getElementById('modelList').addEventListener('click',e=>{
+  const it=e.target.closest('[data-model]');
+  if(!it) return;
+  setCurrentModel(it.dataset.model);
+  document.getElementById('modelList').classList.remove('show');
+  toast('已填入模型：'+it.dataset.model);
+});
+document.getElementById('addApiBtn').addEventListener('click',()=>openApiEdit(null));
+document.getElementById('apiEditCancelBtn').addEventListener('click',closeApiEdit);
+document.getElementById('apiSaveBtn').addEventListener('click',saveApiFromForm);
+document.getElementById('apiList').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-act]');
+  if(!btn) return;
+  const item=btn.closest('[data-id]');
+  if(!item) return;
+  const id=item.dataset.id, act=btn.dataset.act;
+  if(act==='use') applyCloudProvider('my:'+id);
+  else if(act==='edit') openApiEdit(id);
+  else if(act==='del'){
+    if(btn.dataset.confirm!=='1'){
+      btn.dataset.confirm='1'; btn.textContent='✓'; toast('再点一次确认删除');
+      setTimeout(()=>{ btn.dataset.confirm=''; btn.textContent='🗑'; },3000);
+      return;
+    }
+    myApis=myApis.filter(a=>a.id!==id);
+    saveMyApis();
+    if(settings.cloudProvider==='my:'+id) settings.cloudProvider='local';
+    saveSettings();
+    renderCloudUI(); applyDisplay();
+    toast('已删除该 API');
+  }
+});
+document.getElementById('freeList').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-act]');
+  if(!btn) return;
+  const card=btn.closest('[data-i]');
+  const s=FREE_KEY_SITES[+card.dataset.i];
+  if(!s) return;
+  const act=btn.dataset.act;
+  if(act==='open'){
+    openSite(s.url);
+    toast('登录后在控制台创建 Key，回来点「用此地址添加」');
+  }else if(act==='copy') copyText(s.base);
+  else if(act==='use') openApiEdit(null,{name:s.name,base:s.base.replace(/\/$/,'')});
+});
+document.getElementById('consentCancelBtn').addEventListener('click',cancelCloudConsent);
+document.getElementById('consentOkBtn').addEventListener('click',()=>{
+  try{ localStorage.setItem(KEY_CLOUD_CONSENT,'1'); }catch(e){}
+  closeOverlay('cloudConsentOverlay');
+  const v=pendingProvider||'pollinations';
+  pendingProvider=null;
+  applyCloudProvider(v,true);
+});
+
+// 人格网格
+function renderPersonaGrid(){
+  const grid=document.getElementById('personaGrid');
+  grid.innerHTML=Object.values(PERSONAS).map(p=>
+    '<div class="personality-card'+(p.id===settings.persona?' active':'')+'" data-persona="'+p.id+'">'
+    +'<div class="emoji">'+p.emoji+'</div><div class="name">'+p.name+'</div><div class="desc">'+p.desc+'</div></div>'
+  ).join('');
+}
+document.getElementById('personaGrid').addEventListener('click',e=>{
+  const card=e.target.closest('[data-persona]');
+  if(!card) return;
+  settings.persona=card.dataset.persona;
+  saveSettings(); renderPersonaGrid(); applyDisplay();
+  toast('已切换为「'+persona().name+'」');
+});
+
+// 顶栏 / 跳转
+document.getElementById('settingsBtn').addEventListener('click',()=>openOverlay('settingsOverlay'));
+document.getElementById('clearBtn').addEventListener('click',()=>openOverlay('clearOverlay'));
+document.getElementById('jumpAnnounceBtn').addEventListener('click',()=>openOverlay('announcementOverlay'));
+document.getElementById('jumpAuthorBtn').addEventListener('click',()=>openOverlay('authorOverlay'));
+document.getElementById('jumpGuideBtn').addEventListener('click',()=>openOverlay('guideOverlay'));
+document.getElementById('clearCancelBtn').addEventListener('click',()=>closeOverlay('clearOverlay'));
+document.getElementById('clearConfirmBtn').addEventListener('click',()=>{ closeOverlay('clearOverlay'); clearChat(); });
+document.getElementById('resetBtn').addEventListener('click',()=>openOverlay('resetOverlay'));
+document.getElementById('resetCancelBtn').addEventListener('click',()=>closeOverlay('resetOverlay'));
+document.getElementById('resetConfirmBtn').addEventListener('click',()=>{
+  try{
+    localStorage.removeItem(KEY_SETTINGS);
+    localStorage.removeItem(KEY_MESSAGES);
+    localStorage.removeItem(KEY_CLOUD_CONSENT);
+    localStorage.removeItem(KEY_MY_APIS);
+  }catch(e){}
+  location.reload();
+});
+document.getElementById('exportBtn').addEventListener('click',exportChat);
+document.getElementById('copyAllBtn').addEventListener('click',()=>{
+  if(!messages.length){ toast('还没有聊天记录'); return; }
+  copyText(chatToText());
+});
+document.getElementById('homeCancelBtn').addEventListener('click',()=>closeOverlay('homeOverlay'));
+document.getElementById('homeConfirmBtn').addEventListener('click',goHome);
+
+// 关闭按钮 / 遮罩点击
+document.querySelectorAll('[data-close]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(btn.dataset.close==='apiEditOverlay') closeApiEdit();
+    else closeOverlay(btn.dataset.close);
+  });
+});
+OVERLAY_IDS.forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('click',e=>{
+    if(e.target!==el) return;
+    if(id==='cloudConsentOverlay') cancelCloudConsent();
+    else if(id==='apiEditOverlay') closeApiEdit();
+    else closeOverlay(id);
+  });
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const top=openTop();
+  if(top==='cloudConsentOverlay') cancelCloudConsent();
+  else if(top==='apiEditOverlay') closeApiEdit();
+  else closeTopOverlay();
+});
+
+// 状态栏
+function tickTime(){
+  document.getElementById('statusTime').textContent=getTimeStr();
+  setTimeout(tickTime,1000-(Date.now()%1000));
+}
+tickTime();
+if(navigator.getBattery){
+  navigator.getBattery().then(b=>{
+    if(!b||typeof b.level!=="number"||!isFinite(b.level)){if(window.qiBatFallback)window.qiBatFallback();return}if(window.qiBatOk)window.qiBatOk();
+    const update=()=>{
+      const lv=Math.round(b.level*100);
+      const level=document.getElementById('batteryLevel');
+      const txt=document.getElementById('batteryText');
+      const chg=document.getElementById('chargingIcon');
+      txt.textContent=lv;
+      level.style.width=(lv*22/100)+'px';
+      level.classList.remove('low','charging'); txt.classList.remove('low');
+      if(b.charging){ level.classList.add('charging'); chg.style.display='inline'; }
+      else{ if(lv<=20){ level.classList.add('low'); txt.classList.add('low'); } chg.style.display='none'; }
+    };
+    update();
+    b.addEventListener('levelchange',update);
+    b.addEventListener('chargingchange',update);
+  })['catch'](function(){if(window.qiBatFallback)window.qiBatFallback();});
+} else if(window.qiBatFallback)window.qiBatFallback();
+
+/* ======================= 手势条（Pointer Events，避免双触发） ======================= */
+const bar=document.getElementById('gestureBar');
+let gStartY=0,gTimer=null,gLong=false;
+function gestureAction(){
+  if(closeTopOverlay()) return;
+  openOverlay('homeOverlay');
+}
+bar.addEventListener('pointerdown',e=>{
+  e.stopPropagation();
+  if(bar.setPointerCapture) try{ bar.setPointerCapture(e.pointerId); }catch(err){}
+  gStartY=e.clientY; gLong=false;
+  clearTimeout(gTimer);
+  gTimer=setTimeout(()=>{ gTimer=null; gLong=true; gestureAction(); },500);
+},{passive:true});
+bar.addEventListener('pointermove',e=>{
+  if(Math.abs(gStartY-e.clientY)>20){ clearTimeout(gTimer); gTimer=null; }
+},{passive:true});
+bar.addEventListener('pointerup',e=>{
+  e.stopPropagation();
+  clearTimeout(gTimer); gTimer=null;
+  if(gLong){ gLong=false; return; }
+  gestureAction(); // 点击或上滑
+});
+bar.addEventListener('pointercancel',()=>{ clearTimeout(gTimer); gTimer=null; gLong=false; });
+
+/* ======================= 初始化 ======================= */
+loadSettings();
+applyDisplay();
+syncSwitches();
+renderCloudUI();
+renderPersonaGrid();
+restoreMessages();
+try{
+  if(!localStorage.getItem(KEY_ANNOUNCE)){
+    setTimeout(()=>{
+      if(!openTop()) openOverlay('announcementOverlay');
+      localStorage.setItem(KEY_ANNOUNCE,'1');
+    },800);
+  }
+}catch(e){}
+
+})();
+</script>
+<script src="qiao.js"></script>
+</body>
+</html>

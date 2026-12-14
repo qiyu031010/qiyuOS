@@ -1,0 +1,4040 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="qi-bat-unavailable">
+<head>
+<style id="qiBatStateStyle">
+html.qi-bat-unavailable .battery-text,
+html.qi-bat-unavailable .music-battery-text,
+html.qi-bat-unavailable .lock-battery-text,
+html.qi-bat-unavailable .qi-bat-hero-text span{display:none!important}
+html.qi-bat-unavailable .charging-icon,
+html.qi-bat-unavailable #chargingIcon,
+html.qi-bat-unavailable #musicChargingIcon{display:none!important}
+html.qi-bat-unavailable .battery-level,
+html.qi-bat-unavailable .music-battery-level,
+html.qi-bat-unavailable .lock-battery-level{width:22px!important}
+html.qi-bat-unavailable .qi-bat-liquid{width:calc(100% - 12px)!important}
+html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
+</style>
+<script>
+(function(){
+ var T='电池信息暂不可用';
+ window.QI_BAT_OK=false; window.QI_BAT_TEXT=T;
+ window.qiBatFallback=function(){
+  window.QI_BAT_OK=false;
+  document.documentElement.classList.add('qi-bat-unavailable');
+  ['batteryLevel','musicBatteryLevel','lockBatteryLevel'].forEach(function(id){
+   var e=document.getElementById(id);if(!e)return;
+   e.style.setProperty('width','22px','important');
+   e.classList.remove('low','charging','saver');
+   e.style.setProperty('background','var(--qi-solid,#333)','important');
+  });
+  ['batteryIcon','musicBatteryIcon','lockBatteryIcon'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.classList.remove('low');
+  });
+  var lq=document.getElementById('qiBatLiquid');if(lq)lq.style.setProperty('width','calc(100% - 12px)','important');
+  var st=document.getElementById('qiBatState');if(st)st.textContent=T;
+  var h=document.getElementById('qiBatHint');if(h){h.textContent=T;h.style.display=''}
+  var sw=document.getElementById('batteryPercentSwitch');if(sw){sw.classList.add('off');sw.style.pointerEvents='none';sw.style.opacity='.45'}
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+  if(typeof window.QiOS_updateBatteryUI==='function'){try{window.QiOS_updateBatteryUI()}catch(e){}}
+ };
+ window.qiBatOk=function(){
+  window.QI_BAT_OK=true;document.documentElement.classList.remove('qi-bat-unavailable');
+  var h=document.getElementById('qiBatHint');if(h)h.textContent='在状态栏电池图标内显示剩余电量百分比。';
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+ };
+ function boot(){
+  if(!navigator.getBattery){window.qiBatFallback();return}
+  try{
+   navigator.getBattery().then(function(b){
+    if(!b||typeof b.level!=='number'||!isFinite(b.level)||b.level<0||b.level>1){window.qiBatFallback();return}
+    window.qiBatOk();
+   })['catch'](function(){window.qiBatFallback()});
+  }catch(e){window.qiBatFallback()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no" />
+    <title>气宇相册·qiyuOS</title>
+    <style>
+        /* ===== 全局重置 ===== */
+        :root {
+            --accent: #007aff;
+            --text-primary: #1a1a1a;
+            --text-secondary: rgba(0, 0, 0, .55);
+            --text-tertiary: rgba(0, 0, 0, .3);
+            --bg: #ffffff;
+            --card-bg: rgba(255, 255, 255, .25);
+            --card-border: rgba(255, 255, 255, .4);
+            --shadow: 0 4px 16px rgba(31, 38, 135, .06);
+            --icon-size: 22px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+            outline: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        /* ===== 纯白背景 ===== */
+        .app-root {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        /* ===== 效果开关 ===== */
+        .app-root.no-glass * {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .app-root.no-glass .photo-header::before,
+        .app-root.no-glass .sub-head::before,
+        .app-root.no-glass .settings-overlay-header::before {
+            background: rgba(255, 255, 255, .95) !important;
+            -webkit-mask-image: none !important;
+            mask-image: none !important;
+        }
+        .app-root.no-glass .cat-tab,
+        .app-root.no-glass .photo-hbtn,
+        .app-root.no-glass .select-bar {
+            background: rgba(0, 0, 0, .03) !important;
+            border-color: rgba(0, 0, 0, .06) !important;
+            box-shadow: none !important;
+        }
+        .app-root.no-glass .settings-item {
+            background: rgba(0, 0, 0, .05) !important;
+            border-color: rgba(0, 0, 0, .08) !important;
+            box-shadow: none !important;
+        }
+        .app-root.no-glass .modal-overlay {
+            background: rgba(0, 0, 0, .08) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .app-root.no-glass .modal-dialog {
+            background: rgba(255, 255, 255, .65) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-color: rgba(0, 0, 0, .08) !important;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, .08) !important;
+        }
+        .app-root.no-glass .dialog-btn.cancel-btn {
+            background: rgba(0, 0, 0, .06) !important;
+            color: #333 !important;
+            border: 1px solid rgba(0, 0, 0, .08) !important;
+            box-shadow: none !important;
+        }
+        .app-root.no-glass .sort-list-item {
+            background: rgba(0, 0, 0, .03) !important;
+            border-color: rgba(0, 0, 0, .06) !important;
+            box-shadow: none !important;
+        }
+        .app-root.no-anim * {
+            animation-duration: .01ms !important;
+            animation-delay: 0s !important;
+            transition-duration: .01ms !important;
+        }
+
+        /* ===== 主容器 ===== */
+        .app-shell {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: appIn .5s ease;
+        }
+        @keyframes appIn {
+            from {
+                opacity: 0;
+                transform: scale(.985);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .page {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: transparent;
+        }
+        .page.active {
+            display: flex;
+        }
+
+        /* ===== 通用工具 ===== */
+        .empty-tip {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 15px;
+            color: #999;
+            text-align: center;
+            animation: emptyIn .5s ease;
+        }
+        @keyframes emptyIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(.92);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        .empty-tip .empty-icon {
+            display: block;
+            margin-bottom: 10px;
+            animation: emptyBounce 2s ease-in-out infinite;
+            width: 56px;
+            height: 56px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .empty-tip .empty-icon svg {
+            width: 100%;
+            height: 100%;
+            stroke: #ccc;
+            fill: none;
+            stroke-width: 1.5;
+        }
+        @keyframes emptyBounce {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        /* ===== 弹窗 ===== */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .08);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .modal-overlay.show {
+            display: flex;
+            animation: overlayIn .25s ease;
+        }
+        .modal-overlay.closing {
+            display: flex;
+            animation: overlayOut .22s ease forwards;
+            pointer-events: none;
+        }
+        .modal-overlay.closing .modal-dialog {
+            animation: modalPopOut .2s ease forwards;
+        }
+        @keyframes overlayIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes overlayOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+        @keyframes modalPopOut {
+            from {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: scale(.86) translateY(14px);
+            }
+        }
+        .modal-dialog {
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border-radius: 22px;
+            overflow: hidden;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, .5);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .08), inset 0 1px 2px rgba(255, 255, 255, .7);
+            animation: modalPop .4s cubic-bezier(.175, .885, .32, 1.275) forwards;
+            width: 280px;
+            padding: 24px;
+        }
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(.8) translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .dialog-title {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+        .dialog-btn-wrap {
+            display: flex;
+            gap: 10px;
+        }
+        .dialog-btn {
+            flex: 1;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform .15s;
+        }
+        .dialog-btn:active {
+            transform: scale(.95);
+        }
+        .dialog-btn.cancel-btn {
+            background: rgba(255, 255, 255, .3);
+            color: var(--text-primary);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, .4);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, .5);
+            font-weight: 400;
+        }
+        .dialog-btn.ok-btn {
+            background: #ff3b30;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(255, 59, 48, .3);
+        }
+        .common-alert {
+            width: 280px;
+        }
+        .common-alert p {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .common-alert-btn {
+            width: 100%;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, .3);
+        }
+        .sort-list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(10px) saturate(150%);
+            -webkit-backdrop-filter: blur(10px) saturate(150%);
+            border-radius: 14px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255, 255, 255, .4);
+            box-shadow: 0 4px 16px rgba(31, 38, 135, .06), inset 0 1px 2px rgba(255, 255, 255, .5);
+            cursor: pointer;
+            transition: background .2s;
+        }
+        .sort-list-item:active {
+            background: rgba(255, 255, 255, .4);
+        }
+        .sort-list-item .sli-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        .sort-list-item .sli-check {
+            font-size: 14px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+        }
+        .sort-list-item .sli-check svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 2.5;
+        }
+
+        /* ===== 相册头部 ===== */
+        .album-home {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .photo-header {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px 12px;
+            gap: 6px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: transparent;
+            isolation: isolate;
+        }
+        .photo-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            background: linear-gradient(to bottom, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .4) 40%, rgba(255, 255, 255, .05) 80%, rgba(255, 255, 255, 0) 100%);
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 40px), transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 40px), transparent 100%);
+        }
+        .photo-header .title {
+            flex: 1;
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .photo-hbtn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(10px) saturate(150%);
+            -webkit-backdrop-filter: blur(10px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, .4);
+            box-shadow: 0 4px 16px rgba(31, 38, 135, .06), inset 0 1px 2px rgba(255, 255, 255, .5);
+            transition: transform .15s, background .2s;
+            animation: btnIn .4s cubic-bezier(.175, .885, .32, 1.4);
+            color: var(--text-primary);
+        }
+        .photo-hbtn svg {
+            width: var(--icon-size);
+            height: var(--icon-size);
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke .2s;
+        }
+        .photo-hbtn:active {
+            transform: scale(.9);
+        }
+        .photo-hbtn.primary {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .photo-hbtn.primary svg {
+            stroke: #fff;
+        }
+        .photo-hbtn.danger {
+            background: #ff3b30;
+            color: #fff;
+            border-color: #ff3b30;
+        }
+        .photo-hbtn.danger svg {
+            stroke: #fff;
+        }
+        .photo-hbtn.active {
+            background: #ff6b6b;
+            animation: pulse 1s infinite;
+        }
+        .photo-hbtn.active svg {
+            stroke: #fff;
+        }
+        @keyframes btnIn {
+            from {
+                opacity: 0;
+                transform: scale(.4);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        /* ===== 分类标签 ===== */
+        .cat-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 10px 16px;
+            flex-shrink: 0;
+            overflow-x: auto;
+            position: relative;
+            scrollbar-width: none;
+        }
+        .cat-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        .cat-indicator {
+            position: absolute;
+            bottom: 4px;
+            left: 0;
+            width: 0;
+            height: 28px;
+            border-radius: 14px;
+            background: var(--accent);
+            opacity: .16;
+            pointer-events: none;
+            z-index: 0;
+            transition: left .3s cubic-bezier(.25, .1, .25, 1), width .3s cubic-bezier(.25, .1, .25, 1);
+        }
+        .cat-tab {
+            position: relative;
+            z-index: 1;
+            padding: 6px 16px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(10px) saturate(150%);
+            -webkit-backdrop-filter: blur(10px) saturate(150%);
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, .4);
+            box-shadow: 0 4px 16px rgba(31, 38, 135, .06), inset 0 1px 2px rgba(255, 255, 255, .5);
+            transition: background .2s, color .2s, transform .2s;
+            animation: tabIn .4s cubic-bezier(.175, .885, .32, 1.3) both;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .cat-tab svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        @keyframes tabIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .cat-tab:active {
+            transform: scale(.94);
+        }
+        .cat-tab.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .cat-tab.active svg {
+            stroke: #fff;
+        }
+        .cat-count {
+            font-size: 11px;
+            color: #999;
+            padding: 0 16px 8px;
+            flex-shrink: 0;
+            animation: countFlip .35s ease;
+        }
+        @keyframes countFlip {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== 相册网格 ===== */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            padding: 6px 16px 30px;
+            overflow-y: auto;
+            flex: 1;
+            align-content: start;
+            -webkit-overflow-scrolling: touch;
+        }
+        .photo-item {
+            width: 100%;
+            height: 0;
+            padding-bottom: 100%;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #e8e8ee;
+            cursor: pointer;
+            will-change: transform;
+            transition: transform .2s ease;
+        }
+        .photo-item:active {
+            transform: scale(.94);
+        }
+        .photo-item.removing {
+            animation: itemOut .28s ease forwards;
+        }
+        @keyframes itemOut {
+            to {
+                opacity: 0;
+                transform: scale(.6);
+            }
+        }
+        .photo-item img,
+        .photo-item video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+            transition: transform .35s ease;
+        }
+        .photo-item:hover img,
+        .photo-item:hover video {
+            transform: scale(1.06);
+        }
+        .photo-item .media-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            background: rgba(0, 0, 0, .15);
+            opacity: 0;
+            transition: opacity .3s;
+        }
+        .photo-item .media-overlay svg {
+            width: 36px;
+            height: 36px;
+            stroke: #fff;
+            fill: rgba(255, 255, 255, .8);
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .3));
+        }
+        .photo-item.is-video .media-overlay {
+            opacity: 1;
+        }
+        .photo-item .fav-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 18px;
+            height: 18px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+            color: #ffcc00;
+            animation: starIn .35s cubic-bezier(.175, .885, .32, 1.5);
+            z-index: 2;
+        }
+        .photo-item .fav-badge svg {
+            width: 100%;
+            height: 100%;
+            fill: #ffcc00;
+            stroke: none;
+        }
+        @keyframes starIn {
+            0% {
+                opacity: 0;
+                transform: scale(.3) rotate(-30deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0);
+            }
+        }
+        .photo-item .sel-badge {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: rgba(0, 0, 0, .25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .2s, transform .2s;
+            z-index: 2;
+        }
+        .photo-item .sel-badge svg {
+            width: 14px;
+            height: 14px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0;
+            transition: opacity .2s;
+        }
+        .photo-item.selected .sel-badge {
+            background: var(--accent);
+            border-color: #fff;
+            animation: checkPop .35s cubic-bezier(.175, .885, .32, 1.5);
+        }
+        .photo-item.selected .sel-badge svg {
+            opacity: 1;
+        }
+        @keyframes checkPop {
+            0% {
+                transform: scale(.3);
+            }
+            60% {
+                transform: scale(1.3);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* ===== 选择栏 ===== */
+        .select-bar {
+            display: none;
+            align-items: center;
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            border-top: 1px solid rgba(255, 255, 255, .4);
+            flex-shrink: 0;
+            gap: 8px;
+        }
+        .select-bar.show {
+            display: flex;
+            animation: slideUp .25s ease;
+        }
+        .select-bar.closing {
+            animation: slideDown .2s ease forwards;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+        @keyframes slideDown {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(100%);
+            }
+        }
+        .select-bar .sb-info {
+            flex: 1;
+            font-size: 13px;
+            color: #333;
+        }
+        .select-bar .sb-btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            transition: transform .15s, opacity .15s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .select-bar .sb-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .select-bar .sb-btn:active {
+            transform: scale(.92);
+        }
+        .select-bar .sb-all {
+            background: rgba(255, 255, 255, .3);
+            color: #333;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, .4);
+        }
+        .select-bar .sb-share {
+            background: #34c759;
+            color: #fff;
+        }
+        .select-bar .sb-share svg {
+            stroke: #fff;
+        }
+        .select-bar .sb-del {
+            background: #ff3b30;
+            color: #fff;
+        }
+        .select-bar .sb-del svg {
+            stroke: #fff;
+        }
+        .select-bar .sb-save {
+            background: #ff9500;
+            color: #fff;
+        }
+        .select-bar .sb-save svg {
+            stroke: #fff;
+        }
+
+        /* ===== 全屏预览 ===== */
+        .photo-preview {
+            position: absolute;
+            inset: 0;
+            background: #000;
+            z-index: 550;
+            display: none;
+            flex-direction: column;
+        }
+        .photo-preview.show {
+            display: flex;
+            animation: overlayIn .3s ease;
+        }
+        .photo-preview.closing {
+            display: flex;
+            animation: overlayOut .28s ease forwards;
+            pointer-events: none;
+        }
+        .pp-top {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px 10px;
+            color: #fff;
+            flex-shrink: 0;
+            gap: 10px;
+            transition: opacity .3s ease, transform .3s ease;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, .4) 0%, transparent 100%);
+            z-index: 2;
+        }
+        .pp-top .pp-back {
+            cursor: pointer;
+            width: 34px;
+            text-align: center;
+            transition: opacity .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pp-top .pp-back svg {
+            width: 26px;
+            height: 26px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .pp-top .pp-back:active {
+            opacity: .6;
+        }
+        .pp-top .pp-title {
+            flex: 1;
+            font-size: 15px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pp-top .pp-info {
+            cursor: pointer;
+            width: 34px;
+            text-align: center;
+            transition: opacity .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pp-top .pp-info svg {
+            width: 22px;
+            height: 22px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .pp-top .pp-info:active {
+            opacity: .6;
+        }
+        .pp-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            touch-action: none;
+            cursor: pointer;
+            background: #000;
+        }
+        .pp-stage img,
+        .pp-stage video {
+            max-width: 92%;
+            max-height: 92%;
+            object-fit: contain;
+            transition: transform .25s ease, opacity .15s ease;
+            will-change: transform;
+            touch-action: none;
+        }
+        .pp-stage img.zoomed {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        .pp-stage video {
+            cursor: default;
+        }
+        .pp-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            cursor: pointer;
+            transition: background .2s, opacity .3s ease;
+            backdrop-filter: blur(4px);
+            z-index: 3;
+        }
+        .pp-nav svg {
+            width: 20px;
+            height: 20px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .pp-nav:active {
+            background: rgba(255, 255, 255, .3);
+        }
+        .pp-nav.left {
+            left: 8px;
+        }
+        .pp-nav.right {
+            right: 8px;
+        }
+        .pp-counter {
+            text-align: center;
+            color: rgba(255, 255, 255, .7);
+            font-size: 12px;
+            padding: 4px 0;
+            flex-shrink: 0;
+            transition: opacity .3s ease, transform .3s ease;
+            z-index: 2;
+        }
+        .pp-bottom {
+            display: flex;
+            justify-content: space-around;
+            padding: 14px 16px 26px;
+            color: #fff;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 2px;
+            transition: opacity .3s ease, transform .3s ease;
+            background: linear-gradient(to top, rgba(0, 0, 0, .4) 0%, transparent 100%);
+            z-index: 2;
+        }
+        .pp-act {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            font-size: 10px;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 8px;
+            transition: background .2s;
+            min-width: 44px;
+            color: rgba(255, 255, 255, .7);
+        }
+        .pp-act svg {
+            width: 22px;
+            height: 22px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: transform .2s, stroke .2s;
+        }
+        .pp-act:active {
+            background: rgba(255, 255, 255, .1);
+        }
+        .pp-act:active svg {
+            transform: scale(.8);
+        }
+        .pp-act.active svg {
+            stroke: #ffcc00;
+            fill: #ffcc00;
+        }
+        .pp-act.active {
+            color: #ffcc00;
+        }
+
+        /* 预览UI隐藏状态（单击切换） */
+        .photo-preview.pp-ui-hidden .pp-top,
+        .photo-preview.pp-ui-hidden .pp-bottom,
+        .photo-preview.pp-ui-hidden .pp-counter {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .photo-preview.pp-ui-hidden .pp-top {
+            transform: translateY(-20px);
+        }
+        .photo-preview.pp-ui-hidden .pp-bottom {
+            transform: translateY(20px);
+        }
+        .photo-preview.pp-ui-hidden .pp-counter {
+            transform: translateY(10px);
+        }
+        .photo-preview.pp-ui-hidden .pp-nav {
+            opacity: .4;
+        }
+        .photo-preview.pp-ui-hidden .pp-nav:hover {
+            opacity: .8;
+        }
+
+        /* ===== 详情面板 ===== */
+        .pp-detail {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, .85);
+            backdrop-filter: blur(20px);
+            color: #fff;
+            padding: 20px 20px 30px;
+            border-radius: 20px 20px 0 0;
+            display: none;
+            z-index: 5;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        .pp-detail.show {
+            display: block;
+            animation: detailUp .3s ease;
+        }
+        .pp-detail.closing {
+            animation: detailDown .24s ease forwards;
+            pointer-events: none;
+        }
+        @keyframes detailUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+        @keyframes detailDown {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(100%);
+            }
+        }
+        @keyframes detailRowIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .pp-detail .drow {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 13px;
+            border-bottom: 1px solid rgba(255, 255, 255, .1);
+            animation: detailRowIn .3s ease both;
+        }
+        .pp-detail .drow:last-child {
+            border-bottom: none;
+        }
+        .pp-detail .drow .dl {
+            color: #aaa;
+        }
+        .pp-detail .drow .dv {
+            color: #fff;
+            max-width: 60%;
+            text-align: right;
+            word-break: break-all;
+        }
+        .pp-detail .dclose {
+            margin-top: 14px;
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 255, 255, .15);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        .pp-detail .dclose:active {
+            background: rgba(255, 255, 255, .25);
+        }
+
+        /* ===== 幻灯片 ===== */
+        .slide-overlay {
+            position: absolute;
+            inset: 0;
+            background: #000;
+            z-index: 560;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .slide-overlay.show {
+            display: flex;
+            animation: overlayIn .3s ease;
+        }
+        .slide-overlay.closing {
+            display: flex;
+            animation: overlayOut .2s ease forwards;
+            pointer-events: none;
+        }
+        .slide-overlay img {
+            max-width: 95%;
+            max-height: 80%;
+            object-fit: contain;
+            transition: opacity .3s ease;
+        }
+        .slide-overlay img.kbA {
+            animation: kenburnsA 8s ease forwards;
+        }
+        .slide-overlay img.kbB {
+            animation: kenburnsB 8s ease forwards;
+        }
+        @keyframes kenburnsA {
+            from {
+                transform: scale(1) translate(0, 0);
+            }
+            to {
+                transform: scale(1.1) translate(1.5%, 1.5%);
+            }
+        }
+        @keyframes kenburnsB {
+            from {
+                transform: scale(1.1) translate(-1.5%, -1.5%);
+            }
+            to {
+                transform: scale(1) translate(0, 0);
+            }
+        }
+        .slide-ctrl {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            gap: 30px;
+            color: #fff;
+            cursor: pointer;
+            align-items: center;
+        }
+        .slide-ctrl>div {
+            transition: transform .15s, opacity .2s;
+            padding: 4px 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .slide-ctrl>div svg {
+            width: 28px;
+            height: 28px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .slide-ctrl>div:active {
+            transform: scale(.85);
+            opacity: .7;
+        }
+        .slide-close {
+            position: absolute;
+            top: 50px;
+            right: 20px;
+            color: #fff;
+            cursor: pointer;
+            padding: 8px;
+            transition: transform .2s, opacity .2s;
+        }
+        .slide-close svg {
+            width: 28px;
+            height: 28px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .slide-close:active {
+            transform: scale(.85);
+            opacity: .7;
+        }
+        .slide-counter {
+            position: absolute;
+            bottom: 88px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: rgba(255, 255, 255, .7);
+            font-size: 12px;
+        }
+        .slide-progress {
+            position: absolute;
+            bottom: 102px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 38%;
+            height: 3px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, .25);
+            overflow: hidden;
+        }
+        .slide-progress .sp-bar {
+            height: 100%;
+            width: 100%;
+            background: #fff;
+            transform-origin: left;
+            animation: slideBar linear forwards;
+        }
+        .slide-progress.paused .sp-bar {
+            animation-play-state: paused;
+        }
+        @keyframes slideBar {
+            from {
+                transform: scaleX(0);
+            }
+            to {
+                transform: scaleX(1);
+            }
+        }
+
+        /* ===== 设置覆盖层 ===== */
+        .settings-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 180;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform .35s cubic-bezier(.4, 0, .2, 1), visibility .35s;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .app-root.no-anim .settings-overlay {
+            transition: none;
+        }
+        .settings-overlay.open {
+            transform: translateX(0);
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .settings-overlay.closing {
+            transform: translateX(100%);
+            visibility: visible;
+            pointer-events: none;
+        }
+        .settings-overlay-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 20px 10px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: transparent;
+            isolation: isolate;
+            transition: padding-bottom .3s cubic-bezier(.4, 0, .2, 1);
+        }
+        .settings-overlay-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            background: linear-gradient(to bottom, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .4) 40%, rgba(255, 255, 255, .05) 80%, rgba(255, 255, 255, 0) 100%);
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 40px), transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 40px), transparent 100%);
+        }
+        .settings-overlay-back {
+            font-size: 16px;
+            color: var(--accent);
+            cursor: pointer;
+            padding: 4px 8px;
+            transition: opacity .2s;
+            position: absolute;
+            left: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .settings-overlay-back svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .settings-overlay-back:active {
+            opacity: .6;
+        }
+        .settings-overlay-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .settings-overlay-body {
+            flex: 1;
+            padding: 8px 16px 90px;
+        }
+        .settings-section {
+            margin-bottom: 24px;
+        }
+        .settings-section-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+        .settings-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(10px) saturate(150%);
+            -webkit-backdrop-filter: blur(10px) saturate(150%);
+            border-radius: 14px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255, 255, 255, .4);
+            box-shadow: 0 4px 16px rgba(31, 38, 135, .06), inset 0 1px 2px rgba(255, 255, 255, .5);
+            transition: background .2s;
+        }
+        .settings-item:active {
+            background: rgba(255, 255, 255, .4);
+        }
+        .settings-item-info {
+            flex: 1;
+            min-width: 0;
+            margin-right: 12px;
+        }
+        .settings-item-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        .settings-item-desc {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+        .settings-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform .15s, opacity .15s;
+        }
+        .settings-btn:active {
+            transform: scale(.92);
+            opacity: .8;
+        }
+        .settings-btn.danger {
+            background: #ff3b30;
+        }
+        .settings-toggle {
+            width: 44px;
+            height: 24px;
+            border-radius: 12px;
+            background: var(--accent);
+            position: relative;
+            cursor: pointer;
+            transition: background .2s;
+            flex-shrink: 0;
+        }
+        .settings-toggle.off {
+            background: #ccc;
+        }
+        .settings-toggle::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            position: absolute;
+            top: 2px;
+            left: 22px;
+            transition: left .2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+        }
+        .settings-toggle.off::after {
+            left: 2px;
+        }
+        .settings-arrow {
+            font-size: 14px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+        .settings-arrow svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ===== 月份分组标题 ===== */
+        .group-title {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 16px 2px 6px;
+            animation: groupIn .45s ease both;
+        }
+        .group-title:first-child {
+            padding-top: 2px;
+        }
+        .group-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(0, 0, 0, .08);
+        }
+        .group-title .gt-count {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--text-tertiary);
+        }
+        @keyframes groupIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes photoStaggerIn {
+            from {
+                opacity: 0;
+                transform: scale(.88) translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .photo-item.photo-new {
+            animation: newFlash .9s ease;
+        }
+        @keyframes newFlash {
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 122, 255, .6);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(0, 122, 255, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 122, 255, 0);
+            }
+        }
+
+        /* ===== 滚动条 ===== */
+        .photo-grid::-webkit-scrollbar,
+        .settings-overlay::-webkit-scrollbar,
+        .pp-detail::-webkit-scrollbar {
+            width: 3px;
+        }
+        .photo-grid::-webkit-scrollbar-track,
+        .settings-overlay::-webkit-scrollbar-track,
+        .pp-detail::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .photo-grid::-webkit-scrollbar-thumb,
+        .settings-overlay::-webkit-scrollbar-thumb,
+        .pp-detail::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, .15);
+            border-radius: 4px;
+        }
+
+        /* ===== 图片/视频加载占位 ===== */
+        .photo-item .img-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e8e8ee;
+            color: #bbb;
+            font-size: 14px;
+            animation: pulsePlaceholder 1.2s ease-in-out infinite;
+        }
+        @keyframes pulsePlaceholder {
+            0%,
+            100% {
+                opacity: .6;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+        .photo-item .img-error {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0e8e8;
+            color: #c0392b;
+            font-size: 12px;
+            text-align: center;
+            padding: 4px;
+        }
+
+        /* 全局错误遮罩 */
+        .fatal-error {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, .9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 30px;
+            text-align: center;
+            color: #333;
+        }
+        .fatal-error h2 {
+            margin-bottom: 16px;
+            font-weight: 600;
+            font-size: 20px;
+        }
+        .fatal-error p {
+            font-size: 14px;
+            color: #666;
+            max-width: 300px;
+            line-height: 1.6;
+        }
+        .fatal-error button {
+            margin-top: 20px;
+            padding: 10px 30px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+<style id="qyHeaderPortStyle">
+/* ===== 系统统一顶部栏：唯一视觉规范 =====
+   浏览器 iframe 会注入本 <style> 的全文，并给自己的头部加 .qi-topbar 等别名类，
+   所以 .qy-header / .qi-topbar 是同一套声明，父页面与浏览器（含设置界面）不再各写一份。 */
+:root{
+  --qi-status-h:44px;                 /* 由 JS 按 #statusBar 真实高度覆盖 */
+  --qi-top-side:20px;                  /* 所有顶部栏左右统一留白 */
+  --qi-top-pad:calc(var(--qi-status-h) + 4px);
+  --qi-top-title-color:var(--qi-ink);
+  --qi-top-glass:linear-gradient(to bottom,#ffffff73,#ffffff2e,#ffffff08 80%,#fff0);
+  --qi-top-glass-dark:linear-gradient(to bottom,rgba(0,0,0,.58),rgba(0,0,0,.30),rgba(0,0,0,.08) 80%,transparent);
+  /* ===== 系统令牌唯一来源：父页面与浏览器 iframe 共用（qiTopbarCSS 注入全文） ===== */
+  --qi-ink:#1a1a20;--qi-ink-2:#8a8a96;--qi-fill:rgba(0,0,0,.05);
+  --qi-solid:#333;--qi-line:#ccc;--qi-surface:#fff;--qi-card:#fff;
+  --qi-stroke:rgba(255,255,255,.34);--qi-glow:rgba(255,255,255,.6);   /* 质感描边 / 内高光 */
+  --qi-page:#f2f2f8;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(250,238,206,.44),rgba(252,242,214,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(238,208,140,.72) 0 60%,rgba(238,208,140,0) 66%),radial-gradient(ellipse 58% 60% at 112% 48%,rgba(178,156,214,.72) 0 58%,rgba(178,156,214,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(142,116,190,.62) 0 58%,rgba(142,116,190,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(206,182,216,.60) 0 56%,rgba(206,182,216,0) 62%),linear-gradient(158deg,#f6e9c6 0%,#f1e3c8 46%,#ded0ee 100%);
+  --qi-top-veil:22px;                  /* 玻璃向下延伸，扩大渐变模糊面积 */
+  --qi-top-fade:52px;                  /* 底部渐隐长度 */
+}
+.screen.qi-dark,:root.qi-dark{
+  --qi-ink:#fff;--qi-ink-2:rgba(255,255,255,.78);--qi-fill:rgba(255,255,255,.10);
+  --qi-solid:#fff;--qi-line:rgba(255,255,255,.32);--qi-surface:rgba(255,255,255,.16);--qi-card:#2c2c2e;
+  --qi-stroke:#fff;--qi-glow:#fff;   /* 深色：玻璃外框与质感描边强制纯白 */
+  --qi-page:#1c1c1e;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(246,226,178,.10),rgba(246,226,178,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(212,174,102,.34) 0 60%,rgba(212,174,102,0) 66%),radial-gradient(ellipse 58% 60% at 112% 44%,rgba(126,98,182,.62) 0 58%,rgba(126,98,182,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(52,40,104,.86) 0 58%,rgba(52,40,104,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(150,106,158,.56) 0 56%,rgba(150,106,158,0) 62%),linear-gradient(158deg,#3a3020 0%,#2e2740 48%,#382540 100%);
+  --qi-top-title-color:#fff;
+  --qi-top-glass:linear-gradient(to bottom,rgba(28,28,30,.86),rgba(28,28,30,.48) 65%,transparent);
+}
+.qy-header,.qi-topbar{
+  display:flex;align-items:center;
+  padding:var(--qi-top-pad) var(--qi-top-side) 10px;
+  position:sticky;top:0;z-index:10;
+  background:transparent;isolation:isolate;
+  transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),margin-bottom .3s cubic-bezier(.4,0,.2,1);
+  flex-shrink:0;margin-top:0;margin-bottom:0;overflow-anchor:none;
+}
+.qy-header:not(.qy-wrap){justify-content:flex-start;gap:12px}
+.qy-header.expanded,.qi-topbar.expanded{padding-bottom:44px;margin-bottom:-34px}
+.qy-header:before,.qi-topbar:before{
+  content:"";position:absolute;inset:0 0 calc(0px - var(--qi-top-veil)) 0;z-index:-1;pointer-events:none;
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  background:var(--qi-top-glass);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+}
+/* --qy-bleed 只负责抵消父级 .app-content 的真实左右内边距，让毛玻璃铺满屏幕 */
+.qy-header{
+  margin-left:calc(0px - var(--qy-bleed,20px));
+  margin-right:calc(0px - var(--qy-bleed,20px));
+}
+/* 标题：左对齐 17px/600 */
+.qy-header .qy-header-title,.qi-topbar .qi-topbar-title{
+  font-size:17px;font-weight:600;color:var(--qi-top-title-color);text-align:left;
+  flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin:0;animation:none!important;opacity:1!important;transform:none!important;
+}
+/* 返回：通透玻璃圆 + chevron.left（iOS 黑箭头） */
+.qy-header .qy-header-back,.qi-topbar .qi-topbar-back{
+  position:static;width:32px;height:32px;flex:0 0 32px;
+  display:flex;align-items:center;justify-content:center;
+  margin:0;padding:0;border-radius:50%;
+  font-size:0;line-height:0;color:var(--qi-top-title-color);
+  background:rgba(255,255,255,.30);
+  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:0 2px 10px rgba(31,38,135,.07),inset 0 1px 2px var(--qi-glow);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s;
+}
+.qy-header .qy-header-back svg,.qi-topbar .qi-topbar-back svg{width:19px;height:19px;display:block}
+.qy-header .qy-header-back .icon,.qi-topbar .qi-topbar-back .icon{width:19px;height:19px;display:flex;align-items:center;justify-content:center}
+.qy-header .qy-header-back:active,.qi-topbar .qi-topbar-back:active{opacity:.6;transform:scale(.9)}
+/* 深色全屏页（相机）上的顶部栏与状态栏 */
+.qy-header.qi-on-dark:before,.qi-topbar.qi-on-dark:before{background:var(--qi-top-glass-dark)}
+.qy-header.qi-on-dark .qy-header-title,.qi-topbar.qi-on-dark .qi-topbar-title{color:#fff}
+.app-content.qi-topbar-overlay>.qy-header{position:absolute;top:0;left:0;right:0}
+/* iframe 内容不可控：覆盖式顶部栏上半段更实，避免外部页面文字透出干扰标题 */
+.app-content.qi-topbar-overlay>.qy-header:not(.qi-on-dark):before{
+  background:linear-gradient(to bottom,rgba(242,242,248,.96),rgba(242,242,248,.88) 62%,rgba(242,242,248,.42) 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);
+}
+.qy-header.qi-topbar-synth{align-self:stretch;flex-shrink:0}
+/* 复用型标题栏（相册/录音机/备忘录/VIP）保留原内部布局，只接管机制 */
+.qy-header.qy-wrap{gap:8px}
+.qy-header.qy-wrap>*{flex-shrink:0}
+.recorder-header.qy-wrap .app-top-title,
+.photo-header.qy-wrap .app-top-title{font-size:17px;font-weight:600;color:var(--qi-ink);letter-spacing:0}
+/* 让标题栏自屏幕顶起：内容延伸到状态栏之下，不再留 44px 硬边 */
+.app-content.qy-has-header{padding-top:0!important;overflow-anchor:auto}
+.app-content.qy-has-header>:not(.qy-header){overflow-anchor:auto}
+.app-page.qy-header-mode{padding-top:0!important}
+.app-page.open .app-content>.qy-header{animation:none!important;opacity:1!important;transform:none!important}
+/* 无玻璃降级 */
+.screen.no-glass .qy-header,.screen.no-glass .qi-topbar,
+.screen.no-advanced-animations .qy-header,.screen.no-advanced-animations .qi-topbar{transition:none}
+/* 关闭沉浸光感：顶栏改紧凑实体条，取消向下 22px 延伸，避免实体块盖住页面顶部内容 */
+.screen.no-glass .qy-header,.screen.no-glass .qi-topbar{padding-top:var(--qi-status-h)!important;padding-bottom:6px!important}
+.screen.no-glass .qy-header.expanded,.screen.no-glass .qi-topbar.expanded{padding-bottom:6px!important;margin-bottom:0!important}
+.screen.no-glass .qy-header:before,.screen.no-glass .qi-topbar:before{
+  inset:0 0 0 0!important;
+  background:var(--qi-page)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+}
+.screen.no-glass .qy-header.qi-on-dark:before,.screen.no-glass .qi-topbar.qi-on-dark:before{background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.5))!important}
+.screen.no-glass .qy-header .qy-header-back,.screen.no-glass .qi-topbar .qi-topbar-back{
+  background:var(--qi-fill);border-color:var(--qi-line);box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* 相机等深色页：状态栏文字与图标反白 */
+.screen.qi-topbar-on-dark .status-bar,.screen.qi-topbar-on-dark .status-left,.screen.qi-topbar-on-dark .status-right{color:#fff}
+.screen.qi-topbar-on-dark .status-bar .qi{stroke:#fff!important}
+.screen.qi-topbar-on-dark .wifi-icon svg{stroke:#fff}
+.screen.qi-topbar-on-dark .cellular-icon svg{fill:#fff}
+.screen.qi-topbar-on-dark .battery-icon{border-color:#fff}
+.screen.qi-topbar-on-dark .battery-icon::after{background:#fff}
+.screen.qi-topbar-on-dark .battery-level{background:#fff}
+.screen.qi-topbar-on-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+.screen.qi-topbar-on-dark .nav-bar{background:rgba(255,255,255,.55)}
+/* 底部导航条沉浸：内容延伸到屏幕底，home indicator 悬浮其上 */
+.app-page.qy-header-mode{padding-bottom:0!important}
+.app-page.qy-header-mode>.app-content:not(.qi-topbar-overlay){padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
+/* ===== 全局玻璃浮层：公告弹框同款「极透卡面 + 玻璃描边 + 顶部内高光 + backdrop 提亮」 =====
+   公告 / 恢复出厂 / 通用提示 / VIP / 商店搜索等弹框，与桌面长按菜单、Dock、
+   通知框、多任务卡、来电/充电卡、一键清除等玻璃浮层共用同一份材质（控制中心单独走压暗）；
+   brightness 只作用于 backdrop 采样（透出的底层内容更亮、黑字不发灰），不是给浮层整体加白曝光。 */
+.screen:not(.qi-dark):not(.no-glass) :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){
+  background:rgba(255,255,255,.04)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 var(--qi-glow),0 14px 36px rgba(31,38,135,.10)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important
+}
+.screen.qi-dark:not(.no-glass) :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){
+  background:var(--qi-surface)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important;
+  backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important
+}
+/* 关闭沉浸光感：退到实心卡面，不再有内高光与投影 */
+.screen.no-glass :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){box-shadow:none!important}
+/* ===== 弹框按键：与通话界面挂断键同源质感
+   1px 薄玻璃描边 + 单道顶部内高光 + 单层彩色柔光，无内嵌白圈、无多层阴影、无模糊 ===== */
+.screen .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){
+  border:1px solid rgba(255,255,255,.32)!important;outline:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(0,122,255,.26)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.screen .modal-dialog :is(.cancel-btn,[data-act=cancel]){
+  border:1px solid rgba(60,60,67,.12)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.90),0 4px 20px rgba(0,0,0,.08)!important
+}
+.screen .modal-dialog :is(.danger-btn,.ok-btn,[data-act=ok]){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(255,59,48,.32)!important
+}
+.screen.qi-dark .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){border-color:rgba(255,255,255,.55)!important}
+.screen.qi-dark .modal-dialog :is(.cancel-btn,[data-act=cancel]){border-color:rgba(255,255,255,.20)!important}
+/* ===== 控制中心左右顶部按键：不改底色，靠一层轻阴影把按钮衬出来 =====
+   浅玻璃圆底 + 单层柔光，白色图标加一层浅 drop-shadow，避免浅底白图标糊成一片 */
+.screen .ctrl-corner-btn,.screen .ctrl-reboot-btn{
+  opacity:1!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.45)!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.30)!important;
+  color:#fff
+}
+.screen .ctrl-corner-btn svg g,.screen .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+/* 关闭沉浸光感：控制中心变实心浅卡，白字与白图标改深色；深色主题仍用白色 */
+.screen.no-glass:not(.qi-dark) .ctrl-big-time{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.screen.no-glass:not(.qi-dark) .ctrl-corner-btn svg g,
+.screen.no-glass:not(.qi-dark) .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.screen.no-glass.qi-dark .ctrl-big-time{color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.18)}
+.screen.no-glass.qi-dark .ctrl-corner-btn svg g,
+.screen.no-glass.qi-dark .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+/* no-glass 下按钮也保留同款轻阴影 */
+.screen.no-glass .ctrl-corner-btn,.screen.no-glass .ctrl-reboot-btn{box-shadow:0 3px 10px rgba(0,0,0,.10)!important}
+/* ===== 通透元素质感 =====
+   仅在关闭沉浸光感（已移除高斯模糊层）后生效：给原本实心化的浮层加一点半透明；
+   设置列表栏 / 输入框 / 图标 / 分段栏等基础元素不参与，沉浸光感开启时完全不生效 */
+.screen.no-glass.qi-translucent :is(
+ .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
+ .app-context-menu,.task-box,.dock-bar,.system-box,
+ .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
+){background:rgba(255,255,255,.84)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.screen.qi-dark.no-glass.qi-translucent :is(
+ .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
+ .app-context-menu,.task-box,.dock-bar,.system-box,
+ .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
+){background:rgba(44,44,46,.84)!important}
+/* 通透元素质感：沉浸光感开启时被强制开启并锁定，保持蓝色半透，避免灰度误似关闭 */
+.switch.qi-disabled.qi-forced-on{opacity:.62;filter:none}
+.switch.qi-disabled.qi-forced-on .knob{opacity:1}
+
+/* ===== 控制中心：通透 + 微曝光，不过曝 =====
+   保留薄暗压底与低模糊（6px 不糊），面板/遮罩仍透出壁纸；
+   曝光只给一点点（浅色 1.07 / 深色 1.04），比纯压暗亮、比过曝暗，
+   backdrop 的提亮只作用于采样，不是给面板整体刷白。 */
+#ctrlMask{background:rgba(0,0,0,.055)!important}
+.screen.qi-dark #ctrlMask{background:rgba(0,0,0,.10)!important}
+.screen.no-glass #ctrlMask{background:rgba(0,0,0,.06)!important}
+#ctrlCenter{
+  background:rgba(18,18,28,.07)!important;
+  border:0!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.10)!important;
+  -webkit-backdrop-filter:blur(6px) saturate(1.22) brightness(1.07)!important;
+  backdrop-filter:blur(6px) saturate(1.22) brightness(1.07)!important;
+  color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.62)
+}
+.screen.qi-dark #ctrlCenter{
+  background:rgba(0,0,0,.12)!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.16)!important;
+  -webkit-backdrop-filter:blur(6px) saturate(1.15) brightness(1.04)!important;
+  backdrop-filter:blur(6px) saturate(1.15) brightness(1.04)!important
+}
+/* 关闭沉浸光感：没有模糊层，用更透的半透明暗卡保持通透 */
+.screen.no-glass #ctrlCenter{
+  background:rgba(30,30,40,.28)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.12)!important
+}
+.screen.qi-dark.no-glass #ctrlCenter{background:rgba(12,12,18,.30)!important}
+.screen.no-glass.qi-translucent #ctrlCenter{background:rgba(30,30,40,.26)!important}
+.screen.qi-dark.no-glass.qi-translucent #ctrlCenter{background:rgba(12,12,18,.28)!important}
+/* 面板内：暗底统一白字白图标，曝光下靠轻阴影保证可读 */
+#ctrlCenter .ctrl-big-time{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.72)!important}
+#ctrlCenter .slide-label{color:rgba(255,255,255,.95)!important;text-shadow:0 1px 4px rgba(0,0,0,.62)}
+#ctrlCenter .slide-bar{background:rgba(255,255,255,.22)!important;border:0!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important}
+#ctrlCenter .ctrl-corner-btn,#ctrlCenter .ctrl-reboot-btn{
+  background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.30)!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.16)!important;color:#fff
+}
+#ctrlCenter .ctrl-corner-btn svg g,#ctrlCenter .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))!important}
+#ctrlCenter #notifyBox{
+  background:rgba(0,0,0,.06)!important;border:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:none!important;color:rgba(255,255,255,.92)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+#ctrlCenter #batteryNotify{
+  background:rgba(0,0,0,.07)!important;border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+#ctrlCenter #batteryNotify span,#ctrlCenter #normalNotify{color:rgba(255,255,255,.95)!important;text-shadow:0 1px 5px rgba(0,0,0,.66)}
+/* 控制中心展开时，状态栏在亮背景上反白并加阴影，保持可读 */
+.screen.qi-ctrl-open .status-bar,.screen.qi-ctrl-open .status-left,.screen.qi-ctrl-open .status-right{color:#fff!important;text-shadow:0 1px 5px rgba(0,0,0,.85)!important}
+.screen.qi-ctrl-open .status-bar .qi{stroke:#fff!important}
+.screen.qi-ctrl-open .wifi-icon svg{stroke:#fff!important}
+.screen.qi-ctrl-open .cellular-icon svg{fill:#fff!important}
+.screen.qi-ctrl-open .battery-icon{border-color:#fff!important}
+.screen.qi-ctrl-open .battery-icon::after{background:#fff!important}
+.screen.qi-ctrl-open .battery-level:not(.low):not(.charging):not(.saver){background:#fff!important}
+.screen.qi-ctrl-open .battery-text{color:#fff!important;text-shadow:0 0 3px rgba(0,0,0,.9)!important}
+
+/* ===== 状态栏图标阴影：凡「反白 / 亮底」场景都自动带上 =====
+   控制中心、深色浏览器、相机等深色全屏页、深色主题：
+   WiFi / 流量 / 充电 / SVG 图标用 drop-shadow，电池外框 / 端点 / 电量填充用 box-shadow，
+   白字用 text-shadow，避免高曝光或浅色壁纸上糊成一片。 */
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) :is(.status-bar .qi,.wifi-icon svg,.cellular-icon svg,.charging-icon){
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.68))
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-icon{
+  box-shadow:0 1px 3px rgba(0,0,0,.55)
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-icon::after{
+  box-shadow:0 1px 2px rgba(0,0,0,.60)
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-level{
+  box-shadow:0 1px 2px rgba(0,0,0,.45)
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) .battery-text{
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.95)!important
+}
+:is(.screen.qi-ctrl-open,
+    .screen.qi-browser-dark:not(.qi-ctrl-open),
+    .screen.qi-topbar-on-dark,
+    .screen.qi-dark) :is(.status-bar,.status-left,.status-right){
+  text-shadow:0 1px 4px rgba(0,0,0,.78)
+}
+/* 控制中心内电池通知条里的图标同样补阴影 */
+#ctrlCenter #batteryNotify .battery-icon{box-shadow:0 1px 3px rgba(0,0,0,.52)!important}
+#ctrlCenter #batteryNotify .battery-icon::after{box-shadow:0 1px 2px rgba(0,0,0,.56)!important}
+#ctrlCenter #batteryNotify .qi,
+#ctrlCenter #batteryNotify .battery-icon svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.66))}
+
+
+
+</style>
+<style id="qiBrowserPortStyle">/* ===== 浏览器 iframe 内的「系统组件层」：唯一来源，数值全部对齐主系统 ===== */
+/* iframe 自带 CSS 只保留浏览器业务样式；变量 / 弹框 / 按钮 / 输入 / 主题降级全部由这里提供 */
+:root{--bg:var(--qi-page);--surface-bg:var(--qi-surface);--frame-bg:var(--qi-page);--text-primary:var(--qi-ink);--text-secondary:var(--qi-ink-2);--text-tertiary:var(--qi-ink-2);--icon-color:var(--qi-solid);--nav-color:var(--qi-line);--chip-bg:var(--qi-fill);--active-bg:var(--qi-fill);--glass-bg:var(--qi-surface);--glass-bg-hover:var(--qi-fill);--glass-border:var(--qi-stroke);--glass-border-soft:var(--qi-stroke);--glass-shadow:0 14px 36px rgba(31,38,135,.07);--toolbar-grad:var(--qi-top-glass);--danger:var(--qi-modal-danger);--menu-bg:var(--qi-surface);--menu-border:var(--qi-stroke);--menu-shadow:0 14px 36px rgba(31,38,135,.10);--empty-color:var(--qi-ink-2);--overlay-tint:rgba(0,0,0,.5);--field-color:var(--qi-fill);--toggle-off:var(--qi-line);--accent:var(--qi-modal-accent);--accent-rgb:0,122,255;--safe-bottom:env(safe-area-inset-bottom,8px);--icon-size:22px;--radius-sm:10px;--radius-md:14px;--radius-lg:22px;--transition-spring:cubic-bezier(.34,1.56,.64,1);--transition-smooth:cubic-bezier(.25,.1,.25,1);--transition-bounce:cubic-bezier(.175,.885,.32,1.275);--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;--qi-modal-bg:rgba(255,255,255,.16);--qi-modal-border:var(--qi-stroke);--qi-modal-shadow:0 14px 36px rgba(31,38,135,.07);--qi-modal-title:var(--qi-ink);--qi-modal-text:var(--qi-ink);--qi-modal-sub:var(--qi-ink-2);--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:36px;--qi-modal-gap:10px}
+/* 通用组件：与主系统 .screen .modal-dialog 同值（36px / 999px / 14px） */
+.modal-overlay{position:absolute;inset:0;z-index:600;display:none;align-items:center;justify-content:center;background:0 0;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-overlay.show{display:flex}
+.modal-overlay.closing{display:flex;animation:qiOverlayFadeOut .28s ease forwards!important}
+@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes modalPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+.modal-dialog{width:var(--qi-modal-w);padding:var(--qi-modal-pad);border-radius:var(--qi-modal-radius);overflow:hidden;text-align:center;color:var(--qi-modal-text);background:var(--qi-modal-bg);border:1px solid var(--qi-modal-border);box-shadow:var(--qi-modal-shadow);-webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important;will-change:transform,opacity}
+.modal-overlay.closing .modal-dialog{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+.modal-dialog p,.common-alert p{font-size:15px;font-weight:500;line-height:1.5;color:var(--qi-modal-text);margin:0 0 20px}
+.dialog-title{font-size:16px;font-weight:600;line-height:1.5;text-align:center;color:var(--qi-modal-title);margin:0 0 18px}
+.dialog-btn-wrap,.store-search-btns,.vip-dialog-buttons{display:flex;gap:var(--qi-modal-gap);justify-content:center}
+.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h);padding:0 10px;border:none;border-radius:var(--qi-modal-btn-radius);background:var(--qi-modal-accent);color:#fff;font-size:14px;font-weight:600;box-shadow:none;cursor:pointer;transition:transform .15s}
+.common-alert-btn{width:100%}
+.common-alert-btn:active,.dialog-btn:active,.timi-confirm:active,.vip-confirm:active{transform:scale(.95)}
+.common-alert-btn.cancel-btn,.dialog-btn.cancel-btn,.dialog-btn[data-act=cancel],.vip-confirm.cancel-btn,.modal-dialog .atd-row-btn.ghost{background:var(--qi-card);color:var(--qi-ink);border:1px solid var(--qi-line);font-weight:500}
+.dialog-btn.danger-btn,.dialog-btn.ok-btn,.dialog-btn[data-act=ok]{background:var(--qi-modal-danger);color:#fff}
+.common-alert{width:var(--qi-modal-w)}
+.inp,.modal-dialog input[type=text]{width:100%;padding:12px 15px;border-radius:var(--radius-md);border:1px solid var(--qi-line);background:var(--field-color);color:var(--qi-ink);font-size:15px;outline:0;box-sizing:border-box;margin-bottom:15px}
+.modal-dialog .inp,.modal-dialog input[type=text]{height:40px;padding:8px 12px;border-radius:10px;margin:0 0 14px}
+.inp::placeholder{color:var(--text-tertiary)}
+.btn{padding:9px 18px;border:none;border-radius:var(--radius-sm);background:var(--accent);color:#fff;cursor:pointer;font-size:14px;font-weight:500;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.94)}
+.modal-dialog .display-hint{font-size:12px;color:var(--qi-modal-sub);line-height:1.5;text-align:center;margin:0 0 14px}
+/* 系统机制在 iframe 落地：深色 / 关闭沉浸光感 / 关闭高级动画，统一走系统令牌 */
+.app-root.no-glass *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.app-root.no-glass :is(.modal-dialog,.br-menu,.settings-item,.br-list-item,.br-search .inp,.eng-btn,.q-link .qic,.tab-card,.url-wrap,.engine-list-item,.dialog-btn.cancel-btn,.atd-row-btn.ghost){background:var(--qi-card)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink)!important;box-shadow:none!important}
+.app-root.no-glass :is(.br-toolbar,.sub-head,.settings-overlay-header)::before{background:var(--qi-page)!important;inset:0 0 0 0!important;-webkit-mask-image:none!important;mask-image:none!important}
+.app-root.no-anim *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+.app-root.no-anim :is(.modal-dialog,.modal-overlay.closing .modal-dialog,.br-menu){animation:none!important}
+.app-root.no-glass.qi-translucent :is(.br-menu,.modal-dialog){background:rgba(255,255,255,.84)!important;border-color:var(--qi-stroke)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.app-root.no-glass[data-theme=dark].qi-translucent :is(.br-menu,.modal-dialog){background:rgba(44,44,46,.84)!important}
+/* 浏览器浮层与系统弹框同源的玻璃高光 */
+.app-root:not(.no-glass) :is(.br-menu,.modal-dialog){background:rgba(255,255,255,.04)!important;border:1px solid var(--qi-stroke)!important;box-shadow:inset 0 1px 0 var(--qi-glow),0 14px 36px rgba(31,38,135,.10)!important;-webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important}
+.app-root[data-theme=dark]:not(.no-glass) :is(.br-menu,.modal-dialog){background:var(--qi-surface)!important;border:1px solid var(--qi-stroke)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;-webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important;backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important}
+.app-root.no-glass :is(.br-menu,.modal-dialog){box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.app-root.qi-liquid:not(.no-glass):not([data-theme=dark]) .modal-dialog{background:rgba(255,255,255,.055)!important}
+/* 浏览器容器专属布局：与系统顶栏 / 状态栏对齐，业务样式留在 iframe */
+.br-home{padding-left:var(--qi-top-side)!important;padding-right:var(--qi-top-side)!important;padding-top:0!important}
+.br-hometop{margin-left:calc(0px - var(--qi-top-side))!important;margin-right:calc(0px - var(--qi-top-side))!important;justify-content:space-between!important;gap:0!important}
+.br-hometop .br-logo{gap:9px}
+.br-toolbar{gap:6px!important}
+.sub-head{justify-content:flex-start!important;gap:12px}
+.sub-head .st{text-align:left!important}
+.settings-overlay{background:var(--qi-page)!important}
+.settings-overlay-header{justify-content:flex-start!important;gap:12px}
+.settings-overlay-back{position:static!important;left:auto!important;color:var(--qi-top-title-color)!important}
+.br-menu{top:calc(var(--qi-top-pad) + 46px)!important}
+.app-shell{padding-bottom:0}
+.br-view,.br-home{scroll-padding-top:var(--qi-top-pad)}
+.app-root[data-theme=dark] .qi-topbar:before{background:var(--qi-top-glass)!important}
+.app-root.no-glass .qi-topbar{padding-top:var(--qi-status-h)!important;padding-bottom:6px!important}
+.app-root.no-glass .qi-topbar.expanded{padding-bottom:6px!important;margin-bottom:0!important}
+.app-root.no-glass .qi-topbar:before{inset:0 0 0 0!important;background:var(--qi-page)!important;-webkit-mask-image:none!important;mask-image:none!important}
+.app-root.no-glass[data-theme=dark] .qi-topbar:before{background:var(--qi-page)!important;inset:0 0 0 0!important}
+/* 浏览器设置页：与系统设置同一套令牌 */
+.settings-section{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;margin-bottom:24px!important}
+.settings-section-title{color:var(--qi-ink-2)!important;letter-spacing:.3px}
+.settings-item{background:var(--qi-surface)!important;border:1px solid var(--qi-stroke)!important;border-radius:14px!important;margin-bottom:8px!important;box-shadow:inset 0 1px 2px var(--qi-glow)}
+.settings-item-label,.settings-overlay-title{color:var(--qi-ink)!important}
+.settings-item-desc{color:var(--qi-ink-2)!important}
+.settings-arrow{color:var(--qi-ink-2)!important}
+.app-root[data-theme=dark] :is(.br-list-item,.br-search .inp,.br-menu,.settings-item,.tab-card,.url-wrap,.engine-list-item,.q-link .qic,.modal-dialog,.dialog-btn.cancel-btn,.br-toolbar,.sub-head){border-color:var(--qi-stroke)!important}
+.settings-item:active,.br-list-item:active,.m-item:active,.tb-btn:active{transform:scale(.985);transition:transform .12s}</style>
+<style id="qiSystemPortStyle">
+.screen.qi-dark .battery-level,.screen.qi-dark .battery-icon::after{background:var(--qi-solid)}
+.screen.qi-dark .battery-level:not(.low):not(.charging):not(.saver){background:#fff!important}
+/* 深色：页面纯黑，图标/文字/线条全部由变量反白；电池填充变白后数字回落黑 */
+.screen.qi-dark .status-bar,.screen.qi-dark .status-left,.screen.qi-dark .status-right{color:#fff}
+.screen.qi-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px rgba(0,0,0,.95)}
+.screen.qi-dark .nav-bar{background:rgba(255,255,255,.55)}
+/* 岛出现（含紧凑态）时吞掉状态栏 WiFi / 流量图标，时间与电池保留 */
+.wifi-icon,.cellular-icon{transition:opacity .25s ease}
+/* 遮挡检测：仅当岛的可见矩形真的压住图标时，才单独隐藏该图标 */
+.wifi-icon.qi-covered,.cellular-icon.qi-covered{opacity:0;pointer-events:none}
+.status-bar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:14px;font-weight:500;background:0 0;position:absolute;top:0;left:0;right:0;z-index:9999;cursor:pointer}
+.status-left{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;margin-top:1px}
+.status-right{font-size:14px;display:flex;align-items:center;gap:4px}
+.battery-wrap,.cellular-icon,.wifi-icon{height:14px;display:flex;align-items:center}
+.wifi-icon{margin-top:-1.5px}
+.cellular-icon{margin-top:-3px}
+.wifi-icon svg{width:16px;height:20px;fill:none;stroke:var(--qi-solid);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cellular-icon svg{width:18px;height:22px;fill:var(--qi-solid)}
+.battery-wrap{gap:2px}
+.battery-icon{width:28px;height:14px;border:1.5px solid var(--qi-solid);border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+.battery-icon::after{content:'';position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:var(--qi-solid);border-radius:0 1px 1px 0}
+.battery-level{position:absolute;left:1px;top:1px;bottom:1px;background:var(--qi-solid);border-radius:1px;transition:width .3s,background .3s;z-index:0;max-width:22px}
+.battery-level.low{background:#ff3b30}
+.battery-level.charging{background:#34c759}
+.battery-text{position:relative;z-index:1;font-size:10px;font-weight:600;color:#fff;text-shadow:0 0 2px #333}
+.battery-text.low{color:var(--qi-ink);text-shadow:none}
+.charging-icon{font-size:12px;margin-left:1px;color:#000}
+.charging-icon .qi g{stroke:currentColor}
+.charging-icon .qi path{fill:currentColor;stroke:currentColor}
+.screen.qi-dark .charging-icon,.screen.qi-browser-dark .charging-icon,.screen.qi-topbar-on-dark .charging-icon{color:#fff}
+.status-bar .qi{stroke:var(--qi-solid)!important}
+.battery-icon .qi .qif{stroke:none!important}
+.battery-icon .qi,.charge-card-title .qi{width:15px;height:15px;vertical-align:-3px}
+.charging-icon .qi{width:13px!important;height:13px!important}
+.nav-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:rgba(0,0,0,.25);z-index:100000!important;cursor:pointer;transition:width .2s ease,background .2s ease;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.nav-bar::after{content:'';position:absolute;top:calc(-1 * var(--qi-nav-tap-hot,14px));bottom:-6px;left:calc(-1 * var(--qi-nav-tap-side,10px));right:calc(-1 * var(--qi-nav-tap-side,10px))}
+.screen.qi-nav-hot-off .nav-bar::after{display:none!important}
+/* 桌面态自动关闭导航条点击热区：避免在桌面点击底部 Dock 应用时被热区吞掉。
+   进入应用后自动恢复，仍按「点击导航条返回上一步 / 扩展触控热区」设置工作；
+   长按打开多任务、上滑回桌面走系统坐标手势，不受此规则影响。 */
+.screen.qi-nav-idle .nav-bar::after{display:none!important}
+.nav-bar.qi-nav-hot-preview::after{border:1px solid #007aff;background:rgba(0,122,255,.13);box-shadow:0 0 0 1px rgba(0,122,255,.28)}
+/* 长按热区：只做坐标判定与预览，pointer-events:none 保证轻点直接穿透到下方元素 */
+.qi-nav-long-zone{position:absolute;left:0;right:0;bottom:0;height:calc(var(--qi-nav-long-hot,48px) + 12px);pointer-events:none;z-index:99996;display:none}
+.qi-nav-long-zone.qi-nav-zone-preview{display:block;border-top:1px dashed #007aff;background:rgba(0,122,255,.08)}
+/* 上滑热区：只做坐标判定与预览，pointer-events:none 保证轻点直接穿透 */
+.qi-nav-up-zone{position:absolute;left:0;right:0;bottom:0;height:calc(var(--qi-nav-up-hot,56px) + 12px);pointer-events:none;z-index:99995;display:none}
+.qi-nav-up-zone.qi-nav-zone-preview{display:block;border-top:1px dashed #ff9500;background:rgba(255,149,0,.06)}
+/* 全屏右滑返回的手势层：完全穿透，不拦截任何点击，底部按钮照常可点 */
+.qi-nav-swipe-layer{position:absolute;inset:0;z-index:99997;pointer-events:none;background:transparent;display:none}
+.screen.qi-nav-swipe-on .qi-nav-swipe-layer{display:block}
+.nav-bar:active{width:140px;background:rgba(0,0,0,.4)}
+.nav-btn{display:none}
+.screen.liquid-glass .nav-bar{background:rgba(0,0,0,.2);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.screen.qi-browser-active .nav-bar{background:rgba(0,0,0,.18)}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .nav-bar{background:rgba(255,255,255,.55)}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .status-bar,.screen.qi-browser-dark:not(.qi-ctrl-open) .status-left,.screen.qi-browser-dark:not(.qi-ctrl-open) .status-right{color:#fff}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .status-bar .qi{stroke:#fff!important}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .wifi-icon svg{stroke:#fff}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .cellular-icon svg{fill:#fff}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-icon{border-color:#fff}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-icon::after{background:#fff}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-level{background:#fff}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-level.low{background:#ff3b30}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-level.charging{background:#34c759}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-text.low{color:#fff}
+/* ===== 电池颜色统一：充电绿 > 省电黄 > 低电量红（深色/相机/浏览器分支全部压过） ===== */
+.screen .battery-level.charging,.screen.qi-dark .battery-level.charging,
+.screen.qi-browser-dark .battery-level.charging,.screen.qi-topbar-on-dark .battery-level.charging,
+.screen.qi-browser-dark:not(.qi-ctrl-open) .battery-level.charging{background:#34c759!important}
+.screen.qi-power-save .battery-level:not(.charging):not(.low),
+.screen.qi-power-save.qi-browser-dark .battery-level:not(.charging):not(.low),
+.screen.qi-power-save.qi-topbar-on-dark .battery-level:not(.charging):not(.low){background:#ffcc00!important}
+/* 电量低于 20%：只让电池内部固体填充转红，外框/端点保持系统原色（充电绿仍优先） */
+.battery-icon.low .battery-level,.screen.qi-dark .battery-icon.low .battery-level,.screen.qi-browser-dark .battery-icon.low .battery-level{background:#ff3b30!important}
+.app-content.sub-layer{position:absolute;top:0;left:0;right:0;bottom:0;z-index:2;background:var(--qi-page);will-change:transform,opacity;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+</style>
+<style>
+
+        /* ===== dami 同源适配（仅布局；视觉规范全部来自上方逐字照搬的 dami 样式） ===== */
+        .app-root { background: transparent !important; }
+        #qiWallLayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--qi-wall); }
+        #qiWallLayer::after { content: ''; position: absolute; inset: 0; background: var(--qi-page); opacity: .88; }
+        .app-shell { z-index: 1; }
+        .app-root .settings-overlay { z-index: 180; }
+        .settings-overlay { transition: none !important; } /* 二级→一级平移交给 dami 的动画参数 */
+        .photo-header, .settings-overlay-header { --qy-bleed: 0px; }
+        .settings-overlay-back.qy-header-back svg { stroke: currentColor; stroke-width: 2.2; }
+    </style>
+
+<!-- 状态栏统一样式：与主系统同一套，文字与图标随深浅色反白 -->
+<style id="qiStatusBarUnify">
+:root{--qi-status-h:44px;--qi-topbar-fg:var(--qi-solid,#333)}
+:root.qi-dark,.screen.qi-dark,body.qi-dark,body.dark-mode,body.dark-pro,
+:root.qi-topbar-on-dark,.screen.qi-topbar-on-dark,body.qi-browser-dark{--qi-topbar-fg:#fff}
+.status-bar,.music-status-bar{
+  height:44px!important;display:flex!important;justify-content:space-between!important;
+  align-items:center!important;padding:0 22px!important;
+  font-size:14px!important;font-weight:500!important;
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  position:absolute!important;top:0!important;left:0!important;right:0!important;
+  color:var(--qi-topbar-fg)!important;
+}
+.status-bar{z-index:9999!important}
+.status-left,.music-status-left,.status-right,.music-status-right{color:var(--qi-topbar-fg)!important}
+.status-left,.music-status-left{font-size:15px!important;font-weight:600!important;display:flex!important;align-items:center!important;gap:6px!important;margin-top:1px!important}
+.status-right,.music-status-right{font-size:14px!important;display:flex!important;align-items:center!important;gap:4px!important}
+.status-bar .qi,.music-status-bar .qi,.status-right .qi,.music-status-right .qi{stroke:var(--qi-topbar-fg)!important}
+.wifi-icon svg,.music-wifi-icon svg{stroke:var(--qi-topbar-fg)!important}
+.cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
+.battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
+.battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+</head>
+<body>
+    <div class="app-root screen" id="appRoot" data-theme="light">
+        <div id="qiWallLayer"></div>
+        <div class="status-bar" id="statusBar">
+                        <div class="status-left" id="statusLeft">
+                            <span id="statusTime">00:00</span>
+                        </div>
+                        <div class="status-right" id="statusRight">
+                            <span class="wifi-icon">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                    <circle cx="12" cy="20" r="1"></circle>
+                                </svg>
+                            </span>
+                            <span class="cellular-icon">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="1" y="18" width="4" height="4" rx="1"></rect>
+                                    <rect x="7" y="14" width="4" height="8" rx="1"></rect>
+                                    <rect x="13" y="10" width="4" height="12" rx="1"></rect>
+                                    <rect x="19" y="6" width="4" height="16" rx="1"></rect>
+                                </svg>
+                            </span>
+                            <div class="battery-wrap">
+                                <div class="battery-icon" id="batteryIcon">
+                                    <div class="battery-level" id="batteryLevel" style="width:22px;"></div>
+                                    <span class="battery-text" id="batteryText" style="display:none;"></span>
+                                </div>
+                                <span class="charging-icon" id="chargingIcon" style="display:none;"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 12 28h11l-2 17 15-23H25l2-17Z"/></g></svg></span>
+                            </div>
+                        </div>
+                    </div>
+
+        <!-- ===== 主容器 ===== -->
+        <div class="app-shell" id="appShell">
+            <div class="page active" id="pageMain"></div>
+        </div>
+
+        <!-- ===== 设置覆盖层 ===== -->
+        <div class="settings-overlay app-content sub-layer" id="settingsOverlay">
+            <div class="settings-overlay-header qi-topbar qy-wrap">
+                <div class="settings-overlay-back qy-header-back qi-topbar-back" id="settingsBack">
+                    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                </div>
+                <div class="settings-overlay-title qy-header-title qi-topbar-title">设置</div>
+            </div>
+            <div class="settings-overlay-body">
+                <div class="settings-section">
+                    <div class="settings-section-title">显示与动画效果</div>
+                    <div class="settings-item">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">高级显示效果</div>
+                            <div class="settings-item-desc">关闭后削弱视觉效果，提升低端设备流畅度</div>
+                        </div>
+                        <div class="settings-toggle" id="glassSwitch"></div>
+                    </div>
+                    <div class="settings-item">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">高级动画效果</div>
+                            <div class="settings-item-desc">关闭后简化动画，提升响应速度</div>
+                        </div>
+                        <div class="settings-toggle" id="animSwitch"></div>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <div class="settings-section-title">相册</div>
+                    <div class="settings-item" id="sortItem" style="cursor:pointer;">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">默认排序</div>
+                            <div class="settings-item-desc" id="sortDesc">最新在前</div>
+                        </div>
+                        <div class="settings-arrow">
+                            <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="settings-item" id="slideSpeedItem" style="cursor:pointer;">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">幻灯片速度</div>
+                            <div class="settings-item-desc" id="slideSpeedDesc">标准（2.5秒）</div>
+                        </div>
+                        <div class="settings-arrow">
+                            <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="settings-item" id="statsItem" style="cursor:pointer;">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">相册统计</div>
+                            <div class="settings-item-desc">查看照片数量与占用空间</div>
+                        </div>
+                        <div class="settings-arrow">
+                            <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="settings-item">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">清除所有照片</div>
+                            <div class="settings-item-desc">删除相册中的全部照片（不可恢复）</div>
+                        </div>
+                        <button class="settings-btn danger" id="clearPhotosBtn">清除</button>
+                    </div>
+                </div>
+                <!-- ===== 关于作者 ===== -->
+                <div class="settings-section">
+                    <div class="settings-section-title">关于</div>
+                    <div class="settings-item" id="aboutItem" style="cursor:pointer;">
+                        <div class="settings-item-info">
+                            <div class="settings-item-label">气宇相册</div>
+                            <div class="settings-item-desc">作者：气宇 · 版本 1.6</div>
+                        </div>
+                        <div class="settings-arrow">
+                            <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 全屏预览 ===== -->
+        <div class="photo-preview" id="photoPreview">
+            <div class="pp-top">
+                <div class="pp-back" id="ppBack">
+                    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                </div>
+                <div class="pp-title" id="ppTitle">照片</div>
+                <div class="pp-info" id="ppInfo">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                </div>
+            </div>
+            <div class="pp-stage" id="ppStage">
+                <div class="pp-nav left" id="ppPrev">
+                    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                </div>
+                <img id="ppImg" src="" alt="preview" draggable="false" style="display:none;">
+                <video id="ppVideo" src="" controls style="display:none; max-width:92%; max-height:92%;"></video>
+                <div class="pp-nav right" id="ppNext">
+                    <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+            </div>
+            <div class="pp-counter" id="ppCounter">1 / 1</div>
+            <div class="pp-bottom">
+                <div class="pp-act" id="ppFav">
+                    <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <span>收藏</span>
+                </div>
+                <div class="pp-act" id="ppRotate">
+                    <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9"/><path d="M3 12a9 9 0 019-9"/></svg>
+                    <span>旋转</span>
+                </div>
+                <div class="pp-act" id="ppShare">
+                    <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
+                    <span>分享</span>
+                </div>
+                <div class="pp-act" id="ppSlide">
+                    <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+                    <span>幻灯片</span>
+                </div>
+                <div class="pp-act" id="ppSave">
+                    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                    <span>保存</span>
+                </div>
+                <div class="pp-act" id="ppDelete">
+                    <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                    <span>删除</span>
+                </div>
+            </div>
+            <div class="pp-detail" id="ppDetail">
+                <div class="drow"><span class="dl">拍摄/添加时间</span><span class="dv" id="dTime">-</span></div>
+                <div class="drow"><span class="dl">尺寸</span><span class="dv" id="dSize">-</span></div>
+                <div class="drow"><span class="dl">文件格式</span><span class="dv" id="dFmt">-</span></div>
+                <div class="drow"><span class="dl">文件大小</span><span class="dv" id="dFile">-</span></div>
+                <div class="drow"><span class="dl">收藏</span><span class="dv" id="dFav">-</span></div>
+                <div class="drow"><span class="dl">编号</span><span class="dv" id="dId">-</span></div>
+                <button class="dclose" id="dClose">关闭</button>
+            </div>
+        </div>
+
+        <!-- ===== 幻灯片 ===== -->
+        <div class="slide-overlay" id="slideOverlay">
+            <div class="slide-close" id="slideClose">
+                <svg viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </div>
+            <img id="slideImg" src="" alt="slide" draggable="false">
+            <div class="slide-counter" id="slideCounter">1 / 1</div>
+            <div class="slide-progress" id="slideProgress"><div class="sp-bar" id="slideProgressBar"></div></div>
+            <div class="slide-ctrl">
+                <div id="slidePrev">
+                    <svg viewBox="0 0 24 24"><path d="M12 5L5 12l7 7"/><path d="M19 5l-7 7 7 7"/></svg>
+                </div>
+                <div id="slidePlay">
+                    <svg viewBox="0 0 24 24" id="playIcon"><path d="M5 3l14 9-14 9V3z"/></svg>
+                </div>
+                <div id="slideNext">
+                    <svg viewBox="0 0 24 24"><path d="M12 5l7 7-7 7"/><path d="M5 5l7 7-7 7"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 弹窗 ===== -->
+        <div class="modal-overlay" id="commonAlertOverlay"><div class="common-alert modal-dialog"><p id="commonAlertText">提示</p><button class="common-alert-btn" id="commonAlertBtn">确定</button></div></div>
+        <div class="modal-overlay" id="confirmOverlay"><div class="modal-dialog"><div class="dialog-title" id="confirmTitle">确定？</div><div class="dialog-btn-wrap"><button class="dialog-btn cancel-btn" id="confirmCancel">取消</button><button class="dialog-btn ok-btn" id="confirmOk">确定</button></div></div></div>
+        <div class="modal-overlay" id="shareOverlay"><div class="common-alert modal-dialog"><p style="font-size:14px;color:var(--text-primary);margin-bottom:14px;" id="shareText">已复制到剪贴板（模拟分享）</p><button class="common-alert-btn" id="shareOk">确定</button></div></div>
+        <div class="modal-overlay" id="sortOverlay"><div class="modal-dialog"><div class="dialog-title" id="sortTitle">默认排序方式</div><div id="sortList" style="display:flex;flex-direction:column;gap:6px;"></div></div></div>
+
+        <!-- ===== 致命错误遮罩 ===== -->
+        <div class="fatal-error" id="fatalError" style="display:none;">
+            <h2>⚠️ 加载失败</h2>
+            <p>相册遇到了一些问题，可能是浏览器不兼容或数据损坏。点击下方按钮重试。</p>
+            <button id="retryBtn">重新加载</button>
+        </div>
+        <div class="qi-nav-swipe-layer" id="qiNavSwipeLayer"></div>
+                    <div class="qi-nav-long-zone" id="qiNavLongZone"></div>
+                    <div class="qi-nav-up-zone" id="qiNavUpZone"></div>
+                    <div class="nav-bar" id="navBar">
+                        <div class="nav-btn" id="backBtn" style="display:none;">◀</div>
+                        <div class="nav-btn" id="homeBtn" style="display:none;">●</div>
+                        <div class="nav-btn" id="taskBtn" style="display:none;">■</div>
+                    </div>
+    </div>
+
+    <script>
+/* ===== 与 dami.html 同源运行时：QStore / 系统令牌 / 弹框转场 / 导航热区 / 跳转 =====
+   存储、参数、动画曲线逐字照搬 dami；写回统一走 merge，绝不整对象覆盖。 */
+(function(){
+  'use strict';
+  var DAMI_HOME='dami.html';               /* 跳转统一到 dami.html（原 DAMIPhone.html） */
+  var HAS_TAP=true, HAS_SIDEBACK=true, HAS_SYSTEM=true;
+  var screen=document.getElementById('appRoot')||document.getElementById('app')||document.documentElement;
+  var navBar=document.getElementById('navBar');
+
+  /* ===== QStore：逐字照搬 dami，window.QiOS_storage 同一套存储机制 ===== */
+  var QStore=function(){var mem={};var _ls=null,lsOK=false;try{_ls=window.localStorage;if(_ls){_ls.setItem("__qiyu_probe__","1");_ls.removeItem("__qiyu_probe__");lsOK=true}}catch(e){lsOK=false}var PREFIX="#qiyuCfg=";function readHash(){try{var h=location.hash||"";if(h.indexOf(PREFIX)!==0)return null;var o=JSON.parse(decodeURIComponent(h.slice(PREFIX.length)));return o&&typeof o==="object"?o:null}catch(e){return null}}function writeHash(cfg){var frag=PREFIX+encodeURIComponent(JSON.stringify(cfg));try{history.replaceState(null,"",location.pathname+location.search+frag)}catch(e){try{location.hash=frag}catch(e2){}}}return{get:function(k){if(lsOK){try{return _ls.getItem(k)}catch(e){lsOK=false}}var cfg=readHash();if(cfg&&Object.prototype.hasOwnProperty.call(cfg,k))return cfg[k];return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null},set:function(k,v){v=String(v);mem[k]=v;if(lsOK){try{_ls.setItem(k,v);return}catch(e){lsOK=false}}var cfg=readHash()||{};cfg[k]=v;writeHash(cfg)},remove:function(k){delete mem[k];if(lsOK){try{_ls.removeItem(k);return}catch(e){lsOK=false}}var cfg=readHash()||{};delete cfg[k];writeHash(cfg)}}}();window.QiOS_storage=QStore;
+  var S=window.QiOS_storage;
+
+  /* 写回用 merge：保留 dami 已有的其它字段，绝不覆盖 */
+  window.qiMergeWrite=function(key,patch){
+    var cur={};try{cur=JSON.parse(S.get(key)||'{}')||{}}catch(e){cur={}}
+    if(typeof cur!=='object'||Array.isArray(cur))cur={};
+    for(var k in patch)if(Object.prototype.hasOwnProperty.call(patch,k))cur[k]=patch[k];
+    try{S.set(key,JSON.stringify(cur))}catch(e){}
+    return cur;
+  };
+  window.qiReadJSON=function(key){try{return JSON.parse(S.get(key)||'null')}catch(e){return null}};
+
+  /* ===== QI_NAV：默认参数与 damiNavSettings 读取逐字照搬 dami ===== */
+  window.QI_NAV=window.QI_NAV||{tap:true,swipe:true,longPress:true,hot:true,tapPx:14,longPx:48,upPx:56,hotPx:14};
+  function loadNavSettings(){try{var raw=S.get("damiNavSettings");if(raw){var o=JSON.parse(raw),N=window.QI_NAV;N.tap=o.tap!==false;N.swipe=o.swipe!==false;N.longPress=o.longPress!==false;N.hot=o.hot!==false;N.tapPx=Math.max(8,Math.min(32,+o.tapPx||+o.hotPx||14));N.longPx=Math.max(24,Math.min(96,+o.longPx||48));N.upPx=Math.max(24,Math.min(120,+o.upPx||56));N.hotPx=N.tapPx}}catch(_){}applyNavSettings()}
+  function applyNavSettings(){var N=window.QI_NAV,scr=screen;if(scr){scr.style.setProperty("--qi-nav-tap-hot",N.tapPx+"px");scr.style.setProperty("--qi-nav-tap-side","10px");scr.style.setProperty("--qi-nav-long-hot",N.longPx+"px");scr.style.setProperty("--qi-nav-up-hot",N.upPx+"px");scr.style.setProperty("--qi-nav-hot",N.tapPx+"px");scr.classList.toggle("qi-nav-hot-off",!N.hot);scr.classList.toggle("qi-nav-swipe-on",!!N.swipe)}}
+  window.qiApplyNavSettings=applyNavSettings;
+  loadNavSettings();
+
+  /* ===== 二级→一级 / 一级→二级 平移：逐字照搬 dami 参数 ===== */
+  var QI_SUB_PAGE_OFFSET="100%";
+  function qiSubPageDur(ms){return window._webviewLowPerf?Math.round(ms*.88):ms}
+  function _animDisabled(){return screen.classList.contains("no-advanced-animations")}
+  function qiSubPageEnter(sub){if(_animDisabled()||!sub||typeof sub.animate!=="function")return null;try{return sub.animate([{transform:"translateX("+QI_SUB_PAGE_OFFSET+")",opacity:.92},{transform:"translateX(0)",opacity:1}],{duration:qiSubPageDur(440),easing:"cubic-bezier(0.32, 0.72, 0, 1)",fill:"both"})}catch(e){return null}}
+  function qiSubPageExit(sub){if(_animDisabled()||!sub||typeof sub.animate!=="function")return null;try{return sub.animate([{transform:"translateX(0)",opacity:1},{transform:"translateX("+QI_SUB_PAGE_OFFSET+")",opacity:.92}],{duration:qiSubPageDur(400),easing:"cubic-bezier(0.4, 0, 0.2, 1)",fill:"both"})}catch(e){return null}}
+  window.qiSubPageEnter=qiSubPageEnter;window.qiSubPageExit=qiSubPageExit;
+
+  var _homeBusy=false;
+  function qiGoHome(){if(_homeBusy)return;_homeBusy=true;qiSubClose()}
+  window.qiGoHome=qiGoHome;
+
+  /* ===== 共享 damiSettings / damiWallpaper：深色模式与底层特性逐字照搬 --qi-* 令牌 ===== */
+  var QI_PRESET_DEFAULT=["#f0d9a8","#e6d8ee","#c3aede"];
+  function qiHexRgb(h){h=String(h||"").replace("#","");if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var n=parseInt(h,16);if(isNaN(n))return [240,217,168];return [(n>>16)&255,(n>>8)&255,n&255]}
+  function qiRgba(h,a,k){var c=qiHexRgb(h);if(k&&k!==1)c=c.map(function(v){return Math.max(0,Math.min(255,Math.round(v*k)))});return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"}
+  function qiMix(a,b,t){var x=qiHexRgb(a),y=qiHexRgb(b);return "#"+x.map(function(v,i){var z=Math.max(0,Math.min(255,Math.round(v+(y[i]-v)*t)));return ("0"+z.toString(16)).slice(-2)}).join("")}
+  function qiPresetWallCSS(colors,dark){
+    var c0=colors[0]||QI_PRESET_DEFAULT[0],c1=colors[1]||QI_PRESET_DEFAULT[1],c2=colors[2]||QI_PRESET_DEFAULT[2];
+    var k=dark?.55:1,b1=qiMix(c0,c1,.12),b2=qiMix(c0,c1,.5),b3=c2;
+    if(dark){b1=qiMix(b1,"#171426",.72);b2=qiMix(b2,"#171426",.72);b3=qiMix(c2,"#171426",.72)}
+    return [
+      "radial-gradient(130% 78% at 50% -12%,"+qiRgba(c0,dark?.18:.44,k)+","+qiRgba(c0,0,k)+" 62%)",
+      "radial-gradient(ellipse 76% 62% at 4% 2%,"+qiRgba(c0,dark?.46:.72,k)+" 0 60%,"+qiRgba(c0,0,k)+" 66%)",
+      "radial-gradient(ellipse 58% 60% at 112% 48%,"+qiRgba(c1,dark?.50:.72,k)+" 0 58%,"+qiRgba(c1,0,k)+" 64%)",
+      "radial-gradient(ellipse 78% 70% at 108% 116%,"+qiRgba(c2,dark?.46:.62,k)+" 0 58%,"+qiRgba(c2,0,k)+" 64%)",
+      "radial-gradient(ellipse 62% 58% at 8% 116%,"+qiRgba(c1,dark?.40:.60,k)+" 0 56%,"+qiRgba(c1,0,k)+" 62%)",
+      "linear-gradient(158deg,"+b1+" 0%,"+b2+" 46%,"+b3+" 100%)"
+    ].join(",");
+  }
+  function qiWallpaperState(){try{var w=JSON.parse(S.get("damiWallpaper")||"null");return w&&w.value?w:null}catch(e){return null}}
+  function qiIsDark(s){var t=s.theme||'auto';if(t==='dark')return true;if(t==='light')return false;if(s.darkMode===true)return true;try{return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)}catch(e){return false}}
+  function qiApplyWallpaper(){
+    var layer=document.getElementById('qiWallLayer');if(!layer)return;
+    var w=qiWallpaperState();
+    if(!w){layer.style.background='var(--qi-wall)';return}
+    var s=qiReadJSON('damiSettings')||{},dark=qiIsDark(s),adapt=dark&&(s.adaptiveDarkWall!==false);
+    var value=w.value,type=w.type;
+    if(type==='default'||(!value&&type!=='preset')){layer.style.background='var(--qi-wall)';return}
+    if(type==='image'){
+      var dim=dark&&s.dimWallInDark!==false;
+      layer.style.background=(dim?'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),':'')+'url('+value+') center/cover no-repeat';
+    }else if(type==='gradient'){
+      layer.style.background=(adapt?'linear-gradient(rgba(16,14,28,.58),rgba(16,14,28,.58)),':'')+value;
+    }else if(type==='preset'){
+      layer.style.background=qiPresetWallCSS((value&&value.colors)||QI_PRESET_DEFAULT,adapt);
+    }
+  }
+  function qiPaintBattery(lvl,charging){
+    var lv=document.getElementById('batteryLevel'),bt=document.getElementById('batteryText'),bw=document.getElementById('batteryIcon'),ci=document.getElementById('chargingIcon');
+    if(lv){lv.style.width=(Math.max(0,Math.min(100,lvl))*22/100)+'px';lv.classList.toggle('low',lvl<=20&&!charging);lv.classList.toggle('charging',!!charging)}
+    if(bt){bt.textContent=lvl;bt.classList.toggle('low',lvl<=20&&!charging)}
+    if(bw)bw.classList.toggle('low',lvl<=20&&!charging);
+    if(ci)ci.style.display=charging?'':'none';
+  }
+  function qiUpdateStatus(){
+    var t=document.getElementById('statusTime');
+    if(t){var d=new Date();t.textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+    if(window.qiBatFallback)window.qiBatFallback();
+    try{if(navigator.getBattery)navigator.getBattery().then(function(b){if(!b||typeof b.level!=="number"||!isFinite(b.level)){if(window.qiBatFallback)window.qiBatFallback();return}if(window.qiBatOk)window.qiBatOk();qiPaintBattery(Math.round(b.level*100),!!b.charging)})['catch'](function(){if(window.qiBatFallback)window.qiBatFallback();})}catch(e){if(window.qiBatFallback)window.qiBatFallback();}
+  }
+  function qiApplySystem(){
+    var s=qiReadJSON('damiSettings')||{};
+    var root=document.documentElement,scr=document.getElementById('appRoot')||root;
+    var dark=qiIsDark(s),glass=s.glass!==false,anim=s.animation!==false,liquid=s.liquidGlass!==false,trans=s.translucent!==false;
+    root.classList.toggle('qi-dark',dark);
+    scr.classList.toggle('qi-dark',dark);
+    scr.classList.toggle('no-glass',!glass);
+    scr.classList.toggle('no-anim',!anim);
+    scr.classList.toggle('no-advanced-animations',!anim);
+    scr.classList.toggle('qi-liquid',!!liquid&&glass);
+    scr.classList.toggle('qi-translucent',!!trans&&!glass);
+    scr.classList.toggle('icons-dark',s.iconMode==='dark');
+    scr.classList.toggle('qi-power-save',!!s.powerSave);
+    scr.setAttribute('data-theme',dark?'dark':'light');
+    var bt=document.getElementById('batteryText');if(bt)bt.style.display=s.showBatteryPercent===false?'none':'';
+    qiApplyWallpaper();qiUpdateStatus();
+  }
+  window.qiApplySystem=qiApplySystem;
+  setInterval(qiUpdateStatus,30000);
+
+
+  /* ===== 导航热区：与 dami 同源（tapPx / upPx / longPx / hot / swipe） ===== */
+  var TAP_SLOP=12,SWIPE_HOME_DY=30,SWIPE_ARM=24,SIDE_MIN=70,SIDE_RATIO=1.25;
+  var SKIP='.modal-overlay,.settings-overlay,.photo-preview,.slide-overlay,.cat-tabs,.filter-strip,input[type=range],.select-bar,.qi-island';
+  var start=null,upFired=false,side=null,swiping=false,lastTouch=0;
+  function qiRootRect(){return screen.getBoundingClientRect()}
+  function qiRects(){
+    var N=window.QI_NAV,sr=qiRootRect();
+    var r=navBar?navBar.getBoundingClientRect():{left:sr.left+sr.width/2-60,right:sr.left+sr.width/2+60,top:sr.bottom-12,bottom:sr.bottom-8};
+    return {tap:{left:r.left-10,right:r.right+10,top:r.top-N.tapPx,bottom:r.bottom+6},
+      long:{left:sr.left,right:sr.right,top:sr.bottom-(N.longPx+12),bottom:sr.bottom},
+      up:{left:sr.left,right:sr.right,top:sr.bottom-(N.upPx+12),bottom:sr.bottom},
+      band:{left:sr.left,right:sr.right,top:sr.bottom-24,bottom:sr.bottom}};
+  }
+  function qiInside(b,x,y){return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom}
+  function qiPt(e){var t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0]);return t?[t.clientX,t.clientY]:[e.clientX||0,e.clientY||0]}
+  function qiStart(x,y,ev){
+    start=null;side=null;swiping=false;upFired=false;
+    var N=window.QI_NAV,R=qiRects(),sr=qiRootRect();
+    if(ev&&ev.target&&ev.target.closest&&ev.target.closest(SKIP))return;
+    var inTap=qiInside(R.tap,x,y);                       /* 导航条自身热区：轻点穿透，上滑照常接管 */
+    var inHot=N.hot&&(qiInside(R.long,x,y)||qiInside(R.up,x,y)||inTap);
+    var inBand=qiInside(R.band,x,y);
+    if(inHot||inBand){start={x:x,y:y,up:N.hot?(qiInside(R.up,x,y)||inTap):inBand};return}
+    if(HAS_SIDEBACK&&N.swipe&&sr.bottom-y>=30)side={x:x,y:y};
+  }
+  function qiMove(x,y,ev){
+    if(start){var dy=start.y-y,dx=Math.abs(x-start.x);if(start.up&&dy>14&&dy>dx*1.15)upFired=true}
+    if(side){var dx2=x-side.x,dy2=y-side.y;if(dx2>SWIPE_ARM&&dx2>Math.abs(dy2)*SIDE_RATIO){swiping=true;if(ev&&ev.cancelable)ev.preventDefault()}}
+  }
+  function qiEnd(x,y){
+    if(start){
+      var dy=start.y-y,dx=Math.abs(x-start.x);
+      var isTap=Math.abs(dy)<=TAP_SLOP&&dx<=TAP_SLOP;
+      if((upFired||start.up)&&!isTap&&dy>=SWIPE_HOME_DY)qiGoHome();
+    }
+    if(side&&swiping){
+      var dx3=x-side.x,dy3=y-side.y;
+      if(dx3>=SIDE_MIN&&dx3>Math.abs(dy3)*SIDE_RATIO){
+        window.__qiNavSwipeGuard=Date.now()+420;
+        if(window.__damiTapBack&&window.__damiTapBack()){}else qiGoHome();
+      }
+    }
+    start=null;side=null;swiping=false;upFired=false;
+  }
+  if(HAS_TAP&&navBar)navBar.addEventListener('click',function(e){e.stopPropagation();if(window.QI_NAV.tap)qiGoHome()});
+  document.addEventListener('touchstart',function(e){lastTouch=Date.now();var p=qiPt(e);qiStart(p[0],p[1],e)},{capture:true,passive:true});
+  document.addEventListener('touchmove',function(e){var p=qiPt(e);qiMove(p[0],p[1],e)},{capture:true,passive:false});
+  document.addEventListener('touchend',function(e){var p=qiPt(e);qiEnd(p[0],p[1])},{capture:true,passive:true});
+  document.addEventListener('touchcancel',function(){start=null;side=null;swiping=false;upFired=false},{capture:true,passive:true});
+  document.addEventListener('mousedown',function(e){if(Date.now()-lastTouch<700)return;qiStart(e.clientX,e.clientY,e)},{capture:true,passive:true});
+  document.addEventListener('mousemove',function(e){if(Date.now()-lastTouch<700)return;qiMove(e.clientX,e.clientY,e)},{capture:true,passive:false});
+  document.addEventListener('mouseup',function(e){if(Date.now()-lastTouch<700)return;qiEnd(e.clientX,e.clientY)},{capture:true,passive:true});
+  document.addEventListener('click',function(e){if(Date.now()<(window.__qiNavSwipeGuard||0)&&!(e.target&&e.target.closest&&e.target.closest('.modal-overlay'))){e.stopImmediatePropagation();e.preventDefault()}},true);
+
+  function qiSyncAll(){
+    loadNavSettings();
+    if(HAS_SYSTEM&&window.qiApplySystem)window.qiApplySystem();
+    if(window.__albumSyncSystem)window.__albumSyncSystem();
+  }
+  window.addEventListener('storage',qiSyncAll);
+  window.addEventListener('pageshow',qiSyncAll);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)qiSyncAll()});
+  try{var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',qiSyncAll)}catch(e){}
+  if(HAS_SYSTEM&&window.qiApplySystem)window.qiApplySystem();
+})();
+
+    </script>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // 全局错误捕获
+            window.addEventListener('error', function(e) {
+                console.error('全局错误:', e);
+                showFatalError();
+                return true;
+            });
+            window.addEventListener('unhandledrejection', function(e) {
+                console.error('未处理的 Promise 拒绝:', e.reason);
+                showFatalError();
+            });
+
+            function showFatalError() {
+                const el = document.getElementById('fatalError');
+                if (el) el.style.display = 'flex';
+            }
+
+            document.getElementById('retryBtn')?.addEventListener('click', function() {
+                location.reload();
+            });
+
+            // ============================================================
+            // DOM 引用
+            // ============================================================
+            const $ = (s, ctx) => (ctx || document).querySelector(s);
+            const $$ = (s, ctx) => (ctx || document).querySelectorAll(s);
+
+            const appRoot = $('#appRoot');
+            const pageMain = $('#pageMain');
+            const settingsOverlay = $('#settingsOverlay');
+            const photoPreview = $('#photoPreview');
+            const ppImg = $('#ppImg');
+            const ppVideo = $('#ppVideo');
+            const ppTitle = $('#ppTitle');
+            const ppCounter = $('#ppCounter');
+            const ppFav = $('#ppFav');
+            const ppDetail = $('#ppDetail');
+            const ppStage = $('#ppStage');
+            const slideOverlay = $('#slideOverlay');
+            const slideImg = $('#slideImg');
+            const slidePlay = $('#slidePlay');
+            const commonAlertOverlay = $('#commonAlertOverlay');
+            const commonAlertText = $('#commonAlertText');
+            const commonAlertBtn = $('#commonAlertBtn');
+            const confirmOverlay = $('#confirmOverlay');
+            const confirmTitle = $('#confirmTitle');
+            const confirmCancel = $('#confirmCancel');
+            const confirmOk = $('#confirmOk');
+            const shareOverlay = $('#shareOverlay');
+            const shareOk = $('#shareOk');
+            const shareText = $('#shareText');
+            const sortOverlay = $('#sortOverlay');
+            const sortList = $('#sortList');
+            const allOverlays = [commonAlertOverlay, confirmOverlay, shareOverlay, sortOverlay];
+
+            // ============================================================
+            // 弹窗系统（点击遮罩关闭）
+            // ============================================================
+            function showOverlay(el, prop) {
+                el.classList.remove('closing');
+                el.classList.add(prop);
+            }
+
+            function animateHide(el, prop) {
+                if (!el.classList.contains(prop)) return;
+                el.classList.add('closing');
+                let done = false;
+
+                function onEnd(ev) {
+                    if (ev && ev.target !== el) return;
+                    if (done) return;
+                    done = true;
+                    el.removeEventListener('animationend', onEnd);
+                    if (el.classList.contains('closing')) {
+                        el.classList.remove('closing');
+                        el.classList.remove(prop);
+                    }
+                }
+                el.addEventListener('animationend', onEnd);
+                setTimeout(onEnd, 450);
+            }
+
+            allOverlays.forEach(overlay => {
+                overlay.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        animateHide(this, 'show');
+                    }
+                });
+            });
+
+            function showAlert(msg) {
+                commonAlertText.innerText = msg;
+                showOverlay(commonAlertOverlay, 'show');
+            }
+            commonAlertBtn.onclick = (e) => { e.stopPropagation();
+                animateHide(commonAlertOverlay, 'show'); };
+            shareOk.onclick = (e) => { e.stopPropagation();
+                animateHide(shareOverlay, 'show'); };
+
+            let confirmCb = null;
+
+            function showConfirm(title, cb) {
+                confirmTitle.innerText = title;
+                confirmCb = cb;
+                showOverlay(confirmOverlay, 'show');
+            }
+            confirmCancel.onclick = (e) => { e.stopPropagation();
+                animateHide(confirmOverlay, 'show');
+                confirmCb = null; };
+            confirmOk.onclick = (e) => { e.stopPropagation();
+                animateHide(confirmOverlay, 'show'); if (confirmCb) { confirmCb();
+                    confirmCb = null; } };
+
+            function doShare(text) {
+                if (navigator.share) {
+                    navigator.share({ title: '气宇相册', text: text }).catch(() => { shareText.innerText = text;
+                        showOverlay(shareOverlay, 'show'); });
+                } else {
+                    shareText.innerText = text;
+                    showOverlay(shareOverlay, 'show');
+                }
+            }
+
+            // ============================================================
+            // 设置：与 dami.html 同源，共享 damiSettings（写回 merge 不覆盖）
+            // ============================================================
+            let glassEnabled = true,
+                animEnabled = true;
+            try {
+                const s = window.qiReadJSON('damiSettings') || {};
+                glassEnabled = s.glass !== false;
+                animEnabled = s.animation !== false;
+            } catch (e) {}
+
+            function saveSettings() {
+                // 自有字段与 dami 共享字段都按 merge 写回，绝不整对象覆盖
+                window.qiMergeWrite('damiAlbumSettings', {
+                    sortNewest: sortNewest, slideSpeed: slideSpeed, curCat: curCat
+                });
+                window.qiMergeWrite('damiSettings', {
+                    glass: glassEnabled, animation: animEnabled
+                });
+                if (window.qiApplySystem) window.qiApplySystem();
+            }
+
+            const glassSwitch = $('#glassSwitch');
+            const animSwitch = $('#animSwitch');
+            glassSwitch.classList.toggle('off', !glassEnabled);
+            animSwitch.classList.toggle('off', !animEnabled);
+            glassSwitch.onclick = (e) => { e.stopPropagation();
+                glassEnabled = !glassEnabled;
+                glassSwitch.classList.toggle('off', !glassEnabled);
+                saveSettings(); };
+            animSwitch.onclick = (e) => { e.stopPropagation();
+                animEnabled = !animEnabled;
+                animSwitch.classList.toggle('off', !animEnabled);
+                saveSettings(); };
+            $('#settingsBack').onclick = closeSettings;
+
+            window.__albumSyncSystem = function() {
+                const s = window.qiReadJSON('damiSettings') || {};
+                glassEnabled = s.glass !== false;
+                animEnabled = s.animation !== false;
+                glassSwitch.classList.toggle('off', !glassEnabled);
+                animSwitch.classList.toggle('off', !animEnabled);
+                if (window.qiApplySystem) window.qiApplySystem();
+            };
+            window.__albumSyncSystem();
+
+            function openSettings() {
+                updateSortDesc();
+                settingsOverlay.classList.add('open');
+                settingsOverlay.style.visibility = 'visible';
+                settingsOverlay.style.pointerEvents = 'auto';
+                // 二级页从右滑入：dami 440ms / cubic-bezier(0.32, 0.72, 0, 1)
+                if (window.qiSubPageEnter) window.qiSubPageEnter(settingsOverlay);
+            }
+
+            function closeSettings() {
+                if (!settingsOverlay.classList.contains('open')) return;
+                var finish = function() {
+                    settingsOverlay.classList.remove('open', 'closing');
+                    settingsOverlay.style.visibility = '';
+                    settingsOverlay.style.pointerEvents = '';
+                    settingsOverlay.style.transform = '';
+                    settingsOverlay.style.opacity = '';
+                };
+                // 二级→一级向右滑出：dami 400ms / cubic-bezier(0.4, 0, 0.2, 1)
+                var anim = window.qiSubPageExit ? window.qiSubPageExit(settingsOverlay) : null;
+                if (!anim) { finish(); return; }
+                var done = false;
+                var end = function() {
+                    if (done) return; done = true;
+                    try { anim.cancel(); } catch (e) {}
+                    finish();
+                };
+                anim.addEventListener('finish', end, { once: true });
+                anim.addEventListener('cancel', end, { once: true });
+                setTimeout(end, 620);
+            }
+
+            $('#clearPhotosBtn').onclick = (e) => {
+                e.stopPropagation();
+                showConfirm('清除全部照片？此操作不可撤销。', () => {
+                    const items = $$('#photoGrid .photo-item');
+                    items.forEach(el => el.classList.add('removing'));
+                    setTimeout(() => {
+                        photoData = [];
+                        selectedSet.clear();
+                        savePhotoData();
+                        setSelectMode(false);
+                        refreshView();
+                        showAlert('已清除全部照片');
+                    }, 290);
+                });
+            };
+
+            $('#statsItem').onclick = (e) => {
+                e.stopPropagation();
+                const total = photoData.length;
+                const favs = photoData.filter(p => p.favorite).length;
+                const mem = formatBytes(photoData.reduce((s, p) => s + (p.data ? (p.data.size || p.data.length || 0) *
+                    0.75 : 0), 0));
+                const months = new Set();
+                photoData.forEach(p => months.add(new Date(p.date).getFullYear() + '-' + new Date(p.date).getMonth()));
+                commonAlertText.innerHTML = '共 ' + total + ' 个媒体<br>收藏 ' + favs + ' 个<br>约占用 ' + mem + '<br>覆盖 ' +
+                    months.size + ' 个月份';
+                showOverlay(commonAlertOverlay, 'show');
+            };
+
+            // ============================================================
+            // 关于作者
+            // ============================================================
+            $('#aboutItem').onclick = (e) => {
+                e.stopPropagation();
+                showAlert('气宇相册 v1.6\n作者：气宇');
+            };
+
+            // ============================================================
+            // 数据层 - IndexedDB + 降级
+            // ============================================================
+            const DB_NAME = 'DamiAlbumDB';
+            const STORE_NAME = 'photos';
+            let db = null;
+            let photoData = [];
+
+            function openDB() {
+                return new Promise((resolve) => {
+                    try {
+                        const req = indexedDB.open(DB_NAME, 2);
+                        req.onupgradeneeded = (e) => {
+                            const d = e.target.result;
+                            if (!d.objectStoreNames.contains(STORE_NAME)) {
+                                const store = d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                                store.createIndex('date', 'date', { unique: false });
+                                store.createIndex('favorite', 'favorite', { unique: false });
+                                store.createIndex('type', 'type', { unique: false });
+                            } else {
+                                const store = e.target.transaction.objectStore(STORE_NAME);
+                                if (!store.indexNames.contains('type')) {
+                                    store.createIndex('type', 'type', { unique: false });
+                                }
+                            }
+                        };
+                        req.onsuccess = (e) => { db = e.target.result;
+                            resolve(true); };
+                        req.onerror = (e) => { console.warn('IndexedDB 打开失败', e);
+                            resolve(false); };
+                    } catch (e) {
+                        console.warn('IndexedDB 不可用', e);
+                        resolve(false);
+                    }
+                });
+            }
+
+            async function loadPhotoData() {
+                try {
+                    const hasDB = await openDB();
+                    if (hasDB && db) {
+                        const tx = db.transaction(STORE_NAME, 'readonly');
+                        const store = tx.objectStore(STORE_NAME);
+                        const all = await new Promise((res, rej) => {
+                            const req = store.getAll();
+                            req.onsuccess = () => res(req.result);
+                            req.onerror = () => rej(req.error);
+                        });
+                        if (all && all.length > 0) {
+                            photoData = all.map(p => { if (!p.type) p.type = 'image'; return p; });
+                            return;
+                        }
+                    }
+                    let raw = window.QiOS_storage.get('damiPhotoData');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            photoData = parsed.map((s, i) => {
+                                if (typeof s === 'string') return { id: Date.now() + i, type: 'image',
+                                    data: s, date: Date.now() - i * 1000, favorite: false,
+                                thumbnail: s };
+                                return s;
+                            });
+                            if (db) {
+                                try {
+                                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                                    const store = tx.objectStore(STORE_NAME);
+                                    photoData.forEach(p => store.put(p));
+                                    tx.oncomplete = () => { window.QiOS_storage.remove('damiPhotoData'); };
+                                } catch (e) { /* 忽略 */ }
+                            }
+                            return;
+                        }
+                    }
+                    photoData = [];
+                } catch (e) {
+                    console.warn('加载数据失败', e);
+                    photoData = [];
+                }
+            }
+
+            async function savePhotoData() {
+                try {
+                    if (db) {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        const store = tx.objectStore(STORE_NAME);
+                        await new Promise((res, rej) => {
+                            const clearReq = store.clear();
+                            clearReq.onsuccess = res;
+                            clearReq.onerror = rej;
+                        });
+                        photoData.forEach(p => { if (!p.type) p.type = 'image';
+                            store.put(p); });
+                        await new Promise((res, rej) => { tx.oncomplete = res;
+                            tx.onerror = rej; });
+                    } else {
+                        const simple = photoData.filter(p => p.type === 'image').map(p => ({ id: p.id, data: p
+                                .data, date: p.date, favorite: p.favorite, thumbnail: p.thumbnail }));
+                        window.QiOS_storage.set('damiPhotoData', JSON.stringify(simple));
+                        const hasVideo = photoData.some(p => p.type === 'video');
+                        if (hasVideo) showAlert('视频无法保存在 localStorage，请使用现代浏览器');
+                    }
+                } catch (e) {
+                    console.warn('保存数据失败', e);
+                    showAlert('存储失败，请检查浏览器设置');
+                }
+            }
+
+            // ============================================================
+            // 状态管理
+            // ============================================================
+            let curCat = 'all';
+            let sortNewest = true;
+            let slideSpeed = 2500;
+            try {
+                const s = JSON.parse(window.QiOS_storage.get('damiAlbumSettings')) || {};
+                if (s.sortNewest !== undefined) sortNewest = s.sortNewest;
+                if (s.slideSpeed) slideSpeed = s.slideSpeed;
+                if (s.curCat === 'all' || s.curCat === 'fav') curCat = s.curCat;
+            } catch (e) {}
+            let isSelectMode = false;
+            let selectedSet = new Set();
+            let currentPreviewIdx = null;
+            let gridAnimate = true;
+            let flashIds = new Set();
+
+            function getMediaURL(item) {
+                if (item.type === 'image') return item.data;
+                else if (item.type === 'video' && item.data instanceof Blob) {
+                    return URL.createObjectURL(item.data);
+                }
+                return '';
+            }
+
+            function getDisplayList() {
+                let list = photoData.slice();
+                if (curCat === 'fav') list = list.filter(p => p.favorite);
+                list.sort((a, b) => sortNewest ? (b.date - a.date) : (a.date - b.date));
+                return list;
+            }
+
+            function findDisplayIndexById(id) {
+                const list = getDisplayList();
+                return list.findIndex(p => p.id === id);
+            }
+
+            function setSelectMode(mode) {
+                isSelectMode = mode;
+                const btn = $('#phDeleteModeBtn');
+                if (btn) btn.classList.toggle('active', mode);
+                if (!mode) selectedSet.clear();
+                syncSelectBar();
+            }
+
+            function refreshView() {
+                renderCatTabs();
+                renderPhotoGrid();
+            }
+
+            // ============================================================
+            // 视频缩略图
+            // ============================================================
+            function getVideoThumbnail(file) {
+                return new Promise((resolve) => {
+                    try {
+                        const video = document.createElement('video');
+                        video.preload = 'metadata';
+                        video.muted = true;
+                        const url = URL.createObjectURL(file);
+                        video.src = url;
+                        let resolved = false;
+                        const cleanup = () => {
+                            if (!resolved) { resolved = true;
+                                URL.revokeObjectURL(url); }
+                            video.removeEventListener('loadedmetadata', onMeta);
+                            video.removeEventListener('seeked', onSeek);
+                            video.removeEventListener('error', onError);
+                        };
+                        const onMeta = () => { video.currentTime = 0.1; };
+                        const onSeek = () => {
+                            try {
+                                const canvas = document.createElement('canvas');
+                                const ratio = video.videoWidth / video.videoHeight;
+                                const w = 320,
+                                    h = 320 / ratio;
+                                canvas.width = w;
+                                canvas.height = h;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(video, 0, 0, w, h);
+                                const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                                cleanup();
+                                resolve(dataUrl);
+                            } catch (e) { cleanup();
+                                resolve(''); }
+                        };
+                        const onError = () => { cleanup();
+                            resolve(''); };
+                        video.addEventListener('loadedmetadata', onMeta);
+                        video.addEventListener('seeked', onSeek);
+                        video.addEventListener('error', onError);
+                        setTimeout(() => { if (!resolved) { cleanup();
+                                resolve(''); } }, 4000);
+                    } catch (e) { resolve(''); }
+                });
+            }
+
+            // ============================================================
+            // 渲染引擎
+            // ============================================================
+            let renderLock = false;
+
+            function renderAlbum() {
+                if (renderLock) return;
+                renderLock = true;
+
+                try {
+                    pageMain.innerHTML = `
+                    <div class="album-home">
+                        <div class="photo-header qi-topbar qy-wrap">
+                            <h3 class="title qy-header-title qi-topbar-title">气宇相册</h3>
+                            <div class="photo-hbtn" id="phSetBtn" title="设置">
+                                <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                            </div>
+                            <div class="photo-hbtn" id="phSortBtn" title="排序">
+                                <svg viewBox="0 0 24 24"><path d="M7 3v18"/><path d="M3 7l4-4 4 4"/><path d="M17 3v18"/><path d="M13 17l4 4 4-4"/></svg>
+                            </div>
+                            <div class="photo-hbtn" id="phSlideBtn" title="幻灯片">
+                                <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+                            </div>
+                            <div class="photo-hbtn danger" id="phDeleteModeBtn" title="选择">
+                                <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                            </div>
+                            <div class="photo-hbtn primary" id="phAddBtn" title="添加">
+                                <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            </div>
+                        </div>
+                        <input type="file" id="photoInput" accept="image/*,video/*" multiple style="display:none;">
+                        <div class="cat-tabs" id="catTabs"></div>
+                        <div class="cat-count" id="catCount"></div>
+                        <div class="photo-grid" id="photoGrid"></div>
+                        <div class="select-bar" id="selectBar">
+                            <div class="sb-info" id="sbInfo">已选择 0 张</div>
+                            <button class="sb-btn sb-all" id="sbAll">
+                                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+                                全选
+                            </button>
+                            <button class="sb-btn sb-save" id="sbSave">
+                                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                                保存
+                            </button>
+                            <button class="sb-btn sb-share" id="sbShare">
+                                <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
+                                分享
+                            </button>
+                            <button class="sb-btn sb-del" id="sbDel">
+                                <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                                删除
+                            </button>
+                        </div>
+                    </div>`;
+
+                    const photoInput = $('#photoInput');
+                    $('#phAddBtn').onclick = () => { if (!isSelectMode) photoInput.click(); };
+                    photoInput.onchange = async (e) => {
+                        const files = Array.from(e.target.files);
+                        if (files.length === 0) return;
+                        let remaining = files.length;
+                        const errors = [];
+                        for (const file of files) {
+                            try {
+                                const id = Date.now() + Math.random() * 1000;
+                                flashIds.add(id);
+                                const isVideo = file.type.startsWith('video/');
+                                const type = isVideo ? 'video' : 'image';
+                                let data, thumbnail;
+                                if (isVideo) {
+                                    data = file;
+                                    thumbnail = await getVideoThumbnail(file);
+                                    if (!thumbnail) thumbnail = '';
+                                } else {
+                                    const reader = new FileReader();
+                                    data = await new Promise((res, rej) => {
+                                        reader.onload = (ev) => res(ev.target.result);
+                                        reader.onerror = rej;
+                                        reader.readAsDataURL(file);
+                                    });
+                                    thumbnail = data;
+                                }
+                                photoData.unshift({
+                                    id: id,
+                                    type: type,
+                                    data: data,
+                                    date: Date.now(),
+                                    favorite: false,
+                                    thumbnail: thumbnail
+                                });
+                            } catch (err) {
+                                errors.push(file.name + ' 处理失败');
+                            }
+                            remaining--;
+                            if (remaining === 0) {
+                                if (errors.length) showAlert('部分文件失败: ' + errors.join(', '));
+                                savePhotoData();
+                                gridAnimate = true;
+                                refreshView();
+                            }
+                        }
+                        e.target.value = '';
+                    };
+
+                    $('#phDeleteModeBtn').onclick = () => { setSelectMode(!isSelectMode);
+                        refreshView(); };
+                    $('#phSortBtn').onclick = () => { sortNewest = !sortNewest;
+                        gridAnimate = false;
+                        saveSettings();
+                        refreshView(); };
+                    $('#phSetBtn').onclick = openSettings;
+                    $('#phSlideBtn').onclick = () => {
+                        const list = getDisplayList().filter(p => p.type === 'image');
+                        if (list.length === 0) { showAlert('没有图片可播放'); return; }
+                        startSlideshow(list[0].id);
+                    };
+
+                    $('#sbAll').onclick = () => {
+                        const list = getDisplayList();
+                        const allSel = list.length > 0 && list.every(p => selectedSet.has(p.id));
+                        if (allSel) { list.forEach(p => selectedSet.delete(p.id)); } else { list.forEach(p =>
+                                selectedSet.add(p.id)); }
+                        gridAnimate = false;
+                        refreshView();
+                    };
+                    $('#sbDel').onclick = () => {
+                        if (selectedSet.size === 0) { showAlert('请先选择媒体'); return; }
+                        showConfirm('删除选中的 ' + selectedSet.size + ' 个媒体？', () => {
+                            const delIds = new Set(selectedSet);
+                            $$('#photoGrid .photo-item').forEach(el => {
+                                if (delIds.has(Number(el.dataset.id))) el.classList.add('removing');
+                            });
+                            setTimeout(() => {
+                                photoData = photoData.filter(p => !delIds.has(p.id));
+                                gridAnimate = false;
+                                savePhotoData();
+                                setSelectMode(false);
+                                refreshView();
+                            }, 290);
+                        });
+                    };
+                    $('#sbShare').onclick = () => {
+                        if (selectedSet.size === 0) { showAlert('请先选择媒体'); return; }
+                        doShare('分享 ' + selectedSet.size + ' 个媒体');
+                    };
+                    $('#sbSave').onclick = () => {
+                        const list = getDisplayList().filter(p => selectedSet.has(p.id));
+                        if (list.length === 0) { showAlert('请先选择媒体'); return; }
+                        list.forEach(p => downloadMedia(p));
+                        showAlert('已保存 ' + list.length + ' 个媒体');
+                    };
+
+                    $$('.photo-hbtn', pageMain).forEach((b, i) => {
+                        b.style.animationDelay = (60 + i * 50) + 'ms';
+                    });
+
+                    renderCatTabs();
+                    renderPhotoGrid();
+                } catch (e) {
+                    console.error('渲染失败', e);
+                    showFatalError();
+                } finally {
+                    renderLock = false;
+                }
+            }
+
+            // ============================================================
+            // 分类标签
+            // ============================================================
+            function renderCatTabs() {
+                const catTabs = $('#catTabs');
+                if (!catTabs) return;
+                const activeKey = curCat;
+                const tabs = catTabs.querySelectorAll('.cat-tab');
+                if (tabs.length === 2) {
+                    const allCount = photoData.length;
+                    const favCount = photoData.filter(p => p.favorite).length;
+                    tabs[0].innerHTML =
+                        `<svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z"/><path d="M8 4v16"/><path d="M16 4v16"/></svg> 全部 (${allCount})`;
+                    tabs[0].className = 'cat-tab' + (activeKey === 'all' ? ' active' : '');
+                    tabs[1].innerHTML =
+                        `<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> 收藏 (${favCount})`;
+                    tabs[1].className = 'cat-tab' + (activeKey === 'fav' ? ' active' : '');
+                } else {
+                    catTabs.innerHTML = '';
+                    const indicator = document.createElement('div');
+                    indicator.className = 'cat-indicator';
+                    indicator.id = 'catIndicator';
+                    catTabs.appendChild(indicator);
+                    const items = [
+                        { k: 'all', n: '全部', icon: '<svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z"/><path d="M8 4v16"/><path d="M16 4v16"/></svg>' },
+                        { k: 'fav', n: '收藏', icon: '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>' }
+                    ];
+                    items.forEach(t => {
+                        const d = document.createElement('div');
+                        const cnt = t.k === 'all' ? photoData.length : photoData.filter(p => p.favorite)
+                            .length;
+                        d.className = 'cat-tab' + (activeKey === t.k ? ' active' : '');
+                        d.innerHTML = t.icon + ' ' + t.n + ' (' + cnt + ')';
+                        d.onclick = () => { curCat = t.k;
+                            gridAnimate = false;
+                            saveSettings();
+                            refreshView(); };
+                        catTabs.appendChild(d);
+                    });
+                }
+                positionIndicator();
+                const list = getDisplayList();
+                const catCount = $('#catCount');
+                if (catCount) {
+                    catCount.innerText = '共 ' + list.length + ' 个' + (isSelectMode ? ' · 选择模式' : '') + (sortNewest ?
+                        ' · 最新在前' : ' · 最旧在前');
+                    catCount.style.animation = 'none';
+                    catCount.offsetHeight;
+                    catCount.style.animation = '';
+                }
+            }
+
+            function positionIndicator() {
+                const catTabs = $('#catTabs');
+                const ind = $('#catIndicator');
+                if (!catTabs || !ind) return;
+                const active = catTabs.querySelector('.cat-tab.active');
+                if (!active) { ind.style.width = '0'; return; }
+                const ar = active.getBoundingClientRect();
+                const cr = catTabs.getBoundingClientRect();
+                ind.style.left = (ar.left - cr.left) + 'px';
+                ind.style.width = ar.width + 'px';
+            }
+
+            // ============================================================
+            // 照片网格
+            // ============================================================
+            let flipMap = {};
+
+            function captureFlip() {
+                flipMap = {};
+                $$('#photoGrid .photo-item').forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    flipMap[el.dataset.id] = { left: r.left, top: r.top };
+                });
+            }
+
+            function applyFlip() {
+                $$('#photoGrid .photo-item').forEach(el => {
+                    const first = flipMap[el.dataset.id];
+                    if (!first) return;
+                    const last = el.getBoundingClientRect();
+                    const dx = first.left - last.left;
+                    const dy = first.top - last.top;
+                    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+                    el.style.transition = 'none';
+                    el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                    el.getBoundingClientRect();
+                    el.style.transition = 'transform .4s cubic-bezier(.25,.1,.25,1)';
+                    el.style.transform = '';
+                    const done = () => { el.style.transition = '';
+                        el.style.transform = ''; };
+                    el.addEventListener('transitionend', done, { once: true });
+                    setTimeout(done, 450);
+                });
+            }
+
+            function groupByMonth(list) {
+                const groups = [];
+                list.forEach(p => {
+                    const d = new Date(p.date);
+                    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+                    let g = groups[groups.length - 1];
+                    if (!g || g.key !== key) {
+                        g = { key, label: d.getFullYear() + '年' + (d.getMonth() + 1) + '月', items: [] };
+                        groups.push(g);
+                    }
+                    g.items.push(p);
+                });
+                return groups;
+            }
+
+            function renderPhotoGrid() {
+                const photoGrid = $('#photoGrid');
+                if (!photoGrid) return;
+                captureFlip();
+                photoGrid.innerHTML = '';
+                const list = getDisplayList();
+
+                if (list.length === 0) {
+                    const tip = document.createElement('div');
+                    tip.className = 'empty-tip';
+                    const icon = curCat === 'fav' ?
+                        `<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>` :
+                        `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5-5 5-4-4-4 4"/></svg>`;
+                    tip.innerHTML = `<span class="empty-icon">${icon}</span>` + (curCat === 'fav' ? '暂无收藏媒体' :
+                        '暂无媒体<br>点击此处添加');
+                    if (curCat !== 'fav') {
+                        tip.style.cursor = 'pointer';
+                        tip.onclick = () => { const inp = $('#photoInput'); if (inp) inp.click(); };
+                    }
+                    photoGrid.appendChild(tip);
+                    gridAnimate = false;
+                    flashIds.clear();
+                    syncSelectBar();
+                    return;
+                }
+
+                const groups = groupByMonth(list);
+                const fragment = document.createDocumentFragment();
+
+                groups.forEach((g, gi) => {
+                    const gt = document.createElement('div');
+                    gt.className = 'group-title';
+                    gt.style.animationDelay = Math.min(gi * 40, 320) + 'ms';
+                    gt.innerHTML = '<span>' + g.label + '</span><span class="gt-count">' + g.items.length + ' 个</span>';
+                    fragment.appendChild(gt);
+
+                    g.items.forEach((p, idx) => {
+                        const item = document.createElement('div');
+                        item.className = 'photo-item' + (p.type === 'video' ? ' is-video' : '');
+                        item.dataset.id = p.id;
+                        if (gridAnimate && !flipMap[p.id]) {
+                            item.style.animation = 'photoStaggerIn .4s cubic-bezier(.25,.1,.25,1) both';
+                            item.style.animationDelay = Math.min(gi * 40 + idx * 35, 420) + 'ms';
+                        }
+                        if (flashIds.has(p.id)) item.classList.add('photo-new');
+                        if (isSelectMode && selectedSet.has(p.id)) item.classList.add('selected');
+
+                        const thumb = p.thumbnail || '';
+                        if (thumb) {
+                            const img = document.createElement('img');
+                            img.src = thumb;
+                            img.alt = 'thumb';
+                            img.loading = 'lazy';
+                            item.appendChild(img);
+                        } else {
+                            const ph = document.createElement('div');
+                            ph.className = 'img-placeholder';
+                            ph.textContent = p.type === 'video' ? '🎬' : '🖼️';
+                            item.appendChild(ph);
+                        }
+
+                        if (p.type === 'video') {
+                            const overlay = document.createElement('div');
+                            overlay.className = 'media-overlay';
+                            overlay.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4V8z"/></svg>`;
+                            item.appendChild(overlay);
+                        }
+
+                        if (p.favorite) {
+                            const badge = document.createElement('div');
+                            badge.className = 'fav-badge';
+                            badge.innerHTML =
+                                `<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+                            item.appendChild(badge);
+                        }
+                        if (isSelectMode) {
+                            const badge = document.createElement('div');
+                            badge.className = 'sel-badge';
+                            badge.innerHTML =
+                                `<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>`;
+                            item.appendChild(badge);
+                        }
+
+                        item.onclick = () => {
+                            if (isSelectMode) {
+                                if (selectedSet.has(p.id)) selectedSet.delete(p.id);
+                                else selectedSet.add(p.id);
+                                const sel = selectedSet.has(p.id);
+                                item.classList.toggle('selected', sel);
+                                syncSelectBar();
+                            } else {
+                                openPreview(p.id, item);
+                            }
+                        };
+                        fragment.appendChild(item);
+                    });
+                });
+
+                photoGrid.appendChild(fragment);
+                gridAnimate = false;
+                flashIds.clear();
+                applyFlip();
+                syncSelectBar();
+            }
+
+            // ============================================================
+            // 选择栏同步
+            // ============================================================
+            function syncSelectBar() {
+                const selectBar = $('#selectBar');
+                if (!selectBar) return;
+                if (isSelectMode) {
+                    showOverlay(selectBar, 'show');
+                } else if (selectBar.classList.contains('show')) {
+                    animateHide(selectBar, 'show');
+                }
+                const sbInfo = $('#sbInfo');
+                const n = selectedSet.size;
+                if (sbInfo) sbInfo.innerText = '已选择 ' + n + ' 个';
+                const sbAll = $('#sbAll');
+                if (sbAll) {
+                    const list = getDisplayList();
+                    sbAll.innerHTML =
+                        `<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg> ` + ((n > 0 && n === list.length) ?
+                            '取消全选' : '全选');
+                }
+            }
+
+            // ============================================================
+            // 全屏预览（优化手势交互）
+            // ============================================================
+            let currentScale = 1;
+            let heroRect = null;
+            let clickTimer = null;
+            let isClickPending = false;
+            let currentMediaItem = null;
+            let ppVideoURL = null;
+            let isPinching = false;
+            let initialPinchDistance = 0;
+            let initialScale = 1;
+            let touchStartTime = 0;
+            let touchMoved = false;
+            let ppStartX = 0,
+                ppStartY = 0;
+
+            function openPreview(id, thumbEl) {
+                const idx = findDisplayIndexById(id);
+                if (idx < 0) return;
+                currentPreviewIdx = idx;
+                const item = getDisplayList()[idx];
+                currentMediaItem = item;
+                heroRect = thumbEl ? thumbEl.getBoundingClientRect() : null;
+                renderPreview(0);
+                $$('#photoPreview .pp-act').forEach((a, i) => {
+                    a.style.animation = 'none';
+                    a.offsetHeight;
+                    a.style.animation = 'ppActIn .4s cubic-bezier(.175,.885,.32,1.3) both';
+                    a.style.animationDelay = (i * 55) + 'ms';
+                });
+                photoPreview.classList.remove('pp-ui-hidden');
+                showOverlay(photoPreview, 'show');
+                if (heroRect) heroIn(heroRect);
+                // 重置手势状态
+                isPinching = false;
+                touchMoved = false;
+                currentScale = 1;
+            }
+
+            function heroIn(rect) {
+                const el = currentMediaItem && currentMediaItem.type === 'video' ? ppVideo : ppImg;
+                const ir = el.getBoundingClientRect();
+                if (ir.width < 1 || ir.height < 1) return;
+                const s = Math.min(rect.width / ir.width, rect.height / ir.height) * 0.88;
+                const tx = (rect.left + rect.width / 2) - (ir.left + ir.width / 2);
+                const ty = (rect.top + rect.height / 2) - (ir.top + ir.height / 2);
+                el.style.transition = 'none';
+                el.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+                el.style.opacity = '0.2';
+                el.getBoundingClientRect();
+                el.style.transition = 'transform .42s cubic-bezier(.25,.1,.25,1),opacity .3s ease';
+                el.style.transform = '';
+                el.style.opacity = '1';
+                const done = () => { el.style.transition = ''; };
+                el.addEventListener('transitionend', done, { once: true });
+                setTimeout(done, 460);
+            }
+
+            function resetScale() {
+                currentScale = 1;
+                ppImg.style.transform = '';
+                ppImg.classList.remove('zoomed');
+            }
+
+            function setPreviewMedia(item, dir) {
+                const isVideo = item.type === 'video';
+                ppImg.style.display = isVideo ? 'none' : 'block';
+                ppVideo.style.display = isVideo ? 'block' : 'none';
+                if (isVideo) {
+                    if (ppVideoURL) { URL.revokeObjectURL(ppVideoURL);
+                        ppVideoURL = null; }
+                    const url = URL.createObjectURL(item.data);
+                    ppVideoURL = url;
+                    ppVideo.src = url;
+                    ppVideo.load();
+                } else {
+                    ppImg.src = item.data;
+                }
+                resetScale();
+            }
+
+            function renderPreview(dir) {
+                const list = getDisplayList();
+                if (currentPreviewIdx === null || currentPreviewIdx >= list.length) { closePreview(); return; }
+                const item = list[currentPreviewIdx];
+                currentMediaItem = item;
+                setPreviewMedia(item, dir || 0);
+                const pd = new Date(item.date);
+                const typeLabel = item.type === 'video' ? '视频' : '照片';
+                ppTitle.innerText = typeLabel + ' ' + (currentPreviewIdx + 1) + ' · ' + (pd.getMonth() + 1) + '月' + pd
+                    .getDate() + '日';
+                ppCounter.innerText = (currentPreviewIdx + 1) + ' / ' + list.length;
+                ppCounter.style.animation = 'none';
+                ppCounter.offsetHeight;
+                ppCounter.style.animation = 'countFlip .3s ease';
+                ppFav.classList.toggle('active', item.favorite);
+                const favSvg = ppFav.querySelector('svg');
+                if (item.favorite) {
+                    favSvg.setAttribute('fill', '#ffcc00');
+                    favSvg.style.stroke = '#ffcc00';
+                } else {
+                    favSvg.removeAttribute('fill');
+                    favSvg.style.stroke = '';
+                }
+                ppDetail.classList.remove('closing');
+                ppDetail.classList.remove('show');
+                $('#ppPrev').style.visibility = currentPreviewIdx > 0 ? 'visible' : 'hidden';
+                $('#ppNext').style.visibility = currentPreviewIdx < list.length - 1 ? 'visible' : 'hidden';
+                photoPreview.classList.remove('pp-ui-hidden');
+            }
+
+            function closePreview(skipHero) {
+                if (!photoPreview.classList.contains('show')) return;
+                const list = getDisplayList();
+                const p = currentPreviewIdx !== null ? list[currentPreviewIdx] : null;
+                const gridItem = p ? $('#photoGrid .photo-item[data-id="' + p.id + '"]') : null;
+                const rect = gridItem ? gridItem.getBoundingClientRect() : null;
+                if (ppVideoURL) { URL.revokeObjectURL(ppVideoURL);
+                    ppVideoURL = null;
+                    ppVideo.src = ''; }
+                ppVideo.pause();
+                currentPreviewIdx = null;
+                currentMediaItem = null;
+                resetScale();
+                ppDetail.classList.remove('closing');
+                ppDetail.classList.remove('show');
+                if (!skipHero && rect && rect.width > 0) {
+                    const el = p && p.type === 'video' ? ppVideo : ppImg;
+                    const ir = el.getBoundingClientRect();
+                    const s = Math.min(rect.width / ir.width, rect.height / ir.height);
+                    const tx = (rect.left + rect.width / 2) - (ir.left + ir.width / 2);
+                    const ty = (rect.top + rect.height / 2) - (ir.top + ir.height / 2);
+                    el.style.transition = 'transform .3s cubic-bezier(.4,0,1,1),opacity .25s ease';
+                    el.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+                    el.style.opacity = '0';
+                    photoPreview.classList.add('closing');
+                    const finish = () => {
+                        photoPreview.classList.remove('closing');
+                        photoPreview.classList.remove('show');
+                        photoPreview.classList.remove('pp-ui-hidden');
+                    };
+                    setTimeout(finish, 300);
+                    setTimeout(() => { el.style.transition = '';
+                        el.style.transform = '';
+                        el.style.opacity = ''; }, 400);
+                } else {
+                    animateHide(photoPreview, 'show');
+                    photoPreview.classList.remove('pp-ui-hidden');
+                }
+                if (clickTimer) { clearTimeout(clickTimer);
+                    clickTimer = null;
+                    isClickPending = false; }
+                isPinching = false;
+                touchMoved = false;
+            }
+
+            // ---- 预览手势交互（重写，优化双指缩放与滑动冲突） ----
+            function setupPreviewInteraction() {
+                if (!ppStage) return;
+
+                // 双击：图片切换 1x / 2x，视频切换播放/暂停
+                ppStage.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    if (clickTimer) { clearTimeout(clickTimer);
+                        clickTimer = null;
+                        isClickPending = false; }
+                    if (currentMediaItem && currentMediaItem.type === 'image') {
+                        if (currentScale === 1) {
+                            currentScale = 2;
+                            ppImg.style.transform = `scale(${currentScale})`;
+                        } else {
+                            currentScale = 1;
+                            ppImg.style.transform = '';
+                        }
+                    } else if (currentMediaItem && currentMediaItem.type === 'video') {
+                        if (ppVideo.paused) ppVideo.play();
+                        else ppVideo.pause();
+                    }
+                });
+
+                // 单击切换UI（使用定时器区分单击/双击）
+                ppStage.addEventListener('click', (e) => {
+                    if (e.target.closest('.pp-nav')) return;
+                    if (e.target.closest('.pp-top') || e.target.closest('.pp-bottom') || e.target.closest(
+                            '.pp-counter')) return;
+                    if (clickTimer) {
+                        clearTimeout(clickTimer);
+                        clickTimer = null;
+                        isClickPending = false;
+                        return;
+                    }
+                    isClickPending = true;
+                    clickTimer = setTimeout(() => {
+                        clickTimer = null;
+                        if (isClickPending) {
+                            isClickPending = false;
+                            if (isPinching) return;
+                            photoPreview.classList.toggle('pp-ui-hidden');
+                        }
+                    }, 280);
+                });
+
+                // 触摸开始：记录单指起点，判断双指
+                ppStage.addEventListener('touchstart', (e) => {
+                    touchStartTime = Date.now();
+                    touchMoved = false;
+                    if (e.touches.length === 2 && currentMediaItem && currentMediaItem.type === 'image') {
+                        // 双指缩放
+                        isPinching = true;
+                        if (clickTimer) { clearTimeout(clickTimer);
+                            clickTimer = null;
+                            isClickPending = false; }
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        initialPinchDistance = Math.sqrt(dx * dx + dy * dy);
+                        initialScale = currentScale;
+                        e.preventDefault();
+                    } else if (e.touches.length === 1) {
+                        // 单指记录起点
+                        ppStartX = e.touches[0].clientX;
+                        ppStartY = e.touches[0].clientY;
+                    }
+                }, { passive: false });
+
+                // 触摸移动：双指缩放 或 单指滑动
+                ppStage.addEventListener('touchmove', (e) => {
+                    if (isPinching && e.touches.length === 2 && currentMediaItem && currentMediaItem.type ===
+                        'image') {
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        let newScale = initialScale * (dist / initialPinchDistance);
+                        newScale = Math.min(3, Math.max(0.5, newScale));
+                        currentScale = newScale;
+                        ppImg.style.transform = `scale(${currentScale})`;
+                        e.preventDefault();
+                    } else if (e.touches.length === 1 && !isPinching) {
+                        const dx = e.touches[0].clientX - ppStartX;
+                        const dy = e.touches[0].clientY - ppStartY;
+                        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+                            touchMoved = true;
+                        }
+                    }
+                }, { passive: false });
+
+                // 触摸结束：处理单指滑动切换
+                ppStage.addEventListener('touchend', (e) => {
+                    if (isPinching) {
+                        isPinching = false;
+                        if (currentScale === 1) {
+                            ppImg.style.transform = '';
+                        }
+                        return;
+                    }
+                    // 如果移动距离足够，且时间较短，视为滑动
+                    if (touchMoved && Date.now() - touchStartTime < 500) {
+                        const dx = e.changedTouches[0].clientX - ppStartX;
+                        const dy = e.changedTouches[0].clientY - ppStartY;
+                        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                            if (dx < 0) $('#ppNext').onclick();
+                            else $('#ppPrev').onclick();
+                        }
+                    }
+                    touchMoved = false;
+                });
+
+                // 导航按钮阻止冒泡
+                $$('.pp-nav', ppStage).forEach(btn => {
+                    btn.addEventListener('click', (e) => e.stopPropagation());
+                    btn.addEventListener('dblclick', (e) => e.stopPropagation());
+                });
+                $$('.pp-top, .pp-bottom, .pp-counter', photoPreview).forEach(el => {
+                    el.addEventListener('click', (e) => e.stopPropagation());
+                    el.addEventListener('dblclick', (e) => e.stopPropagation());
+                });
+
+                // 桌面端鼠标滑动切换
+                let ppMouseX = 0;
+                ppStage.addEventListener('mousedown', (e) => { ppMouseX = e.clientX; });
+                ppStage.addEventListener('mouseup', (e) => {
+                    const dx = e.clientX - ppMouseX;
+                    if (Math.abs(dx) > 60) {
+                        if (dx < 0) $('#ppNext').onclick();
+                        else $('#ppPrev').onclick();
+                    }
+                });
+            }
+
+            // ---- 预览按钮事件 ----
+            $('#ppBack').onclick = closePreview;
+            $('#ppPrev').onclick = () => { if (currentPreviewIdx > 0) { if (ppVideoURL) { URL.revokeObjectURL(
+                        ppVideoURL);
+                    ppVideoURL = null;
+                    ppVideo.src = ''; }
+                    currentPreviewIdx--;
+                    renderPreview(-1); } };
+            $('#ppNext').onclick = () => { const list = getDisplayList(); if (currentPreviewIdx < list.length - 1) { if (
+                        ppVideoURL) { URL.revokeObjectURL(ppVideoURL);
+                        ppVideoURL = null;
+                        ppVideo.src = ''; }
+                    currentPreviewIdx++;
+                    renderPreview(1); } };
+
+            ppFav.onclick = (e) => {
+                e.stopPropagation();
+                const list = getDisplayList();
+                const p = list[currentPreviewIdx];
+                if (!p) return;
+                p.favorite = !p.favorite;
+                gridAnimate = false;
+                savePhotoData();
+                renderPreview();
+                refreshView();
+            };
+
+            $('#ppRotate').onclick = (e) => {
+                e.stopPropagation();
+                const list = getDisplayList();
+                const p = list[currentPreviewIdx];
+                if (!p || p.type !== 'image') { showAlert('仅支持旋转图片'); return; }
+                rotateImage(p.data, 90).then(newSrc => {
+                    gridAnimate = false;
+                    p.data = newSrc;
+                    p.thumbnail = newSrc;
+                    savePhotoData();
+                    ppImg.src = newSrc;
+                    renderPhotoGrid();
+                });
+            };
+
+            function rotateImage(dataUrl, deg) {
+                return new Promise((res) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const cv = document.createElement('canvas');
+                        const rad = deg * Math.PI / 180;
+                        cv.width = deg % 180 === 0 ? img.width : img.height;
+                        cv.height = deg % 180 === 0 ? img.height : img.width;
+                        const ctx = cv.getContext('2d');
+                        ctx.translate(cv.width / 2, cv.height / 2);
+                        ctx.rotate(rad);
+                        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+                        res(cv.toDataURL('image/jpeg', 0.92));
+                    };
+                    img.src = dataUrl;
+                });
+            }
+
+            $('#ppShare').onclick = (e) => { e.stopPropagation();
+                doShare('分享当前媒体'); };
+            $('#ppSlide').onclick = (e) => { e.stopPropagation(); const list = getDisplayList(); if (currentPreviewIdx !==
+                    null) startSlideshow(list[currentPreviewIdx].id); };
+            $('#ppDelete').onclick = (e) => {
+                e.stopPropagation();
+                const list = getDisplayList();
+                const p = list[currentPreviewIdx];
+                if (!p) return;
+                showConfirm('删除该媒体？', () => {
+                    const gridItem = $('#photoGrid .photo-item[data-id="' + p.id + '"]');
+                    if (gridItem) gridItem.classList.add('removing');
+                    const finish = () => {
+                        photoData = photoData.filter(x => x.id !== p.id);
+                        gridAnimate = false;
+                        savePhotoData();
+                        closePreview(true);
+                        refreshView();
+                    };
+                    setTimeout(finish, gridItem ? 290 : 0);
+                });
+            };
+            $('#ppSave').onclick = (e) => {
+                e.stopPropagation();
+                const list = getDisplayList();
+                const p = list[currentPreviewIdx];
+                if (!p) return;
+                downloadMedia(p);
+                showAlert('已保存媒体');
+            };
+
+            function downloadMedia(p) {
+                let url;
+                if (p.type === 'image') {
+                    url = p.data;
+                } else if (p.type === 'video') {
+                    url = URL.createObjectURL(p.data);
+                } else return;
+                const a = document.createElement('a');
+                a.href = url;
+                const ext = p.type === 'image' ? 'jpg' : 'mp4';
+                const d = new Date(p.date);
+                a.download = '相册_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d
+                    .getDate()).padStart(2, '0') + '_' + String(p.id).slice(-4) + '.' + ext;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                if (p.type === 'video') URL.revokeObjectURL(url);
+            }
+
+            $('#ppInfo').onclick = (e) => { e.stopPropagation();
+                showDetail(); };
+
+            function showDetail() {
+                const list = getDisplayList();
+                const p = list[currentPreviewIdx];
+                if (!p) return;
+                $('#dTime').innerText = new Date(p.date).toLocaleString();
+                $('#dFav').innerText = p.favorite ? '是' : '否';
+                $('#dId').innerText = '#' + String(p.id).slice(-6);
+                const type = p.type || 'image';
+                $('#dFmt').innerText = type === 'image' ? '图片' : '视频';
+                const size = p.data ? (p.data.size || p.data.length || 0) : 0;
+                $('#dFile').innerText = formatBytes(size);
+                $('#dSize').innerText = p.type === 'image' ? '计算中...' : '—';
+                if (p.type === 'image') {
+                    const img = new Image();
+                    img.onload = () => { $('#dSize').innerText = img.naturalWidth + ' × ' + img.naturalHeight; };
+                    img.src = p.data;
+                }
+                ppDetail.classList.remove('closing');
+                ppDetail.classList.add('show');
+                $$('#ppDetail .drow').forEach((r, i) => {
+                    r.style.animation = 'none';
+                    r.offsetHeight;
+                    r.style.animation = 'detailRowIn .3s ease both';
+                    r.style.animationDelay = (i * 60) + 'ms';
+                });
+            }
+
+            $('#dClose').onclick = () => animateHide(ppDetail, 'show');
+
+            function formatBytes(b) {
+                if (b < 1024) return b + ' B';
+                if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+                return (b / 1048576).toFixed(2) + ' MB';
+            }
+
+            setupPreviewInteraction();
+
+            // ============================================================
+            // 幻灯片（仅图片）
+            // ============================================================
+            let slideTimer = null;
+            let slideIdx = 0;
+            let slidePlaying = false;
+
+            function setSlideImg(src) {
+                slideImg.style.opacity = '0';
+                const list = getDisplayList().filter(p => p.type === 'image');
+                const counter = $('#slideCounter');
+                if (counter) counter.innerText = (slideIdx + 1) + ' / ' + list.length;
+                const im = new Image();
+
+                function show() {
+                    slideImg.src = src;
+                    slideImg.classList.remove('kbA', 'kbB');
+                    slideImg.classList.add(slideIdx % 2 === 0 ? 'kbA' : 'kbB');
+                    slideImg.style.opacity = '1';
+                    startProgressBar();
+                }
+                im.onload = show;
+                im.onerror = show;
+                im.src = src;
+            }
+
+            function startProgressBar() {
+                const bar = $('#slideProgressBar');
+                if (!bar) return;
+                bar.style.animation = 'none';
+                bar.offsetHeight;
+                bar.style.animation = 'slideBar ' + slideSpeed + 'ms linear forwards';
+                const progress = $('#slideProgress');
+                if (progress) progress.classList.toggle('paused', !slidePlaying);
+            }
+
+            function startSlideshow(startId) {
+                const list = getDisplayList().filter(p => p.type === 'image');
+                if (list.length === 0) { showAlert('没有图片可播放'); return; }
+                slideIdx = list.findIndex(p => p.id === startId);
+                if (slideIdx < 0) slideIdx = 0;
+                showOverlay(slideOverlay, 'show');
+                slidePlaying = true;
+                updatePlayIcon(true);
+                setSlideImg(list[slideIdx].data);
+                if (slideTimer) clearInterval(slideTimer);
+                slideTimer = setInterval(() => {
+                    const list2 = getDisplayList().filter(p => p.type === 'image');
+                    if (list2.length === 0) { stopSlideshow();
+                        animateHide(slideOverlay, 'show'); return; }
+                    slideIdx = (slideIdx + 1) % list2.length;
+                    setSlideImg(list2[slideIdx].data);
+                }, slideSpeed);
+            }
+
+            function stopSlideshow() {
+                if (slideTimer) { clearInterval(slideTimer);
+                    slideTimer = null; }
+                slidePlaying = false;
+                updatePlayIcon(false);
+            }
+
+            function updatePlayIcon(playing) {
+                const icon = slidePlay.querySelector('svg');
+                if (playing) {
+                    icon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+                } else {
+                    icon.innerHTML = '<path d="M5 3l14 9-14 9V3z"/>';
+                }
+            }
+
+            $('#slideClose').onclick = () => { stopSlideshow();
+                animateHide(slideOverlay, 'show'); };
+            slidePlay.onclick = () => {
+                if (slidePlaying) {
+                    stopSlideshow();
+                    const progress = $('#slideProgress');
+                    if (progress) progress.classList.add('paused');
+                } else {
+                    const list = getDisplayList().filter(p => p.type === 'image');
+                    if (list.length === 0) { showAlert('没有图片'); return; }
+                    slidePlaying = true;
+                    updatePlayIcon(true);
+                    const progress = $('#slideProgress');
+                    if (progress) progress.classList.remove('paused');
+                    startProgressBar();
+                    if (slideTimer) clearInterval(slideTimer);
+                    slideTimer = setInterval(() => {
+                        const list2 = getDisplayList().filter(p => p.type === 'image');
+                        if (list2.length === 0) { stopSlideshow();
+                            animateHide(slideOverlay, 'show'); return; }
+                        slideIdx = (slideIdx + 1) % list2.length;
+                        setSlideImg(list2[slideIdx].data);
+                    }, slideSpeed);
+                }
+            };
+            $('#slidePrev').onclick = () => { const list = getDisplayList().filter(p => p.type === 'image'); if (list
+                    .length === 0) return;
+                slideIdx = (slideIdx - 1 + list.length) % list.length;
+                setSlideImg(list[slideIdx].data); };
+            $('#slideNext').onclick = () => { const list = getDisplayList().filter(p => p.type === 'image'); if (list
+                    .length === 0) return;
+                slideIdx = (slideIdx + 1) % list.length;
+                setSlideImg(list[slideIdx].data); };
+            slideImg.onclick = () => slidePlay.onclick();
+
+            // ============================================================
+            // 排序 & 速度
+            // ============================================================
+            function updateSortDesc() {
+                const el = $('#sortDesc');
+                if (el) el.innerText = sortNewest ? '最新在前' : '最旧在前';
+            }
+
+            function updateSlideSpeedDesc() {
+                const el = $('#slideSpeedDesc');
+                if (!el) return;
+                const m = { '1500': '快速（1.5秒）', '2500': '标准（2.5秒）', '4000': '慢速（4秒）' };
+                el.innerText = m[slideSpeed] || '标准（2.5秒）';
+            }
+
+            $('#sortItem').onclick = (e) => { e.stopPropagation();
+                openPicker('sort'); };
+            $('#slideSpeedItem').onclick = (e) => { e.stopPropagation();
+                openPicker('speed'); };
+
+            function openPicker(mode) {
+                const title = $('#sortTitle');
+                if (title) title.innerText = mode === 'speed' ? '幻灯片速度' : '默认排序方式';
+                sortList.innerHTML = '';
+                const options = mode === 'speed' ?
+                    [{ k: 1500, n: '快速（1.5秒）' }, { k: 2500, n: '标准（2.5秒）' }, { k: 4000, n: '慢速（4秒）' }] :
+                    [{ k: true, n: '最新在前' }, { k: false, n: '最旧在前' }];
+                options.forEach(o => {
+                    const b = document.createElement('div');
+                    b.className = 'sort-list-item';
+                    const selected = mode === 'speed' ? (o.k === slideSpeed) : (o.k === sortNewest);
+                    b.innerHTML =
+                        `<div class="sli-label">${o.n}</div><div class="sli-check">${selected ? '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>' : ''}</div>`;
+                    b.onclick = (e) => {
+                        e.stopPropagation();
+                        if (mode === 'speed') { slideSpeed = o.k;
+                            saveSettings();
+                            updateSlideSpeedDesc(); } else { sortNewest = o.k;
+                            gridAnimate = false;
+                            saveSettings();
+                            updateSortDesc();
+                            refreshView(); }
+                        animateHide(sortOverlay, 'show');
+                    };
+                    sortList.appendChild(b);
+                });
+                showOverlay(sortOverlay, 'show');
+            }
+
+            // ============================================================
+            // 键盘快捷键
+            // ============================================================
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { tapBack(); return; }
+                if (photoPreview.classList.contains('show')) {
+                    if (e.key === 'ArrowLeft') { $('#ppPrev').onclick();
+                        e.preventDefault(); } else if (e.key === 'ArrowRight') { $('#ppNext').onclick();
+                        e.preventDefault(); }
+                    return;
+                }
+                if (slideOverlay.classList.contains('show')) {
+                    if (e.key === 'ArrowLeft') { $('#slidePrev').onclick();
+                        e.preventDefault(); } else if (e.key === 'ArrowRight') { $('#slideNext').onclick();
+                        e.preventDefault(); } else if (e.key === ' ') { e.preventDefault();
+                        slidePlay.onclick(); }
+                }
+            });
+
+            function tapBack() {
+                if (slideOverlay.classList.contains('show')) { stopSlideshow();
+                    animateHide(slideOverlay, 'show'); return true; }
+                if (ppDetail.classList.contains('show')) { animateHide(ppDetail, 'show'); return true; }
+                if (photoPreview.classList.contains('show')) { closePreview(); return true; }
+                for (let i = 0; i < allOverlays.length; i++) {
+                    if (allOverlays[i].classList.contains('show')) { animateHide(allOverlays[i], 'show'); return true; }
+                }
+                if (settingsOverlay.classList.contains('open')) { closeSettings(); return true; }
+                if (isSelectMode) { setSelectMode(false);
+                    refreshView(); return true; }
+                return false;
+            }
+            window.__damiTapBack = tapBack;
+
+            // ============================================================
+            // 窗口适配
+            // ============================================================
+            let resizeTimer = null;
+            window.addEventListener('resize', () => {
+                if (resizeTimer) clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    positionIndicator();
+                }, 200);
+            });
+
+            // ============================================================
+            // 启动
+            // ============================================================
+            updateSortDesc();
+            updateSlideSpeedDesc();
+
+            (async function init() {
+                try {
+                    await loadPhotoData();
+                    renderAlbum();
+                    console.log('📸 气宇相册 v1.6 启动成功');
+                    console.log('📊 媒体数:', photoData.length);
+                    console.log('💾 存储引擎:', db ? 'IndexedDB' : 'localStorage (降级)');
+                } catch (e) {
+                    console.error('初始化失败', e);
+                    showFatalError();
+                }
+            })();
+
+            window.__album = { photoData, refreshView, savePhotoData, openSettings, closeSettings };
+
+        })();
+    </script>
+<script src="qiao.js"></script>
+</body>
+</html>

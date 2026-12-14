@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>启动qiyuOS</title>
+    <style>
+        :root {
+            --bg: #000000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-family: 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            cursor: default;
+            transform: translateY(-7vh);
+        }
+
+        /* ---- 粒子背景（极简克制） ---- */
+        .particles {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: floatUp linear infinite;
+            opacity: 0;
+        }
+        @keyframes floatUp {
+            0% {
+                transform: translateY(110vh) scale(0);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.55;
+            }
+            40% {
+                opacity: 0.22;
+            }
+            75% {
+                opacity: 0.06;
+            }
+            100% {
+                transform: translateY(-15vh) scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        /* ---- 光晕环（大幅收敛） ---- */
+        .glow-ring {
+            position: absolute;
+            width: 0px;
+            height: 0px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            border: 1.5px solid rgba(255, 180, 80, 0.35);
+            box-shadow:
+                0 0 12px 4px rgba(255, 160, 50, 0.18),
+                0 0 30px 10px rgba(255, 110, 170, 0.1),
+                0 0 50px 18px rgba(170, 80, 240, 0.06),
+                inset 0 0 14px 3px rgba(255, 200, 120, 0.1);
+            animation: ringPulse 3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+            animation-play-state: paused;
+        }
+        .glow-ring.fire {
+            animation-play-state: running;
+        }
+        @keyframes ringPulse {
+            0% {
+                width: 16px;
+                height: 16px;
+                opacity: 0;
+            }
+            35% {
+                width: 180px;
+                height: 180px;
+                opacity: 0.6;
+            }
+            60% {
+                width: 140px;
+                height: 140px;
+                opacity: 0.35;
+            }
+            80% {
+                width: 220px;
+                height: 220px;
+                opacity: 0.15;
+            }
+            100% {
+                width: 300px;
+                height: 300px;
+                opacity: 0;
+            }
+        }
+
+        .glow-ring-2 {
+            position: absolute;
+            width: 0px;
+            height: 0px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            border: 1px solid rgba(120, 200, 255, 0.3);
+            box-shadow:
+                0 0 14px 5px rgba(80, 175, 255, 0.16),
+                0 0 32px 12px rgba(240, 90, 190, 0.08),
+                0 0 55px 20px rgba(190, 70, 250, 0.05);
+            animation: ringPulse2 3.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+            animation-play-state: paused;
+        }
+        .glow-ring-2.fire {
+            animation-play-state: running;
+        }
+        @keyframes ringPulse2 {
+            0% {
+                width: 8px;
+                height: 8px;
+                opacity: 0;
+            }
+            30% {
+                width: 200px;
+                height: 200px;
+                opacity: 0.55;
+            }
+            55% {
+                width: 155px;
+                height: 155px;
+                opacity: 0.3;
+            }
+            75% {
+                width: 260px;
+                height: 260px;
+                opacity: 0.12;
+            }
+            100% {
+                width: 360px;
+                height: 360px;
+                opacity: 0;
+            }
+        }
+
+        /* ---- 文字容器 ---- */
+        .logo-text {
+            position: relative;
+            z-index: 10;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            text-align: center;
+        }
+
+        /* DAMI 阶段 */
+        .logo-text.dami {
+            font-size: clamp(52px, 11vw, 82px);
+            color: #ffffff;
+            text-shadow:
+                0 0 6px rgba(255, 255, 255, 0.4),
+                0 0 18px rgba(255, 255, 255, 0.15),
+                0 0 35px rgba(200, 210, 255, 0.07);
+            animation: damiGlow 3s ease-in-out infinite alternate;
+            opacity: 1;
+            transform: scale(1);
+        }
+        @keyframes damiGlow {
+            0% {
+                text-shadow:
+                    0 0 5px rgba(255, 255, 255, 0.3),
+                    0 0 16px rgba(255, 255, 255, 0.12),
+                    0 0 30px rgba(200, 210, 255, 0.05);
+            }
+            100% {
+                text-shadow:
+                    0 0 9px rgba(255, 255, 255, 0.5),
+                    0 0 24px rgba(255, 255, 255, 0.2),
+                    0 0 42px rgba(200, 210, 255, 0.1);
+            }
+        }
+
+        .logo-text.dami.exit {
+            animation: damiExit 0.75s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+        }
+        @keyframes damiExit {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0px);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.2);
+                filter: blur(16px);
+            }
+        }
+
+        /* qiyuOS 阶段 */
+        .logo-text.qiyuos {
+            font-size: clamp(40px, 9vw, 68px);
+            background: linear-gradient(135deg,
+                    #ff6b6b,
+                    #feca57,
+                    #ff9ff3,
+                    #54a0ff,
+                    #5f27cd,
+                    #48dbfb,
+                    #ff6b6b);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            animation: qiyuosRainbow 7s ease-in-out infinite,
+                qiyuosBreathe 5s ease-in-out infinite;
+            filter: drop-shadow(0 0 8px rgba(255, 150, 80, 0.3)) drop-shadow(0 0 20px rgba(255, 100, 180, 0.2)) drop-shadow(0 0 38px rgba(170, 70, 250, 0.12));
+            opacity: 0;
+            transform: scale(0.25);
+            position: absolute;
+        }
+        .logo-text.qiyuos.enter {
+            animation: qiyuosEnter 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+                qiyuosRainbow 7s ease-in-out infinite 0.9s,
+                qiyuosBreathe 5s ease-in-out infinite 0.9s;
+        }
+        @keyframes qiyuosEnter {
+            0% {
+                opacity: 0;
+                transform: scale(0.15) rotate(-10deg);
+                filter: drop-shadow(0 0 0px transparent) drop-shadow(0 0 0px transparent) drop-shadow(0 0 0px transparent) blur(10px);
+            }
+            45% {
+                opacity: 1;
+                transform: scale(1.12) rotate(1.5deg);
+                filter: drop-shadow(0 0 10px rgba(255, 150, 80, 0.5)) drop-shadow(0 0 28px rgba(255, 100, 180, 0.35)) drop-shadow(0 0 50px rgba(170, 70, 250, 0.2)) blur(0px);
+            }
+            65% {
+                transform: scale(0.9) rotate(-0.4deg);
+            }
+            82% {
+                transform: scale(1.03) rotate(0.15deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+                filter: drop-shadow(0 0 8px rgba(255, 150, 80, 0.3)) drop-shadow(0 0 20px rgba(255, 100, 180, 0.2)) drop-shadow(0 0 38px rgba(170, 70, 250, 0.12)) blur(0px);
+            }
+        }
+        @keyframes qiyuosRainbow {
+            0% {
+                background-position: 0% 50%;
+            }
+            20% {
+                background-position: 100% 0%;
+            }
+            40% {
+                background-position: 100% 100%;
+            }
+            60% {
+                background-position: 0% 100%;
+            }
+            80% {
+                background-position: 0% 0%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        @keyframes qiyuosBreathe {
+            0%,
+            100% {
+                filter: drop-shadow(0 0 8px rgba(255, 150, 80, 0.3)) drop-shadow(0 0 20px rgba(255, 100, 180, 0.2)) drop-shadow(0 0 38px rgba(170, 70, 250, 0.12));
+            }
+            50% {
+                filter: drop-shadow(0 0 14px rgba(255, 170, 70, 0.45)) drop-shadow(0 0 32px rgba(255, 130, 195, 0.3)) drop-shadow(0 0 55px rgba(190, 80, 250, 0.2));
+            }
+        }
+
+        /* ---- 底部文案 ---- */
+        .bottom-slogan {
+            position: absolute;
+            bottom: clamp(45px, 9vh, 90px);
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .bottom-slogan .slogan-line {
+            font-size: clamp(10px, 2vw, 14px);
+            letter-spacing: 0.06em;
+            color: rgba(255, 255, 255, 0.45);
+            text-align: center;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-weight: 400;
+        }
+        .bottom-slogan .slogan-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .bottom-slogan .slogan-line.powered {
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: clamp(11px, 2.3vw, 15px);
+            letter-spacing: 0.07em;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.18);
+        }
+
+        @media (max-width: 480px) {
+            .logo-text.dami {
+                font-size: clamp(44px, 13vw, 64px);
+            }
+            .logo-text.qiyuos {
+                font-size: clamp(32px, 10vw, 48px);
+            }
+            .glow-ring {
+                border-width: 1px;
+            }
+            .glow-ring-2 {
+                border-width: 0.8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stage" id="stage">
+        <div class="particles" id="particlesContainer"></div>
+
+        <div class="glow-ring" id="glowRing"></div>
+        <div class="glow-ring-2" id="glowRing2"></div>
+
+        <div class="logo-text dami" id="damiText">DAMI</div>
+        <div class="logo-text qiyuos" id="qiyuosText">qiyuOS</div>
+
+        <div class="bottom-slogan" id="bottomSlogan">
+            <span class="slogan-line" data-index="0"> </span>
+            <span class="slogan-line" data-index="1"> </span>
+            <span class="slogan-line" data-index="2"> </span>
+            <span class="slogan-line powered" data-index="3">Powered by OpenqiyuOS</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const stage = document.getElementById('stage');
+            const damiText = document.getElementById('damiText');
+            const qiyuosText = document.getElementById('qiyuosText');
+            const glowRing = document.getElementById('glowRing');
+            const glowRing2 = document.getElementById('glowRing2');
+            const particlesContainer = document.getElementById('particlesContainer');
+            const bottomSlogan = document.getElementById('bottomSlogan');
+            const sloganLines = bottomSlogan.querySelectorAll('.slogan-line');
+
+            const particleColors = [
+                '#ff6b6b', '#feca57', '#ff9ff3', '#54a0ff',
+                '#5f27cd', '#48dbfb', '#ffffff', '#ffb347',
+                '#ff7eb3', '#7afcff'
+            ];
+
+            function createParticles(count) {
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < count; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    const size = Math.random() * 2.2 + 0.8;
+                    particle.style.width = size + 'px';
+                    particle.style.height = size + 'px';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.bottom = -(Math.random() * 35 + 5) + 'px';
+                    particle.style.backgroundColor = particleColors[
+                        Math.floor(Math.random() * particleColors.length)
+                    ];
+                    particle.style.animationDuration = (Math.random() * 10 + 8) + 's';
+                    particle.style.animationDelay = (Math.random() * 12) + 's';
+                    fragment.appendChild(particle);
+                }
+                particlesContainer.appendChild(fragment);
+            }
+            createParticles(22);
+
+            setInterval(() => {
+                const existing = particlesContainer.querySelectorAll('.particle');
+                if (existing.length < 40) {
+                    createParticles(6);
+                }
+                if (existing.length > 55) {
+                    for (let i = 0; i < 6; i++) {
+                        if (existing[i]) existing[i].remove();
+                    }
+                }
+            }, 10000);
+
+            let timelineStarted = false;
+            let sloganTimer = null;
+            let highlightInterval = null;
+            let highlightDelayTimer = null;
+
+            // 清除标语相关的所有定时器和轮播
+            function clearSloganEffects() {
+                if (sloganTimer) {
+                    clearTimeout(sloganTimer);
+                    sloganTimer = null;
+                }
+                if (highlightInterval) {
+                    clearInterval(highlightInterval);
+                    highlightInterval = null;
+                }
+                if (highlightDelayTimer) {
+                    clearTimeout(highlightDelayTimer);
+                    highlightDelayTimer = null;
+                }
+                sloganLines.forEach(line => {
+                    line.style.opacity = '';
+                    line.style.transform = '';
+                    line.style.transition = '';
+                });
+            }
+
+            // 底部标语顺序出现 + 轮播高亮（与原逻辑一致）
+            function showSlogansSequentially() {
+                clearSloganEffects(); // 清除之前的标语动画，避免重复
+                const lines = Array.from(sloganLines);
+                lines.forEach(line => line.classList.remove('visible'));
+
+                let delay = 500;
+                lines.forEach((line, index) => {
+                    setTimeout(() => {
+                        line.classList.add('visible');
+                    }, delay + index * 1000);
+                });
+
+                const totalLines = lines.length;
+                let currentHighlight = totalLines - 1;
+
+                highlightDelayTimer = setTimeout(() => {
+                    lines.forEach(l => {
+                        l.style.transition = 'all 1.2s ease';
+                    });
+                    const firstHighlight = lines[currentHighlight];
+                    firstHighlight.style.opacity = '1';
+                    firstHighlight.style.transform = 'translateY(-2px)';
+                    
+                    highlightInterval = setInterval(() => {
+                        lines.forEach(l => {
+                            l.style.opacity = '0.45';
+                            l.style.transform = 'translateY(0)';
+                        });
+                        const hl = lines[currentHighlight];
+                        hl.style.opacity = '1';
+                        hl.style.transform = 'translateY(-2px)';
+                        currentHighlight = (currentHighlight + 1) % totalLines;
+                    }, 4500);
+                }, delay + totalLines * 1000 + 2000);
+            }
+
+            // 核心动画时间线
+            function startTimeline() {
+                if (timelineStarted) return;
+                timelineStarted = true;
+
+                // 阶段1: DAMI 展示，光晕约0.8s后触发
+                setTimeout(() => {
+                    glowRing.classList.add('fire');
+                }, 800);
+
+                // 开机后2秒弹出底部标语
+                sloganTimer = setTimeout(() => {
+                    showSlogansSequentially();
+                }, 2000);
+
+                // 阶段2: DAMI退场 + qiyuOS入场（5s触发退场）
+                setTimeout(() => {
+                    damiText.classList.add('exit');
+
+                    setTimeout(() => {
+                        damiText.style.display = 'none';
+                        damiText.classList.remove('exit');
+
+                        qiyuosText.classList.add('enter');
+                        glowRing2.classList.add('fire');
+                    }, 700);
+                }, 5000);
+            }
+
+            function init() {
+                damiText.style.display = '';
+                damiText.style.opacity = '1';
+                damiText.style.transform = 'scale(1)';
+                damiText.classList.remove('exit');
+                qiyuosText.classList.remove('enter');
+                qiyuosText.style.opacity = '0';
+                qiyuosText.style.transform = 'scale(0.25)';
+                glowRing.classList.remove('fire');
+                glowRing2.classList.remove('fire');
+                sloganLines.forEach(l => {
+                    l.classList.remove('visible');
+                    l.style.opacity = '';
+                    l.style.transform = '';
+                    l.style.transition = '';
+                });
+                timelineStarted = false;
+                if (sloganTimer) clearTimeout(sloganTimer);
+                if (highlightInterval) clearInterval(highlightInterval);
+                if (highlightDelayTimer) clearTimeout(highlightDelayTimer);
+                setTimeout(startTimeline, 350);
+            }
+
+            // 监听页面可见性，恢复时重置动画
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && !timelineStarted) {
+                    init();
+                }
+            });
+
+            // 已完全删除点击跳过/重播的监听器，点击屏幕无任何动作
+
+            // ---------- 16秒后自动跳转 (总开机时长改为16秒) ----------
+            let hasNavigated = false;
+            let autoJumpTimer = null;
+            function scheduleAutoJump() {
+                if (autoJumpTimer) return;
+                autoJumpTimer = setTimeout(() => {
+                    if (!hasNavigated) {
+                        hasNavigated = true;
+                        console.log('⏰ 16秒时间到');
+                        window.location.href = '锁屏.html';
+                    }
+                }, 16000);  // 原10秒，现改为16秒，qiyuOS显示时间增加6秒
+            }
+            scheduleAutoJump();
+
+            // 启动动画
+            init();
+
+            console.log('%c✨ 启动qiyuOS %c| %c底部标语2秒弹出，qiyuOS显示时长增加6秒，16秒后自动跳转',
+                'color:#feca57;font-size:13px;', '', 'color:#aaa;');
+            console.log('%cPowered by OpenqiyuOS',
+                'color:#48dbfb;font-weight:bold;font-size:13px;');
+        })();
+    </script>
+</body>
+</html>

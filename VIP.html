@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="qi-bat-unavailable">
+<head>
+<style id="qiBatStateStyle">
+html.qi-bat-unavailable .battery-text,
+html.qi-bat-unavailable .music-battery-text,
+html.qi-bat-unavailable .lock-battery-text,
+html.qi-bat-unavailable .qi-bat-hero-text span{display:none!important}
+html.qi-bat-unavailable .charging-icon,
+html.qi-bat-unavailable #chargingIcon,
+html.qi-bat-unavailable #musicChargingIcon{display:none!important}
+html.qi-bat-unavailable .battery-level,
+html.qi-bat-unavailable .music-battery-level,
+html.qi-bat-unavailable .lock-battery-level{width:22px!important}
+html.qi-bat-unavailable .qi-bat-liquid{width:calc(100% - 12px)!important}
+html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
+</style>
+<script>
+(function(){
+ var T='电池信息暂不可用';
+ window.QI_BAT_OK=false; window.QI_BAT_TEXT=T;
+ window.qiBatFallback=function(){
+  window.QI_BAT_OK=false;
+  document.documentElement.classList.add('qi-bat-unavailable');
+  ['batteryLevel','musicBatteryLevel','lockBatteryLevel'].forEach(function(id){
+   var e=document.getElementById(id);if(!e)return;
+   e.style.setProperty('width','22px','important');
+   e.classList.remove('low','charging','saver');
+   e.style.setProperty('background','var(--qi-solid,#333)','important');
+  });
+  ['batteryIcon','musicBatteryIcon','lockBatteryIcon'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.classList.remove('low');
+  });
+  var lq=document.getElementById('qiBatLiquid');if(lq)lq.style.setProperty('width','calc(100% - 12px)','important');
+  var st=document.getElementById('qiBatState');if(st)st.textContent=T;
+  var h=document.getElementById('qiBatHint');if(h){h.textContent=T;h.style.display=''}
+  var sw=document.getElementById('batteryPercentSwitch');if(sw){sw.classList.add('off');sw.style.pointerEvents='none';sw.style.opacity='.45'}
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+  if(typeof window.QiOS_updateBatteryUI==='function'){try{window.QiOS_updateBatteryUI()}catch(e){}}
+ };
+ window.qiBatOk=function(){
+  window.QI_BAT_OK=true;document.documentElement.classList.remove('qi-bat-unavailable');
+  var h=document.getElementById('qiBatHint');if(h)h.textContent='在状态栏电池图标内显示剩余电量百分比。';
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+ };
+ window.QiOS_applyBatteryPercent=function(){
+  var on=true,ok=window.QI_BAT_OK!==false;
+  try{var s=JSON.parse(localStorage.getItem("damiSettings")||"{}");on=s.showBatteryPercent!==false}catch(e){}
+  ['batteryText','musicBatteryText','lockBatteryText'].forEach(function(id){var t=document.getElementById(id);if(t)t.style.display=(ok&&on)?'':'none'});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){window.QiOS_applyBatteryPercent()},{once:true});
+ function boot(){
+  if(!navigator.getBattery){window.qiBatFallback();return}
+  try{
+   navigator.getBattery().then(function(b){
+    if(!b||typeof b.level!=='number'||!isFinite(b.level)||b.level<0||b.level>1){window.qiBatFallback();return}
+    window.qiBatOk();
+   })['catch'](function(){window.qiBatFallback()});
+  }catch(e){window.qiBatFallback()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+ window.addEventListener('unhandledrejection',function(e){e.preventDefault();if(window.qiBatFallback)window.qiBatFallback()});
+
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>充值中心·qiyuOS</title>
+<style>
+:root {
+--bg: #f0f0f6;
+--card-bg: rgba(255, 255, 255, 0.28);
+--card-border: rgba(255, 255, 255, 0.45);
+--card-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+--text: #1a1a20;
+--text-secondary: #555;
+--modal-bg: rgba(255, 255, 255, 0.35);
+--modal-blur: blur(18px);
+--overlay-bg: rgba(0, 0, 0, 0.08);
+--overlay-blur: blur(4px);
+--golden-border: #d4a848;
+--font: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+body {
+font-family: var(--font); background: #101018; min-height: 100vh;
+display: flex; justify-content: center; align-items: center;
+color: var(--text); user-select: none; -webkit-user-select: none;
+overflow-x: hidden;
+}
+.phone {
+width: 375px; height: 667px; border-radius: 38px; overflow: hidden;
+position: relative; background: #f0f0f6; padding: 0;
+box-shadow: 0 0 100px #0008;
+opacity: 0; transform: scale(0.8);
+animation: phoneEnter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+transition: width 0.3s, height 0.3s, border-radius 0.3s;
+}
+.phone.fullscreen-adaptive { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+@keyframes phoneEnter { to { opacity: 1; transform: scale(1); } }
+body.no-anim .phone { animation: none; opacity: 1; transform: scale(1); }
+body.no-anim * { animation: none !important; }
+.app-container {
+width: 100%; height: 100%; display: flex; flex-direction: column;
+padding-top: 44px; padding-bottom: 50px; box-sizing: border-box; overflow: hidden;
+}
+.gesture-bar {
+position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+width: 120px; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.25);
+z-index: 999 !important; cursor: pointer; transition: width 0.2s ease, background 0.2s ease;
+-webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.gesture-bar::after { content: ''; position: absolute; top: 4px; left: 0; right: 0; height: 20px; }
+.gesture-bar:active { width: 140px; background: rgba(0, 0, 0, 0.4); }
+.fixed-header { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 15px; }
+.title {
+text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 2px;
+background: linear-gradient(135deg, #d4a848, #f0d060, #c9973a);
+-webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-top: 4px;
+}
+.subtitle { text-align: center; font-size: 10px; color: var(--text-secondary); letter-spacing: 2px; margin-bottom: 4px; }
+.user-panel {
+background: var(--card-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+border: 1px solid var(--card-border); border-radius: 18px; box-shadow: var(--card-shadow);
+padding: 12px 14px; display: flex; align-items: center; gap: 12px; font-size: 13px;
+}
+.user-avatar {
+width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+background: linear-gradient(135deg, #d4a848, #f0d060);
+display: flex; align-items: center; justify-content: center;
+font-size: 22px; box-shadow: 0 2px 8px rgba(212,168,72,0.3);
+}
+.user-info { flex: 1; }
+.user-name { font-weight: 700; font-size: 14px; color: #1a1a20; }
+.user-uid { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.user-crystal {
+display: flex; align-items: center; gap: 4px; padding: 4px 10px;
+border-radius: 18px; background: rgba(212,168,72,0.12); font-weight: 700;
+font-size: 13px; color: #8b6914;
+}
+.crystal-icon { font-size: 16px; }
+.tab-bar { display: flex; gap: 6px; padding: 0 15px; margin-top: 4px; }
+.tab-btn {
+flex: 1; padding: 8px 0; text-align: center; font-size: 12px; font-weight: 600;
+border-radius: 18px; cursor: pointer; transition: all 0.2s ease;
+background: rgba(0,0,0,0.04); color: #666; border: 1px solid transparent;
+}
+.tab-btn.active { background: rgba(212,168,72,0.15); color: #8b6914; border-color: rgba(212,168,72,0.3); }
+.tab-btn:active { transform: scale(0.96); }
+.package-list {
+flex: 1; overflow-y: auto; padding: 8px 15px 10px;
+display: flex; flex-direction: column; gap: 8px;
+}
+.package-list::-webkit-scrollbar { width: 0; }
+.pkg-card {
+background: var(--card-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+border: 1px solid var(--card-border); border-radius: 16px; box-shadow: var(--card-shadow);
+padding: 14px; display: flex; align-items: center; gap: 12px;
+cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden;
+}
+.pkg-card:active { transform: scale(0.97); }
+.pkg-card.soldout { opacity: 0.75; }
+.pkg-card::after {
+content: ''; position: absolute; right: -20px; top: -20px;
+width: 80px; height: 80px; border-radius: 50%;
+background: rgba(212,168,72,0.06); pointer-events: none;
+}
+.pkg-icon {
+width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+display: flex; align-items: center; justify-content: center; font-size: 26px;
+box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.pkg-icon.crystal-gold { background: linear-gradient(135deg, #fff9e6, #ffeeba); }
+.pkg-icon.crystal-blue { background: linear-gradient(135deg, #e6f0ff, #b8d4ff); }
+.pkg-icon.crystal-purple { background: linear-gradient(135deg, #f3e6ff, #d4b8ff); }
+.pkg-icon.crystal-pink { background: linear-gradient(135deg, #ffe6f0, #ffb8d4); }
+.pkg-icon.crystal-green { background: linear-gradient(135deg, #e6ffe6, #b8ffb8); }
+.pkg-icon.crystal-red { background: linear-gradient(135deg, #ffe6e6, #ffb8b8); }
+.pkg-info { flex: 1; min-width: 0; }
+.pkg-name { font-weight: 700; font-size: 14px; color: #1a1a20; }
+.pkg-desc { font-size: 11px; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+.pkg-right { text-align: right; flex-shrink: 0; }
+.pkg-price { font-weight: 700; font-size: 16px; color: #c0392b; }
+.pkg-price.soldout-price { color: #999; font-size: 14px; }
+.pkg-price .yen { font-size: 12px; }
+.pkg-bonus {
+display: inline-block; padding: 2px 8px; border-radius: 10px;
+font-size: 10px; font-weight: 600; margin-top: 4px;
+background: rgba(212,168,72,0.15); color: #8b6914;
+}
+.pkg-bonus.soldout-badge { background: rgba(0,0,0,0.08); color: #777; }
+.modal-overlay {
+position: absolute; inset: 0; background: var(--overlay-bg); backdrop-filter: var(--overlay-blur);
+-webkit-backdrop-filter: var(--overlay-blur); z-index: 9999; display: flex; align-items: center;
+justify-content: center; animation: overlayIn 0.25s ease; border-radius: 38px; overflow: hidden;
+}
+.phone.fullscreen-adaptive .modal-overlay { border-radius: 0; }
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-dialog {
+background: var(--modal-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur);
+border-radius: 22px; padding: 26px 22px 20px; width: 310px; max-width: 88%; max-height: 80vh;
+overflow-y: auto; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+border: 1px solid rgba(255,255,255,0.6); animation: modalPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+position: relative; color: var(--text);
+}
+@keyframes modalPop { from { opacity: 0; transform: scale(0.8) translateY(30px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.modal-dialog.modal-golden {
+border: 2px solid var(--golden-border);
+box-shadow: 0 0 40px rgba(212,168,72,0.3), 0 10px 30px rgba(0,0,0,0.12);
+}
+.modal-close {
+position: absolute; top: 10px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+background: rgba(0,0,0,0.06); border: none; color: #444; font-size: 18px; cursor: pointer;
+display: flex; align-items: center; justify-content: center; z-index: 10; transition: all 0.2s;
+padding: 0; line-height: 1; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.modal-close:active { transform: scale(0.9); }
+.pay-title { font-size: 16px; font-weight: 700; letter-spacing: 1px; color: #1a1a20; margin-bottom: 4px; }
+.pay-pkg-name { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; }
+.pay-qr-wrapper {
+background: #fff; border-radius: 14px; padding: 16px; display: inline-block;
+box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 12px;
+border: 1px solid rgba(212,168,72,0.2);
+}
+.pay-qr-wrapper canvas { display: block; }
+.pay-price-display { font-size: 22px; font-weight: 700; color: #c0392b; margin-bottom: 4px; }
+.pay-price-display .yen { font-size: 14px; }
+.pay-hint { font-size: 11px; color: #999; line-height: 1.5; margin-bottom: 14px; }
+.service-disabled-box {
+background: rgba(255, 255, 255, 0.9);
+border: 2px solid #ff9500;
+border-radius: 16px;
+padding: 16px 20px;
+margin-bottom: 16px;
+text-align: center;
+box-shadow: 0 4px 16px rgba(255, 149, 0, 0.2);
+}
+.service-disabled-box .disabled-icon { font-size: 32px; margin-bottom: 8px; }
+.service-disabled-box .disabled-text { font-size: 15px; font-weight: 700; color: #ff9500; }
+.service-disabled-box .disabled-sub { font-size: 11px; color: #999; margin-top: 4px; }
+.redeem-input {
+width: 100%; padding: 12px 15px; border-radius: 14px;
+border: 1px solid rgba(212,168,72,0.3);
+background: rgba(0,0,0,0.04);
+font-size: 14px; text-align: center; margin: 12px 0 8px; outline: none;
+-webkit-user-select: text; user-select: text;
+}
+.redeem-input:focus { border-color: #d4a848; background: rgba(212,168,72,0.06); }
+.redeem-btn {
+width: 100%; padding: 12px 0; border-radius: 14px; border: none;
+background: linear-gradient(135deg, #d4a848, #f0d060);
+color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+transition: transform 0.2s;
+}
+.redeem-btn:active { transform: scale(0.97); }
+.redeem-hint { font-size: 11px; color: #999; margin-top: 8px; line-height: 1.6; }
+.redeem-success { color: #34c759; font-size: 14px; font-weight: 700; margin: 8px 0; }
+.redeem-error { color: #ff3b30; font-size: 13px; margin: 8px 0; }
+.redeem-entry-btn {
+position: absolute; top: 52px; right: 56px;
+width: 34px; height: 34px; border-radius: 50%;
+background: rgba(0,0,0,0.07); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+color: #333; font-size: 16px; border: 1px solid rgba(255,255,255,0.4);
+cursor: pointer; z-index: 20; display: flex; align-items: center; justify-content: center;
+transition: transform 0.2s; opacity: 0.7;
+}
+.redeem-entry-btn:active { transform: scale(1.8); }
+.status-bar {
+height: 44px; display: flex; justify-content: space-between; align-items: center;
+padding: 0 22px; font-size: 14px; font-weight: 500; background: transparent;
+position: absolute; top: 0; left: 0; right: 0; z-index: 9999;
+}
+.status-left { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+.status-right { font-size: 14px; display: flex; align-items: center; gap: 4px; }
+.wifi-icon, .cellular-icon, .battery-wrap { height: 14px; display: flex; align-items: center; }
+.wifi-icon { margin-top: -1.5px; }
+.cellular-icon { margin-top: -3px; }
+.wifi-icon svg { width: 16px; height: 20px; fill: none; stroke: #333; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cellular-icon svg { width: 18px; height: 22px; fill: #333; }
+.battery-wrap { gap: 2px; }
+.battery-icon { width: 28px; height: 14px; border: 1.5px solid #333; border-radius: 3px; position: relative; display: flex; align-items: center; justify-content: center; }
+.battery-icon::after { content: ''; position: absolute; right: -3px; top: 50%; transform: translateY(-50%); width: 2px; height: 5px; background: #333; border-radius: 0 1px 1px 0; }
+.battery-level { position: absolute; left: 1px; top: 1px; bottom: 1px; background: #333; border-radius: 1px; z-index: 0; }
+.battery-text { position: relative; z-index: 1; font-size: 10px; font-weight: 600; color: #fff; text-shadow: 0 0 2px #333; }
+.settings-btn, .back-btn {
+position: absolute; top: 52px; width: 34px; height: 34px; border-radius: 50%;
+background: rgba(0,0,0,0.07); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px;
+color: #333; opacity: 0.7; transition: transform 0.2s; z-index: 20; border: 1px solid rgba(255,255,255,0.4);
+}
+.settings-btn { right: 16px; }
+.back-btn { left: 16px; }
+.settings-btn:active, .back-btn:active { transform: scale(1.8); }
+body.no-glass .user-panel, body.no-glass .pkg-card, body.no-glass .modal-dialog {
+background: rgba(255,255,255,0.85); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.switch { width: 44px; height: 24px; border-radius: 12px; background: #007aff; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+.switch.off { background: #ccc; }
+.switch::after { content: ''; width: 20px; height: 20px; border-radius: 50%; background: white; position: absolute; top: 2px; left: 22px; transition: left 0.2s; }
+.switch.off::after { left: 2px; }
+.store-item { cursor: pointer; padding: 14px; border-radius: 14px; background: rgba(0,0,0,0.05); margin: 10px 0 14px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #333; transition: background 0.2s; }
+.store-item:active { background: rgba(0,0,0,0.1); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; margin: 6px 0; background: rgba(0,0,0,0.03); border-radius: 14px; }
+.switch-label { font-size: 13px; color: #333; }
+.switch-description { font-size: 10px; color: #888; margin: 6px 0 3px; padding-left: 4px; }
+
+
+.gen-select, .gen-select:focus, .gen-num:focus { border-color: #d4a848; background: rgba(212,168,72,0.06); }
+.gen-output:active { background: rgba(212,168,72,0.18); }
+.gen-list-item:active { background: rgba(212,168,72,0.15); }
+</style>
+<!-- 状态栏统一样式：与主系统同一套，文字与图标随深浅色反白 -->
+<style id="qiStatusBarUnify">
+:root{--qi-status-h:44px;--qi-topbar-fg:var(--qi-solid,#333)}
+:root.qi-dark,.screen.qi-dark,body.qi-dark,body.dark-mode,body.dark-pro,
+:root.qi-topbar-on-dark,.screen.qi-topbar-on-dark,body.qi-browser-dark{--qi-topbar-fg:#fff}
+.status-bar,.music-status-bar{
+  height:44px!important;display:flex!important;justify-content:space-between!important;
+  align-items:center!important;padding:0 22px!important;
+  font-size:14px!important;font-weight:500!important;
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  position:absolute!important;top:0!important;left:0!important;right:0!important;
+  color:var(--qi-topbar-fg)!important;
+}
+.status-bar{z-index:9999!important}
+.status-left,.music-status-left,.status-right,.music-status-right{color:var(--qi-topbar-fg)!important}
+.status-left,.music-status-left{font-size:15px!important;font-weight:600!important;display:flex!important;align-items:center!important;gap:6px!important;margin-top:1px!important}
+.status-right,.music-status-right{font-size:14px!important;display:flex!important;align-items:center!important;gap:4px!important}
+.status-bar .qi,.music-status-bar .qi,.status-right .qi,.music-status-right .qi{stroke:var(--qi-topbar-fg)!important}
+.wifi-icon svg,.music-wifi-icon svg{stroke:var(--qi-topbar-fg)!important}
+.cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
+.battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
+.battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="app-container">
+<div class="status-bar">
+<div class="status-left"><span id="statusTime">12:00</span></div>
+<div class="status-right">
+<span class="wifi-icon"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><circle cx="12" cy="20" r="1"></circle></svg></span>
+<span class="cellular-icon"><svg viewBox="0 0 24 24"><rect x="1" y="18" width="4" height="4" rx="1"></rect><rect x="7" y="14" width="4" height="8" rx="1"></rect><rect x="13" y="10" width="4" height="12" rx="1"></rect><rect x="19" y="6" width="4" height="16" rx="1"></rect></svg></span>
+<div class="battery-wrap"><div class="battery-icon"><div class="battery-level" id="batteryLevel" style="width:22px;"></div><span class="battery-text" id="batteryText" style="display:none;"></span></div></div>
+</div>
+</div>
+<div class="back-btn" id="backBtn">←</div>
+<div class="settings-btn" id="settingsBtn">⚙️</div>
+<button class="redeem-entry-btn" id="redeemEntryBtn" title="礼包兑换">🎁</button>
+
+<div class="fixed-header">
+<h1 class="title">✦ 充值中心 ✦</h1>
+<p class="subtitle">大米币购买 · DAMI VIP · by qiyuOS</p>
+<div class="user-panel">
+<div class="user-avatar" id="userAvatar">👤</div>
+<div class="user-info">
+<div class="user-name" id="userName">DAMI用户</div>
+<div class="user-uid">UID: 200000001</div>
+</div>
+<div class="user-crystal">
+<span class="crystal-icon">💎</span>
+<span id="crystalCount">0</span>
+</div>
+</div>
+<div class="tab-bar">
+<div class="tab-btn active" data-tab="crystal" onclick="switchTab(this)">大米币</div>
+<div class="tab-btn" data-tab="card" onclick="switchTab(this)">DAMI VIP</div>
+</div>
+</div>
+
+<div class="package-list" id="packageList"></div>
+</div>
+
+<!-- 支付弹窗 -->
+<div class="modal-overlay" id="payOverlay" style="display:none;">
+<div class="modal-dialog modal-golden">
+<button class="modal-close" id="payClose" style="display:flex;">✕</button>
+<div id="payContent"></div>
+</div>
+</div>
+
+<!-- 服务未启用弹窗 -->
+<div class="modal-overlay" id="serviceDisabledOverlay" style="display:none;">
+<div class="modal-dialog">
+<button class="modal-close" id="serviceDisabledClose" style="display:flex;">✕</button>
+<div class="service-disabled-box">
+<div class="disabled-icon">🚧</div>
+<div class="disabled-text">该服务暂未启用</div>
+<div class="disabled-sub">敬请期待后续更新</div>
+</div>
+</div>
+</div>
+
+<!-- 兑换弹窗 -->
+<div class="modal-overlay" id="redeemOverlay" style="display:none;">
+<div class="modal-dialog modal-golden">
+<button class="modal-close" id="redeemClose" style="display:flex;">✕</button>
+<h3 style="font-size:16px; font-weight:700; margin-bottom:10px;">🎁 礼包兑换</h3>
+<input type="text" class="redeem-input" id="redeemInput" placeholder="请输入兑换码" autocomplete="off">
+<div id="redeemMsg"></div>
+<button class="redeem-btn" id="redeemSubmit">立即兑换</button>
+</div>
+</div>
+
+<!-- 兑换成功弹窗 -->
+<div class="modal-overlay" id="redeemSuccessOverlay" style="display:none;">
+<div class="modal-dialog modal-golden">
+<button class="modal-close" id="redeemSuccessClose" style="display:flex;">✕</button>
+<div style="font-size:48px; margin-bottom:8px;">🎉</div>
+<div style="font-size:18px; font-weight:700; color:#d4a848; margin-bottom:8px;">兑换成功！</div>
+<div style="font-size:14px; color:#333; margin-bottom:4px;" id="redeemSuccessName"></div>
+<div style="font-size:24px; font-weight:700; color:#34c759;" id="redeemSuccessValue"></div>
+<p style="font-size:11px; color:#999; margin-top:12px;" id="redeemSuccessDesc">奖励已发放至对应账户</p>
+</div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-overlay" id="settingsOverlay" style="display:none;">
+<div class="modal-dialog" style="text-align:left;">
+<button class="modal-close" id="settingsClose" style="display:flex;">✕</button>
+<h3 style="text-align:center; margin-bottom:14px; font-size:16px;">显示与动画效果</h3>
+<div class="switch-row">
+<span class="switch-label">沉浸光感视效</span>
+<div class="switch" id="glassSwitch"></div>
+</div>
+<div class="switch-description">关闭后将削弱软件内的显示效果，如果你觉得玩起来很卡，可以尝试关闭此开关。</div>
+<div class="switch-row">
+<span class="switch-label">高级动画效果</span>
+<div class="switch" id="animSwitch"></div>
+</div>
+<div class="switch-description">关闭后将削弱动画效果，如果你觉得玩起来很卡，可以尝试关闭此开关。</div>
+<div class="switch-row">
+<span class="switch-label">全面屏自适应</span>
+<div class="switch" id="fullscreenSwitch"></div>
+</div>
+<div class="switch-description">开启后将移除手机页面边距的圆角和黑边限制，改为自适应全屏显示。</div>
+<h3 style="text-align:center; margin: 24px 0 12px; font-size:16px;">关于</h3>
+<div class="store-item" id="settingAnnounceBtn" style="cursor:pointer; padding:14px; border-radius:14px; background:rgba(0,0,0,0.05); margin:10px 0 14px 0; display:flex; justify-content:space-between; align-items:center;">
+<span>公告</span><span>></span>
+</div>
+<div class="store-item" id="settingAuthorBtn" style="cursor:pointer; padding:14px; border-radius:14px; background:rgba(0,0,0,0.05); margin:0 0 10px 0; display:flex; justify-content:space-between; align-items:center;">
+<span>关于作者</span><span>></span>
+</div>
+</div>
+</div>
+
+<!-- 公告弹窗 -->
+<div class="modal-overlay" id="announcementOverlay" style="display:none;">
+<div class="modal-dialog" style="text-align:left;">
+<button class="modal-close" id="announceClose" style="display:flex;">✕</button>
+<h3 style="text-align:center; margin-bottom:14px; font-size:16px;">公告</h3>
+<p style="font-size:13px; color:#444; line-height:1.6; padding:0 4px;">
+欢迎使用充值中心。<br><br>
+DAMI VIP 当前全部<b>已售罄</b>，可使用礼包兑换入口兑换会员。
+</p>
+</div>
+</div>
+
+<!-- 关于作者弹窗 -->
+<div class="modal-overlay" id="authorOverlay" style="display:none;">
+<div class="modal-dialog">
+<button class="modal-close" id="authorClose" style="display:flex;">✕</button>
+<h3 style="text-align:center; margin-bottom:14px; font-size:16px;">关于作者</h3>
+<p style="font-size:14px; color:#333; line-height:1.8;">作者：气宇</p>
+</div>
+</div>
+
+<div class="gesture-bar" id="gestureBar"></div>
+</div>
+
+<script>
+(function() {
+    // ====== 设置 ======
+    function loadSettings() {
+        try {
+            const saved = localStorage.getItem('damiSettings');
+            if (saved) return JSON.parse(saved);
+        } catch (e) { console.warn('无法读取设置:', e); }
+        return { glass: true, animation: true };
+    }
+    function saveSettings() {
+        try {
+            localStorage.setItem('damiSettings', JSON.stringify({ glass: glassEnabled, animation: animEnabled, fullscreen: fullscreenEnabled }));
+        } catch (e) { console.warn('无法保存设置:', e); }
+    }
+
+    const settings = loadSettings();
+    let glassEnabled = settings.glass !== false;
+    let animEnabled = settings.animation !== false;
+    let fullscreenEnabled = settings.fullscreen !== false;
+    const body = document.body;
+    const phone = document.querySelector('.phone');
+
+    function applyGlassEffect(enable) { if (enable) body.classList.remove('no-glass'); else body.classList.add('no-glass'); }
+    function applyAnimationEffect(enable) { if (enable) body.classList.remove('no-anim'); else body.classList.add('no-anim'); }
+    function applyFullscreenEffect(enable) { if (enable) phone.classList.add('fullscreen-adaptive'); else phone.classList.remove('fullscreen-adaptive'); }
+
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const settingsClose = document.getElementById('settingsClose');
+    const glassSwitch = document.getElementById('glassSwitch');
+    const animSwitch = document.getElementById('animSwitch');
+    const fullscreenSwitch = document.getElementById('fullscreenSwitch');
+
+    if (!glassEnabled) glassSwitch.classList.add('off');
+    if (!animEnabled) animSwitch.classList.add('off');
+    if (!fullscreenEnabled) fullscreenSwitch.classList.add('off');
+    applyGlassEffect(glassEnabled);
+    applyAnimationEffect(animEnabled);
+    applyFullscreenEffect(fullscreenEnabled);
+
+    settingsBtn.addEventListener('click', (e) => { e.stopPropagation(); settingsOverlay.style.display = 'flex'; });
+    settingsClose.addEventListener('click', () => { settingsOverlay.style.display = 'none'; });
+    settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) settingsOverlay.style.display = 'none'; });
+    glassSwitch.addEventListener('click', () => {
+        glassEnabled = !glassEnabled; applyGlassEffect(glassEnabled);
+        if (glassEnabled) glassSwitch.classList.remove('off'); else glassSwitch.classList.add('off');
+        saveSettings();
+    });
+    animSwitch.addEventListener('click', () => {
+        animEnabled = !animEnabled; applyAnimationEffect(animEnabled);
+        if (animEnabled) animSwitch.classList.remove('off'); else animSwitch.classList.add('off');
+        saveSettings();
+    });
+    fullscreenSwitch.addEventListener('click', () => {
+        fullscreenEnabled = !fullscreenEnabled; applyFullscreenEffect(fullscreenEnabled);
+        if (fullscreenEnabled) fullscreenSwitch.classList.remove('off'); else fullscreenSwitch.classList.add('off');
+        saveSettings();
+    });
+
+    const announcementOverlay = document.getElementById('announcementOverlay');
+    const announceClose = document.getElementById('announceClose');
+    announceClose.addEventListener('click', () => { announcementOverlay.style.display = 'none'; });
+    announcementOverlay.addEventListener('click', (e) => { if (e.target === announcementOverlay) announcementOverlay.style.display = 'none'; });
+    const authorOverlay = document.getElementById('authorOverlay');
+    const authorClose = document.getElementById('authorClose');
+    authorClose.addEventListener('click', () => { authorOverlay.style.display = 'none'; });
+    authorOverlay.addEventListener('click', (e) => { if (e.target === authorOverlay) authorOverlay.style.display = 'none'; });
+    document.getElementById('settingAnnounceBtn').addEventListener('click', () => { settingsOverlay.style.display = 'none'; announcementOverlay.style.display = 'flex'; });
+    document.getElementById('settingAuthorBtn').addEventListener('click', () => { settingsOverlay.style.display = 'none'; authorOverlay.style.display = 'flex'; });
+
+    // 返回按钮
+    const backBtn = document.getElementById('backBtn');
+    backBtn.addEventListener('click', (e) => { e.stopPropagation(); qiSubClose(); });
+
+    // ====== 手势条 ======
+    const gestureBar = document.getElementById('gestureBar');
+    let gestureLongPressTimer = null;
+    let gestureLongPressed = false;
+
+    const modalOverlay = document.getElementById('payOverlay');
+    const serviceDisabledOverlay = document.getElementById('serviceDisabledOverlay');
+    const OVERLAYS = [modalOverlay, settingsOverlay, announcementOverlay, authorOverlay, serviceDisabledOverlay, window.redeemOverlay];
+
+    function isAnyOverlayOpen() { return OVERLAYS.some(o => o.style.display === 'flex'); }
+    function closeCurrentOverlay() {
+        for (const o of OVERLAYS) {
+            if (o.style.display === 'flex') { o.style.display = 'none'; return true; }
+        }
+        return false;
+    }
+    function gestureBarAction() { if (isAnyOverlayOpen()) closeCurrentOverlay(); else qiSubClose(); }
+
+    function bindGesture(el) {
+        const start = (e) => {
+            e.stopPropagation();
+            gestureLongPressed = false;
+            if (gestureLongPressTimer) clearTimeout(gestureLongPressTimer);
+            gestureLongPressTimer = setTimeout(() => {
+                gestureLongPressTimer = null; gestureLongPressed = true; gestureBarAction();
+            }, 500);
+        };
+        const end = (e) => {
+            e.stopPropagation();
+            if (gestureLongPressTimer) { clearTimeout(gestureLongPressTimer); gestureLongPressTimer = null; }
+            if (gestureLongPressed) { gestureLongPressed = false; return; }
+            gestureBarAction();
+        };
+        el.addEventListener('mousedown', start);
+        el.addEventListener('mouseup', end);
+        el.addEventListener('mouseleave', () => { if (gestureLongPressTimer) { clearTimeout(gestureLongPressTimer); gestureLongPressTimer = null; } });
+        el.addEventListener('touchstart', start, { passive: true });
+        el.addEventListener('touchend', end);
+        el.addEventListener('touchmove', () => { if (gestureLongPressTimer) { clearTimeout(gestureLongPressTimer); gestureLongPressTimer = null; } });
+    }
+    bindGesture(gestureBar);
+
+    // ====== 状态栏 ======
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('statusTime').textContent = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    }
+    (function scheduleUpdate() {
+        updateTime();
+        setTimeout(scheduleUpdate, 1000 - (Date.now() % 1000));
+    })();
+    document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') updateTime(); });
+    if (typeof navigator.getBattery === 'function') {
+        navigator.getBattery().then(b => {
+            if(!b||typeof b.level!=="number"||!isFinite(b.level)){if(window.qiBatFallback)window.qiBatFallback();return}if(window.qiBatOk)window.qiBatOk();
+            const level = Math.round(b.level * 100);
+            document.getElementById('batteryText').textContent = level;
+            document.getElementById('batteryLevel').style.width = (level * 22 / 100) + 'px';
+        })['catch'](function(){if(window.qiBatFallback)window.qiBatFallback();});
+    } else if(window.qiBatFallback)window.qiBatFallback();
+
+    // ====== 读取DAMI登录数据 ======
+    function getDamiLoginData() {
+        try { return JSON.parse(localStorage.getItem('damiLoginData')) || null; } catch(e) { return null; }
+    }
+    const damiData = getDamiLoginData();
+    const userAvatarEl = document.getElementById('userAvatar');
+    const userNameEl = document.getElementById('userName');
+    if (damiData && (damiData.avatar || damiData.name)) {
+        if (damiData.avatar) {
+            if (damiData.avatar.startsWith('data:')) {
+                userAvatarEl.innerHTML = '<img src="' + damiData.avatar + '" style="width:100%;height:100%;object-fit:cover;">';
+            } else {
+                userAvatarEl.textContent = damiData.avatar;
+            }
+        }
+        if (damiData.name) userNameEl.textContent = damiData.name;
+    }
+
+    // ====== 数据 ======
+    let crystals = parseInt(localStorage.getItem('vip_crystals') || '0');
+    document.getElementById('crystalCount').textContent = crystals.toLocaleString();
+    function addCrystals(n) {
+        crystals += n;
+        try { localStorage.setItem('vip_crystals', String(crystals)); } catch (e) {}
+        document.getElementById('crystalCount').textContent = crystals.toLocaleString();
+    }
+
+    const packages = {
+        crystal: [
+            { id: 'c1', name: '大米币 ×60', desc: '60个大米币，即充即到账', price: 6, icon: '💎', iconClass: 'crystal-blue', bonus: '' },
+            { id: 'c2', name: '大米币 ×300', desc: '300个大米币，即充即到账', price: 30, icon: '💎', iconClass: 'crystal-blue', bonus: '' },
+            { id: 'c3', name: '大米币 ×980', desc: '980个大米币，即充即到账', price: 98, icon: '💎', iconClass: 'crystal-purple', bonus: '首充双倍' },
+            { id: 'c4', name: '大米币 ×1980', desc: '1980个大米币，即充即到账', price: 198, icon: '💎', iconClass: 'crystal-purple', bonus: '首充双倍' },
+            { id: 'c5', name: '大米币 ×3280', desc: '3280个大米币，即充即到账', price: 328, icon: '💎', iconClass: 'crystal-gold', bonus: '+300大米币' },
+            { id: 'c6', name: '大米币 ×6480', desc: '6480个大米币，即充即到账', price: 648, icon: '💎', iconClass: 'crystal-gold', bonus: '+680大米币' },
+        ],
+        card: [
+            { id: 'm1', name: 'DAMI VIP', desc: '购买后立即获得300大米币，30天内每日领取90大米币', price: 30, icon: '👑', iconClass: 'crystal-purple', bonus: '已售罄', soldout: true },
+            { id: 'm2', name: 'DAMI PLUS VIP', desc: '购买后立即获得600大米币，30天内每日领取180大米币，并获得界面个性化等VIP功能', price: 60, icon: '👑', iconClass: 'crystal-purple', bonus: '已售罄', soldout: true },
+            { id: 'm3', name: 'DAMI MUSIC（气宇音乐）', desc: '海量音乐无限播放，音乐上岛等功能', price: 9000000, icon: '🎶', iconClass: 'crystal-gold', bonus: '已售罄', soldout: true },
+        ]
+    };
+
+    let currentTab = 'crystal';
+
+    function renderPackages(tab) {
+        const list = document.getElementById('packageList');
+        const pkgs = packages[tab] || [];
+        list.innerHTML = '';
+        pkgs.forEach((pkg, i) => {
+            const card = document.createElement('div');
+            card.className = 'pkg-card' + (pkg.soldout ? ' soldout' : '');
+            if (!animEnabled) { card.style.animation = 'none'; }
+            else { card.style.animationDelay = (i * 0.06) + 's'; card.style.animation = 'fadeInSlide 0.35s ease both'; }
+            const priceHtml = pkg.soldout
+                ? '<div class="pkg-price soldout-price">已售罄</div>'
+                : '<div class="pkg-price"><span class="yen">¥</span>' + pkg.price + '</div>';
+            const bonusHtml = pkg.bonus
+                ? '<div class="pkg-bonus' + (pkg.soldout ? ' soldout-badge' : '') + '">' + pkg.bonus + '</div>' : '';
+            card.innerHTML =
+                '<div class="pkg-icon ' + pkg.iconClass + '">' + pkg.icon + '</div>' +
+                '<div class="pkg-info">' +
+                    '<div class="pkg-name">' + pkg.name + '</div>' +
+                    '<div class="pkg-desc">' + pkg.desc + '</div>' +
+                '</div>' +
+                '<div class="pkg-right">' + priceHtml + bonusHtml + '</div>';
+            card.addEventListener('click', () => { if (!pkg.soldout) showPayDialog(pkg); });
+            list.appendChild(card);
+        });
+    }
+
+    window.switchTab = function(btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTab = btn.dataset.tab;
+        renderPackages(currentTab);
+    };
+
+    // ====== 二维码绘制 ======
+    const QR_GRID = [
+        '1111111011100100100011101000001111111',
+        '1000001001110101100100100011101000001',
+        '1011101000100111000111101000101011101',
+        '1011101001000100101001000111101011101',
+        '1011101011111001010011110000101011101',
+        '1000001010111000011100000110001000001',
+        '1111111010101010101010101010101111111',
+        '0000000000000000000101100000000000000',
+        '0111111101110100010101001101100110001',
+        '1110010110001100000001101011101000001',
+        '0010011111110000111011110110011111110',
+        '1111010000100111001001110000110101000',
+        '1110011101110000000000000111101000111',
+        '0111110101100000000000000000001101011',
+        '1011111111010000000000000101001010100',
+        '1110100000010000000000000011100100000',
+        '1011001001100000000000000111110010011',
+        '1111000110000000000000000001011111001',
+        '0100101001000000000000000111111010111',
+        '0000010110010000000000000100111100000',
+        '0001111100110000000000000111101001100',
+        '1110100101010000000000000000110010010',
+        '0101111000100000000000000010001111001',
+        '1101100111010000000000000000010101111',
+        '0011111100100000000000000001100000011',
+        '1110110110001101011110100011001110011',
+        '1011001111100000110010101101101000110',
+        '1010000110111010100011100010110100001',
+        '1010101111010011001111101101111110111',
+        '0000000011100111000001110000100010001',
+        '1111111010010001001111001100101010101',
+        '1000001010111100010001110011100010010',
+        '1011101010100000111101001001111110101',
+        '1011101011001111110011101010000000011',
+        '1011101011000010010101101110000011101',
+        '1000001010110111000110001100111111110',
+        '1111111001010101111101100100101001011'
+    ];
+    function drawQR(canvas, size) {
+        const ctx = canvas.getContext('2d');
+        const moduleSize = size / (QR_GRID.length + 8);
+        canvas.width = size; canvas.height = size;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < QR_GRID.length; r++) {
+            for (let c = 0; c < QR_GRID[r].length; c++) {
+                if (QR_GRID[r][c] === '1') ctx.fillRect((c + 4) * moduleSize, (r + 4) * moduleSize, moduleSize, moduleSize);
+            }
+        }
+    }
+
+    function showPayDialog(pkg) {
+        const overlay = document.getElementById('payOverlay');
+        const content = document.getElementById('payContent');
+        content.innerHTML =
+            '<div class="pay-title">微信支付</div>' +
+            '<div class="pay-pkg-name">' + pkg.name + '</div>' +
+            '<div class="pay-qr-wrapper"><canvas id="payQR"></canvas></div>' +
+            '<div class="pay-price-display"><span class="yen">¥</span>' + pkg.price + '</div>' +
+            '<div class="pay-hint">请使用微信扫描二维码完成支付</div>';
+        overlay.style.display = 'flex';
+        document.getElementById('payClose').style.display = 'flex';
+        drawQR(document.getElementById('payQR'), 180);
+        setTimeout(() => { document.getElementById('serviceDisabledOverlay').style.display = 'flex'; }, 300);
+    }
+    document.getElementById('payClose').addEventListener('click', () => {
+        document.getElementById('payOverlay').style.display = 'none';
+        document.getElementById('serviceDisabledOverlay').style.display = 'none';
+    });
+    document.getElementById('payOverlay').addEventListener('click', e => {
+        if (e.target === e.currentTarget) {
+            e.currentTarget.style.display = 'none';
+            document.getElementById('serviceDisabledOverlay').style.display = 'none';
+        }
+    });
+    document.getElementById('serviceDisabledClose').addEventListener('click', () => {
+        document.getElementById('serviceDisabledOverlay').style.display = 'none';
+    });
+    document.getElementById('serviceDisabledOverlay').addEventListener('click', e => {
+        if (e.target === e.currentTarget) e.currentTarget.style.display = 'none';
+    });
+
+    // ====== 礼包兑换（页面只做校验与发放，密钥由离线生成器算出） ======
+    const REDEEM_GIFTS = [
+        { code: 1,  name: '大米币 ×60',    type: 'crystal',  value: 60 },
+        { code: 2,  name: '大米币 ×300',   type: 'crystal',  value: 300 },
+        { code: 3,  name: '大米币 ×1280',  type: 'crystal',  value: 1280 },
+        { code: 4,  name: '大米币 ×3280',  type: 'crystal',  value: 3280 },
+        { code: 5,  name: '大米币 ×6480',  type: 'crystal',  value: 6480 },
+        { code: 6,  name: '大米币 ×12800', type: 'crystal',  value: 12800 },
+        { code: 11, name: 'DAMI VIP 会员 30 天',      type: 'vip30' },
+        { code: 12, name: 'DAMI PLUS VIP 会员 30 天', type: 'vipplus30' },
+        { code: 13, name: 'DAMI MUSIC 权益 30 天',    type: 'music30' },
+        { code: 21, name: '股市资金 ¥52,013.14', type: 'cash', value: 52013.14 },
+        { code: 22, name: '神秘礼包 ¥1,314',    type: 'cash', value: 1314 }
+    ];
+    const ALPHABET = 'ACDEFGHJKLMNPQRTUVWXY3479';
+    const SECRET = 7919;
+    function mix32(n) {
+        let x = (n >>> 0) ^ SECRET;
+        x = (x ^ (x >>> 15)) >>> 0;
+        x = Math.imul(x, 2246822519) >>> 0;
+        x = (x ^ (x >>> 13)) >>> 0;
+        x = Math.imul(x, 3266489909) >>> 0;
+        return (x ^ (x >>> 16)) >>> 0;
+    }
+    function checksum(n, p) {
+        const v = (79 * n * n + 31 * n + 17) * (p + 1);
+        return ((v % 36) + 36) % 36;
+    }
+    function encodeKey(pkgCode, serial) {
+        const n = Math.floor(Number(serial));
+        let s = mix32(n * (pkgCode + 1) + Math.imul(pkgCode, 2654435761));
+        let body = '';
+        for (let i = 0; i < 5; i++) {
+            body += ALPHABET[s % ALPHABET.length];
+            s = Math.floor(s / ALPHABET.length) + mix32(s + i * 7);
+        }
+        return 'DM-' + pkgCode + '-' + body + ALPHABET[checksum(n, pkgCode) % ALPHABET.length];
+    }
+    // 校验：合法 且 属于本生成公式产出的码才算有效
+    function verifyKey(key) {
+        if (!key) return null;
+        const k = String(key).trim().toUpperCase().replace(/\s+/g, '');
+        const m = k.match(/^DM-(\d+)-([A-Z0-9]{6})$/);
+        if (!m) return null;
+        const p = parseInt(m[1], 10);
+        const gift = REDEEM_GIFTS.find(g => g.code === p);
+        if (!gift) return null;
+        for (let n = 0; n <= 200000; n++) {
+            if (encodeKey(p, n) === k) return { gift: gift, serial: n, key: k };
+        }
+        return null;
+    }
+
+    const $ = id => document.getElementById(id);
+    window.redeemOverlay = $('redeemOverlay');
+    const redeemEntryBtn = $('redeemEntryBtn'), redeemInput = $('redeemInput'), redeemSubmit = $('redeemSubmit'),
+          redeemMsg = $('redeemMsg'), redeemSuccessOverlay = $('redeemSuccessOverlay');
+
+    function getRedeemState() {
+        try {
+            const saved = localStorage.getItem('vipRedeemState2');
+            if (saved) return JSON.parse(saved);
+        } catch (e) {}
+        return { used: {} };
+    }
+    function saveRedeemState(s) { try { localStorage.setItem('vipRedeemState2', JSON.stringify(s)); } catch (e) {} }
+    const redeemState = getRedeemState();
+    if (!redeemState.used) redeemState.used = {};
+
+    function closeRedeem() { redeemOverlay.style.display = 'none'; redeemInput.value = ''; redeemMsg.innerHTML = ''; }
+    redeemEntryBtn.addEventListener('click', () => {
+        redeemMsg.innerHTML = '';
+        redeemInput.value = '';
+        redeemOverlay.style.display = 'flex';
+    });
+    document.getElementById('redeemClose').addEventListener('click', closeRedeem);
+    redeemOverlay.addEventListener('click', e => { if (e.target === redeemOverlay) closeRedeem(); });
+    document.getElementById('redeemSuccessClose').addEventListener('click', () => { redeemSuccessOverlay.style.display = 'none'; });
+    redeemSuccessOverlay.addEventListener('click', e => { if (e.target === redeemSuccessOverlay) redeemSuccessOverlay.style.display = 'none'; });
+
+    redeemSubmit.addEventListener('click', () => {
+        const res = verifyKey(redeemInput.value);
+        if (!res) { redeemMsg.innerHTML = '<div class="redeem-error">兑换码无效</div>'; return; }
+        // 同一礼包 + 同一序号 = 同一个码，只能兑换一次
+        if (redeemState.used[res.key]) { redeemMsg.innerHTML = '<div class="redeem-error">该兑换码已使用过</div>'; return; }
+        redeemState.used[res.key] = { gift: res.gift.code, serial: res.serial, time: Date.now() };
+        saveRedeemState(redeemState);
+
+        const g = res.gift;
+        if (g.type === 'crystal' && typeof addCrystals === 'function') addCrystals(g.value);
+        if (g.type === 'cash') {
+            try {
+                const sd = JSON.parse(localStorage.getItem('damiStockData')) || { portfolio: [], cash: 0 };
+                sd.cash = (sd.cash || 0) + g.value;
+                localStorage.setItem('damiStockData', JSON.stringify(sd));
+            } catch (e) {}
+        }
+        if (g.type === 'vip30' || g.type === 'vipplus30' || g.type === 'music30') {
+            try {
+                const key = { vip30: 'damiVipUntil', vipplus30: 'damiVipPlusUntil', music30: 'damiMusicUntil' }[g.type];
+                const cur = Number(localStorage.getItem(key) || 0);
+                const base = cur > Date.now() ? cur : Date.now();
+                localStorage.setItem(key, String(base + 30 * 86400000));
+                if (g.type === 'vipplus30') localStorage.setItem('damiVipLevel', 'plus');
+            } catch (e) {}
+        }
+        document.getElementById('redeemSuccessName').textContent = '恭喜获得：' + g.name;
+        document.getElementById('redeemSuccessValue').textContent = g.type === 'crystal' ? ('💎 ' + g.value.toLocaleString())
+            : g.type === 'cash' ? ('¥' + g.value.toLocaleString()) : '已到账';
+        document.getElementById('redeemSuccessDesc').textContent = g.type === 'cash' ? '资金已发放至股市账户'
+            : g.type === 'crystal' ? '大米币已发放至你的账户' : '会员权益已发放至你的账户';
+        closeRedeem();
+        redeemSuccessOverlay.style.display = 'flex';
+    });
+
+    const style = document.createElement('style');
+    style.textContent = '@keyframes fadeInSlide { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }';
+    document.head.appendChild(style);
+
+    renderPackages('crystal');
+})();
+</script>
+<script src="qiao.js"></script>
+</body>
+</html>

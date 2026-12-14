@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="qi-bat-unavailable">
+<head>
+<style id="qiBatStateStyle">
+html.qi-bat-unavailable .battery-text,
+html.qi-bat-unavailable .music-battery-text,
+html.qi-bat-unavailable .lock-battery-text,
+html.qi-bat-unavailable .qi-bat-hero-text span{display:none!important}
+html.qi-bat-unavailable .charging-icon,
+html.qi-bat-unavailable #chargingIcon,
+html.qi-bat-unavailable #musicChargingIcon{display:none!important}
+html.qi-bat-unavailable .battery-level,
+html.qi-bat-unavailable .music-battery-level,
+html.qi-bat-unavailable .lock-battery-level{width:22px!important}
+html.qi-bat-unavailable .qi-bat-liquid{width:calc(100% - 12px)!important}
+html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
+</style>
+<script>
+(function(){
+ var T='电池信息暂不可用';
+ window.QI_BAT_OK=false; window.QI_BAT_TEXT=T;
+ window.qiBatFallback=function(){
+  window.QI_BAT_OK=false;
+  document.documentElement.classList.add('qi-bat-unavailable');
+  ['batteryLevel','musicBatteryLevel','lockBatteryLevel'].forEach(function(id){
+   var e=document.getElementById(id);if(!e)return;
+   e.style.setProperty('width','22px','important');
+   e.classList.remove('low','charging','saver');
+   e.style.setProperty('background','var(--qi-solid,#333)','important');
+  });
+  ['batteryIcon','musicBatteryIcon','lockBatteryIcon'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.classList.remove('low');
+  });
+  var lq=document.getElementById('qiBatLiquid');if(lq)lq.style.setProperty('width','calc(100% - 12px)','important');
+  var st=document.getElementById('qiBatState');if(st)st.textContent=T;
+  var h=document.getElementById('qiBatHint');if(h){h.textContent=T;h.style.display=''}
+  var sw=document.getElementById('batteryPercentSwitch');if(sw){sw.classList.add('off');sw.style.pointerEvents='none';sw.style.opacity='.45'}
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+  if(typeof window.QiOS_updateBatteryUI==='function'){try{window.QiOS_updateBatteryUI()}catch(e){}}
+ };
+ window.qiBatOk=function(){
+  window.QI_BAT_OK=true;document.documentElement.classList.remove('qi-bat-unavailable');
+  var h=document.getElementById('qiBatHint');if(h)h.textContent='在状态栏电池图标内显示剩余电量百分比。';
+  if(typeof window.QiOS_applyBatteryPercent==='function'){try{window.QiOS_applyBatteryPercent()}catch(e){}}
+ };
+ function boot(){
+  if(!navigator.getBattery){window.qiBatFallback();return}
+  try{
+   navigator.getBattery().then(function(b){
+    if(!b||typeof b.level!=='number'||!isFinite(b.level)||b.level<0||b.level>1){window.qiBatFallback();return}
+    window.qiBatOk();
+   })['catch'](function(){window.qiBatFallback()});
+  }catch(e){window.qiBatFallback()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+ window.addEventListener('unhandledrejection',function(e){e.preventDefault();if(window.qiBatFallback)window.qiBatFallback()});
+
+})();
+</script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+    <title>玩机技巧·qiyuOS</title>
+    <style>
+        /* ===== 与 dami.html（qiyuOS 桌面）同源的系统令牌 ===== */
+        :root {
+            --qi-status-h:44px;
+            --qi-ink:#1a1a20;--qi-ink-2:#8a8a96;--qi-fill:rgba(0,0,0,.05);
+            --qi-solid:#333;--qi-line:#ccc;--qi-surface:#fff;--qi-card:#fff;
+            --qi-stroke:rgba(255,255,255,.34);--qi-glow:rgba(255,255,255,.6);
+            --qi-page:#f2f2f8;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(250,238,206,.44),rgba(252,242,214,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(238,208,140,.72) 0 60%,rgba(238,208,140,0) 66%),radial-gradient(ellipse 58% 60% at 112% 48%,rgba(178,156,214,.72) 0 58%,rgba(178,156,214,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(142,116,190,.62) 0 58%,rgba(142,116,190,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(206,182,216,.60) 0 56%,rgba(206,182,216,0) 62%),linear-gradient(158deg,#f6e9c6 0%,#f1e3c8 46%,#ded0ee 100%);
+            --qi-card-glass:rgba(255,255,255,.25);
+            --qi-ic:#333;
+            --qi-note:#666;                 /* 卡片内辅助说明：深色下自动反白 */
+            --qi-btn-stroke:rgba(255,255,255,.28);--qi-hero-stroke:rgba(255,255,255,.78);
+            --qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;
+            --qi-modal-bg:rgba(255,255,255,.16);--qi-modal-border:rgba(255,255,255,.34);
+            --qi-modal-shadow:0 14px 36px rgba(31,38,135,.07);
+            --qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;
+            --qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;
+            --qi-modal-btn-radius:999px;--qi-modal-btn-h:36px;--qi-modal-gap:10px;
+            --qi-nav-tap-hot:14px;--qi-nav-long-hot:48px;--qi-nav-up-hot:56px;--qi-nav-hot:14px;
+            --qi-top-side:20px;                  /* 所有顶部栏左右统一留白 */
+            --qi-top-pad:calc(var(--qi-status-h) + 4px);
+            --qi-top-title-color:var(--qi-ink);
+            --qi-top-glass:linear-gradient(to bottom,#ffffff73,#ffffff2e,#ffffff08 80%,#fff0);
+            --qi-top-glass-dark:linear-gradient(to bottom,rgba(0,0,0,.58),rgba(0,0,0,.30),rgba(0,0,0,.08) 80%,transparent);
+            --qi-top-veil:22px;                  /* 玻璃向下延伸，扩大渐变模糊面积 */
+            --qi-top-fade:52px;                  /* 底部渐隐长度 */
+        }
+        .screen.qi-dark,:root.qi-dark {
+            --qi-ink:#fff;--qi-ink-2:rgba(255,255,255,.78);--qi-fill:rgba(255,255,255,.10);
+            --qi-solid:#fff;--qi-line:rgba(255,255,255,.32);--qi-surface:rgba(255,255,255,.16);--qi-card:#2c2c2e;
+            --qi-stroke:#fff;--qi-glow:#fff;
+            --qi-page:#1c1c1e;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(246,226,178,.10),rgba(246,226,178,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(212,174,102,.34) 0 60%,rgba(212,174,102,0) 66%),radial-gradient(ellipse 58% 60% at 112% 44%,rgba(126,98,182,.62) 0 58%,rgba(126,98,182,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(52,40,104,.86) 0 58%,rgba(52,40,104,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(150,106,158,.56) 0 56%,rgba(150,106,158,0) 62%),linear-gradient(158deg,#3a3020 0%,#2e2740 48%,#382540 100%);
+            --qi-card-glass:var(--qi-surface);
+            --qi-ic:#fff;
+            --qi-note:rgba(255,255,255,.72);
+            --qi-btn-stroke:rgba(255,255,255,.34);--qi-hero-stroke:rgba(255,255,255,.70);
+            --qi-modal-bg:var(--qi-surface);--qi-modal-border:var(--qi-stroke);
+            --qi-modal-shadow:0 14px 36px rgba(0,0,0,.34);
+            --qi-modal-title:#fff;--qi-modal-text:#fff;--qi-modal-sub:rgba(255,255,255,.7);
+            --qi-top-title-color:#fff;
+            --qi-top-glass:linear-gradient(to bottom,rgba(28,28,30,.86),rgba(28,28,30,.48) 65%,transparent);
+        }
+        .screen.no-glass,.screen.no-stroke-glass{--qi-btn-stroke:var(--qi-line);--qi-hero-stroke:var(--qi-line)}
+
+        *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;outline:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+        body{background:#101018;min-height:100vh;display:flex;justify-content:center;align-items:center}
+        /* 默认强制自适应全面屏：无开关、无 class 依赖 */
+        .phone{width:100vw;height:100vh;border-radius:0;background:#f0f0f6;box-shadow:none;overflow:hidden;position:relative}
+        .screen{width:100%;height:100%;background:var(--qi-wall);position:relative;overflow:hidden;color:var(--qi-ink)}
+
+        /* ====== 状态栏（与 dami 完全同源：颜色 / 百分比 / 闪电 / 省电 / 低电量） ====== */
+        .status-bar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:14px;font-weight:500;position:absolute;top:0;left:0;right:0;z-index:9999;color:var(--qi-ink)}
+        .status-left{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;margin-top:1px}
+        .status-right{font-size:14px;display:flex;align-items:center;gap:4px}
+        .wifi-icon,.cellular-icon,.battery-wrap{height:14px;display:flex;align-items:center}
+        .wifi-icon{margin-top:-1.5px}.cellular-icon{margin-top:-3px}
+        .wifi-icon svg{width:16px;height:20px;fill:none;stroke:var(--qi-solid);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+        .cellular-icon svg{width:18px;height:22px;fill:var(--qi-solid)}
+        .battery-wrap{gap:2px}
+        .battery-icon{width:28px;height:14px;border:1.5px solid var(--qi-solid);border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+        .battery-icon::after{content:'';position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:var(--qi-solid);border-radius:0 1px 1px 0}
+        .battery-level{position:absolute;left:1px;top:1px;bottom:1px;width:0;max-width:22px;background:var(--qi-solid);border-radius:1px;transition:width .3s,background .3s;z-index:0}
+        .battery-level.low{background:#ff3b30}
+        .battery-level.charging{background:#34c759}
+        .battery-level.saver{background:#ffcc00}
+        .battery-text{position:relative;z-index:1;font-size:10px;font-weight:600;color:#fff;text-shadow:0 0 2px #333}
+        .battery-text.low{color:var(--qi-ink);text-shadow:none}
+        .charging-icon{font-size:12px;margin-left:1px;color:var(--qi-solid);display:none}
+        .charging-icon .qi{width:13px!important;height:13px!important}
+        .charging-icon .qi g{stroke:currentColor}
+        .charging-icon .qi path{fill:currentColor;stroke:currentColor}
+        .screen.qi-dark .status-bar,.screen.qi-dark .status-left,.screen.qi-dark .status-right{color:#fff}
+        .screen.qi-dark .battery-level,.screen.qi-dark .battery-icon::after{background:var(--qi-solid)}
+        .screen.qi-dark .battery-level:not(.low):not(.charging):not(.saver){background:#fff!important}
+        .screen.qi-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px rgba(0,0,0,.95)}
+        .screen.qi-dark .battery-text.low{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+        .screen.qi-dark .charging-icon{color:#fff}
+        /* 电池颜色优先级：充电绿 > 省电黄 > 低电量红（深色分支同样压过） */
+        .screen .battery-level.charging,.screen.qi-dark .battery-level.charging{background:#34c759!important}
+        .screen.qi-power-save .battery-level:not(.charging):not(.low),.screen.qi-dark.qi-power-save .battery-level:not(.charging):not(.low){background:#ffcc00!important}
+        .battery-icon.low .battery-level,.screen.qi-dark .battery-icon.low .battery-level{background:#ff3b30!important}
+
+        /* ===== 系统统一顶部栏：照搬 dami #qyHeaderPortStyle（动态渐变 + 高斯模糊） ===== */
+        .qy-header,.qi-topbar{
+          display:flex;align-items:center;
+          padding:var(--qi-top-pad) var(--qi-top-side) 10px;
+          position:absolute;top:0;left:0;right:0;z-index:10;
+          background:transparent;isolation:isolate;
+          transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),margin-bottom .3s cubic-bezier(.4,0,.2,1);
+          flex-shrink:0;margin-top:0;margin-bottom:0;overflow-anchor:none;
+        }
+        .qy-header:not(.qy-wrap){justify-content:flex-start;gap:12px}
+        .qy-header.expanded,.qi-topbar.expanded{padding-bottom:44px;margin-bottom:-34px}
+        .qy-header:before,.qi-topbar:before{
+          content:"";position:absolute;inset:0 0 calc(0px - var(--qi-top-veil)) 0;z-index:-1;pointer-events:none;
+          backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+          background:var(--qi-top-glass);
+          -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+          mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
+        }
+        /* 标题：左对齐 17px/600 */
+        .qy-header .qy-header-title,.qi-topbar .qi-topbar-title{
+          font-size:17px;font-weight:600;color:var(--qi-top-title-color);text-align:left;
+          flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+          margin:0;animation:none!important;opacity:1!important;transform:none!important;
+        }
+        /* 返回 / 设置：通透玻璃圆 + chevron.left，与 dami 同源 */
+        .qy-header .qy-header-back,.qi-topbar .qi-topbar-back,.qy-header .settings-btn{
+          position:static;width:32px;height:32px;flex:0 0 32px;
+          display:flex;align-items:center;justify-content:center;
+          margin:0;padding:0;border-radius:50%;
+          font-size:0;line-height:0;color:var(--qi-top-title-color);
+          background:rgba(255,255,255,.30);
+          -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+          border:1px solid rgba(255,255,255,.62);
+          box-shadow:0 2px 10px rgba(31,38,135,.07),inset 0 1px 2px var(--qi-glow);
+          cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s;
+        }
+        .qy-header .qy-header-back svg,.qi-topbar .qi-topbar-back svg,.qy-header .settings-btn .qi{width:19px;height:19px;display:block}
+        .qy-header .qy-header-back:active,.qi-topbar .qi-topbar-back:active,.qy-header .settings-btn:active{opacity:.6;transform:scale(.9)}
+        /* 深色全屏页上的顶部栏与状态栏 */
+        .qy-header.qi-on-dark:before,.qi-topbar.qi-on-dark:before{background:var(--qi-top-glass-dark)}
+        .qy-header.qi-on-dark .qy-header-title,.qi-topbar.qi-on-dark .qi-topbar-title{color:#fff}
+        .screen.qi-topbar-on-dark .status-bar,.screen.qi-topbar-on-dark .status-left,.screen.qi-topbar-on-dark .status-right{color:#fff}
+        .screen.qi-topbar-on-dark .status-bar .qi{stroke:#fff!important}
+        .screen.qi-topbar-on-dark .wifi-icon svg{stroke:#fff}
+        .screen.qi-topbar-on-dark .cellular-icon svg{fill:#fff}
+        .screen.qi-topbar-on-dark .battery-icon{border-color:#fff}
+        .screen.qi-topbar-on-dark .battery-icon::after{background:#fff}
+        .screen.qi-topbar-on-dark .battery-level{background:#fff}
+        .screen.qi-topbar-on-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
+        .screen.qi-topbar-on-dark .nav-bar{background:rgba(255,255,255,.55)}
+        /* 无玻璃降级：顶栏改紧凑实体条，取消向下 22px 延伸 */
+        .screen.no-glass .qy-header,.screen.no-glass .qi-topbar,
+        .screen.no-advanced-animations .qy-header,.screen.no-advanced-animations .qi-topbar{transition:none}
+        .screen.no-glass .qy-header,.screen.no-glass .qi-topbar{padding-top:var(--qi-status-h)!important;padding-bottom:6px!important}
+        .screen.no-glass .qy-header.expanded,.screen.no-glass .qi-topbar.expanded{padding-bottom:6px!important;margin-bottom:0!important}
+        .screen.no-glass .qy-header:before,.screen.no-glass .qi-topbar:before{
+          inset:0 0 0 0!important;
+          background:var(--qi-page)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+          -webkit-mask-image:none!important;mask-image:none!important;
+        }
+        .screen.no-glass .qy-header.qi-on-dark:before,.screen.no-glass .qi-topbar.qi-on-dark:before{background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.5))!important}
+        .screen.no-glass .qy-header .qy-header-back,.screen.no-glass .qi-topbar .qi-topbar-back,.screen.no-glass .qy-header .settings-btn{
+          background:var(--qi-fill);border-color:var(--qi-line);box-shadow:none;
+          -webkit-backdrop-filter:none;backdrop-filter:none;
+        }
+
+        /* ====== 页面 ====== */
+        /* ====== 页面切换：纯 CSS 横滑平移 ======
+           进入：新页从右侧 100% → 0 推入；返回：离场页 0 → 100% 向右滑出，一级页从右向左推入。
+           visibility 延迟到过渡结束才隐藏，保证离场页整个横滑过程都可见。 */
+        .page{width:100%;height:100%;padding:100px 20px 20px;overflow-y:auto;position:absolute;top:0;left:0;opacity:0;visibility:hidden;transform:translateX(100%);transition:transform .38s cubic-bezier(.25,.46,.45,.94),opacity .38s,visibility 0s linear .38s;color:var(--qi-ink)}
+        .page.active{opacity:1;visibility:visible;transform:translateX(0);transition:transform .38s cubic-bezier(.25,.46,.45,.94),opacity .38s,visibility 0s}
+        .page.swipe-behind{opacity:1;visibility:visible;transform:none;z-index:0}
+        .page.swiping{transition:none!important;z-index:2;box-shadow:-8px 0 24px rgba(0,0,0,.12)}
+        .screen.qi-dark .page.swiping{box-shadow:-8px 0 24px rgba(0,0,0,.45)}
+        .main-page{display:flex;flex-direction:column;align-items:center;padding-top:100px}
+        .main-title{font-size:28px;font-weight:700;color:var(--qi-ink);margin-bottom:10px;text-align:center}
+        .main-subtitle{font-size:14px;color:var(--qi-ink-2);margin-bottom:40px}
+
+        /* ====== 卡片：dami 玻璃卡面（描边 + 内高光 + 模糊） ====== */
+        .level-card,.tip-card{width:100%;border-radius:22px;background:var(--qi-card-glass);border:1px solid var(--qi-stroke);box-shadow:0 4px 15px rgba(0,0,0,.06),inset 0 1px 0 var(--qi-glow);-webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06);color:var(--qi-ink);cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s,border-color .2s}
+        .level-card{height:120px;margin-bottom:16px;display:flex;align-items:center;padding:0 24px;animation:cardEnter .5s cubic-bezier(.2,.8,.2,1) forwards;opacity:0}
+        .level-card:nth-child(2){animation-delay:.1s}
+        .level-card:nth-child(3){animation-delay:.2s}
+        .level-card:nth-child(4){animation-delay:.3s}
+        .level-card:active{transform:scale(.96)}
+        .tip-card{border-radius:18px;padding:18px;margin-bottom:14px}
+        .tip-card:active{transform:scale(.98)}
+        .tip-card.expanded{background:rgba(255,255,255,.4)}
+        /* ===== 深色：半透玻璃卡 + 深色投影 + 克制描边，层级更清楚 ===== */
+        .screen.qi-dark .level-card,.screen.qi-dark .tip-card,.screen.qi-dark .modal-dialog{
+          background:var(--qi-surface)!important;border-color:rgba(255,255,255,.28)!important;color:var(--qi-ink);
+          box-shadow:0 10px 28px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.10)!important;
+          -webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06)
+        }
+        .screen.qi-dark .tip-card.expanded{background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.34)!important}
+        /* ===== 关闭沉浸光感：全部退到实心卡面，无模糊、无内高光 ===== */
+        .screen.no-glass{--qi-card-glass:var(--qi-card)}
+        .screen.no-glass .level-card,.screen.no-glass .tip-card{
+          background:var(--qi-card)!important;border-color:var(--qi-line)!important;
+          box-shadow:0 2px 8px rgba(0,0,0,.08)!important;color:var(--qi-ink);
+          -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+        }
+        .screen.no-glass .tip-card.expanded{background:var(--qi-fill)!important}
+        /* 深色 + 关闭沉浸光感：实心灰黑卡，描边改柔和半透（避免纯白硬边），投影加深 */
+        .screen.qi-dark.no-glass .level-card,.screen.qi-dark.no-glass .tip-card{
+          background:var(--qi-card)!important;border-color:rgba(255,255,255,.16)!important;
+          box-shadow:0 6px 18px rgba(0,0,0,.36)!important;color:var(--qi-ink)
+        }
+        .screen.qi-dark.no-glass .tip-card.expanded{background:rgba(255,255,255,.07)!important}
+        /* 关闭沉浸光感后开「通透元素质感」：本页卡片也跟着半透（dami 系统栏 :is 列表不含本页卡片） */
+        .screen.no-glass.qi-translucent .level-card,.screen.no-glass.qi-translucent .tip-card{
+          background:rgba(255,255,255,.84)!important;border-color:var(--qi-stroke)!important
+        }
+        .screen.qi-dark.no-glass.qi-translucent .level-card,.screen.qi-dark.no-glass.qi-translucent .tip-card{
+          background:rgba(44,44,46,.84)!important;border-color:rgba(255,255,255,.18)!important
+        }
+        .screen.no-glass *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+        /* 质感轮廓玻璃：更透 + 轮廓描边 + 边缘高光 */
+        .screen.liquid-glass .level-card,.screen.liquid-glass .tip-card{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow)}
+        .screen.liquid-glass .tip-card:active{transform:scale(.97);background:rgba(255,255,255,.35)}
+        .screen.liquid-glass .modal-dialog{background:rgba(255,255,255,.055);border:1px solid var(--qi-modal-border)!important;box-shadow:0 8px 26px rgba(31,38,135,.06),inset 0 1px 1px rgba(255,255,255,.26)}
+        .screen.no-stroke-glass .level-card,.screen.no-stroke-glass .tip-card{box-shadow:0 4px 15px rgba(0,0,0,.06)}
+        /* 通透元素质感：仅关闭沉浸光感后作用于浮层 */
+        .screen.no-glass.qi-translucent .modal-dialog{background:rgba(255,255,255,.84)!important;border-color:var(--qi-stroke)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+        .screen.qi-dark.no-glass.qi-translucent .modal-dialog{background:rgba(44,44,46,.84)!important;border-color:var(--qi-stroke)!important}
+
+        /* ====== 图标：dami 桌面 app 图标规范（48×48 / 3px 圆角描边） ====== */
+        .qi{display:block;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+        .qi [fill]{fill:currentColor;stroke:none}
+        .level-icon,.tip-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.4);box-shadow:0 4px 15px rgba(0,0,0,.06),inset 0 1px 0 var(--qi-glow);color:var(--qi-ic);border-radius:16px}
+        .level-icon{width:56px;height:56px;margin-right:18px}
+        .tip-icon{width:32px;height:32px;border-radius:10px}
+        .level-icon .qi,.tip-icon .qi{width:60%;height:60%}
+        .screen.icons-dark:not(.qi-dark) .level-icon,.screen.icons-dark:not(.qi-dark) .tip-icon{background:linear-gradient(145deg,#3a3a44,#26262e);border-color:rgba(255,255,255,.18);color:#4a4a55}
+        .screen.icons-dark:not(.qi-dark).no-glass .level-icon,.screen.icons-dark:not(.qi-dark).no-glass .tip-icon{background:linear-gradient(145deg,#2c2c34,#1b1b22)}
+
+        /* ====== 卡片文字 ====== */
+        .level-info{flex:1}
+        .level-name{font-size:18px;font-weight:600;color:var(--qi-ink);margin-bottom:4px}
+        .level-desc{font-size:13px;color:var(--qi-ink-2)}
+        .level-arrow{font-size:20px;color:var(--qi-ink-2)}
+        .tip-header{display:flex;align-items:center;justify-content:space-between}
+        .tip-name{font-size:16px;font-weight:500;color:var(--qi-ink);display:flex;align-items:center;gap:10px}
+        .tip-toggle{font-size:14px;color:var(--qi-ink-2);transition:transform .2s}
+        .tip-card.expanded .tip-toggle{transform:rotate(180deg)}
+        .tip-content{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease}
+        .tip-card.expanded .tip-content{max-height:900px;padding-top:14px}
+        .tip-desc{font-size:14px;color:var(--qi-ink-2);line-height:1.7;margin-bottom:12px}
+        .tip-step{display:flex;align-items:flex-start;margin-bottom:10px;font-size:13px;color:var(--qi-ink)}
+        .step-num{width:22px;height:22px;border-radius:50%;background:#007aff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;margin-right:10px;flex-shrink:0}
+        .tip-demo{background:var(--qi-fill);border-radius:12px;padding:12px;margin-top:12px;font-size:13px;color:var(--qi-ink-2)}
+        .tip-note{font-size:13px;line-height:1.7;color:var(--qi-note)}
+        .demo-label{font-size:12px;color:var(--qi-ink-2);margin-bottom:8px}
+        .tip-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:6px;margin-bottom:6px}
+        .tag-basic{background:#a8e6cf;color:#333}
+        .tag-hidden,.tag-tip{background:#007aff;color:#fff}
+        /* ===== 深色 / 关闭沉浸光感：图标底座、说明块、标签 =====
+           置于各自基础规则之后，任何浏览器的层叠都稳定生效 */
+        .screen.qi-dark .level-icon,.screen.qi-dark .tip-icon{
+          background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.26)!important;
+          box-shadow:0 4px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10)!important;color:#fff!important
+        }
+        .screen.qi-dark .tip-demo{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.10)!important}
+        .screen.qi-dark .tag-basic{background:rgba(168,230,207,.22)!important;color:#cdf3e2!important}
+        .screen.qi-dark .tag-hidden,.screen.qi-dark .tag-tip{background:rgba(0,122,255,.82)!important;color:#fff!important}
+        .screen.no-glass .level-icon,.screen.no-glass .tip-icon{
+          background:var(--qi-fill)!important;border-color:var(--qi-line)!important;
+          box-shadow:none!important
+        }
+        .screen.no-glass .tip-demo{background:var(--qi-fill)!important;border:1px solid var(--qi-line)!important}
+        .screen.qi-dark.no-glass .level-icon,.screen.qi-dark.no-glass .tip-icon{
+          background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.16)!important;color:#fff!important
+        }
+        .screen.qi-dark.no-glass .tip-demo{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}
+
+        /* ====== 底部手势条 / 侧滑层（dami 导航规范） ====== */
+        .nav-bar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:rgba(0,0,0,.25);z-index:10000;cursor:pointer;transition:width .2s ease,background .2s ease}
+        .nav-bar::after{content:'';position:absolute;top:4px;left:0;right:0;height:var(--qi-nav-hot)}
+        .screen.qi-nav-hot-off .nav-bar::after{height:4px}
+        .nav-bar:active{width:140px;background:rgba(0,0,0,.4)}
+        .screen.qi-dark .nav-bar{background:rgba(255,255,255,.55)}
+        .screen.qi-dark .nav-bar:active{background:rgba(255,255,255,.75)}
+        .qi-nav-swipe-layer{position:absolute;inset:0;z-index:99997;pointer-events:none;background:transparent;display:none}
+        .screen.qi-nav-swipe-on .qi-nav-swipe-layer{display:block}
+
+        /* ====== 减少动画 ====== */
+        .screen.no-advanced-animations .level-card{animation:none;opacity:1}
+        .screen.no-advanced-animations :is(.level-card,.tip-card,.page,.tip-content,.tip-toggle,.switch,.qy-header,.settings-btn,.modal-dialog,.modal-overlay){transition:none!important;animation:none!important}
+        .screen.no-advanced-animations .switch::after,.screen.no-advanced-animations .qi-appearance-seg::before{transition:none!important;animation:none!important}
+
+        @keyframes modalPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+        @keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+        @keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}
+        @keyframes cardEnter{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+        .modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}
+        .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+
+/* ===== 弹框整套：逐字照搬 dami 6.2（qiyuOS 6.2）=====
+     来源：主样式表 L11-16 / L23 / L109 / L167 / L189 / L195 / L202-213 /
+     L229-254 / L256-335，以及 #qyHeaderPortStyle L781-828 / L846-861。
+     层叠顺序与 dami 一致：主样式表在前，#qyHeaderPortStyle 在后。 ===== */
+.screen.qi-dark .call-card,.screen.qi-dark .charge-card,.screen.qi-dark .modal-dialog,.screen.qi-dark .common-alert,.screen.qi-dark .notify-box,.screen.qi-dark .task-card,.screen.qi-dark .app-context-menu,.screen.qi-dark .task-box,.screen.qi-dark .dock-bar,.screen.qi-dark .system-box,.screen.qi-dark .store-item,.screen.qi-dark .ios-slider-wrap,.screen.qi-dark .memo-card,.screen.qi-dark .memo-search,.screen.qi-dark .memo-chip,.screen.qi-dark .inp,.screen.qi-dark .recorder-item,.screen.qi-dark .wallpaper-btn,.screen.qi-dark .vip-dialog,.screen.qi-dark .store-search-dialog{background:var(--qi-surface)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink);backdrop-filter:blur(13px) saturate(1.06);-webkit-backdrop-filter:blur(13px) saturate(1.06)}
+.screen.qi-dark.no-glass *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* 关闭沉浸光感：深色卡片改用实心灰黑卡面（浏览器 --surface-bg 同款），避免半透无模糊 */
+.screen.qi-dark.no-glass :is(.store-item,.call-card,.charge-card,.modal-dialog,.common-alert,.notify-box,.task-card,.app-context-menu,.task-box,.dock-bar,.system-box,.ios-slider-wrap,.memo-card,.memo-search,.memo-chip,.inp,.recorder-item,.wallpaper-btn,.vip-dialog,.store-search-dialog,.app-icon,.haptic-intensity-item){background:var(--qi-card)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink)}
+.screen.qi-dark .call-card,.screen.qi-dark .charge-card,.screen.qi-dark .task-card,.screen.qi-dark .dialog-title,.screen.qi-dark .login-name,.screen.qi-dark .vip-price-btn{color:var(--qi-ink)}
+.screen.qi-dark .battery-level,.screen.qi-dark .battery-icon::after{background:var(--qi-solid)}
+@keyframes modalPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}.modal-overlay{position:absolute;inset:0;z-index:99998;display:none;align-items:center;justify-content:center}.modal-dialog{background:rgba(255,255,255,.16);border-radius:22px;overflow:hidden;text-align:center;box-shadow:0 14px 36px rgba(31,38,135,.07);border:1px solid rgba(255,255,255,.34)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards}.call-card,.charge-card{animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 20px 50px rgba(0,0,0,.1)}
+.screen.no-glass .call-card,.screen.no-glass .charge-card,.screen.no-glass .modal-dialog{background:var(--qi-card)!important}
+.common-alert,.store-search-dialog,.vip-dialog{width:260px;padding:25px 20px}.common-alert p,.store-search-dialog p,.vip-dialog p{font-size:15px;color:var(--qi-ink);margin-bottom:20px}.vip-dialog-buttons{display:flex;gap:12px;justify-content:center}.vip-confirm,.vip-go-btn{flex:1;padding:10px 0;background:#007aff;color:#fff;border-radius:10px;border:none;font-size:15px;cursor:pointer}.common-alert-btn{width:100%;padding:10px 0;background:#007aff;color:#fff;border-radius:10px;border:none;font-size:15px;cursor:pointer}.store-search-btns{display:flex;gap:10px;justify-content:center}
+.reboot-dialog{width:280px;padding:20px 16px 16px}.dialog-title{text-align:center;padding:8px 0 18px;font-size:16px;color:var(--qi-ink);font-weight:500}.dialog-btn-wrap{display:flex;gap:10px;justify-content:center}.dialog-btn{flex:1;text-align:center;padding:11px 6px;font-size:14px;cursor:pointer;background:#007aff;color:#fff;border-radius:10px;font-weight:500;border:none;transition:transform .15s}.dialog-btn:active{transform:scale(.95)}
+.inp{width:100%;padding:12px 15px;border-radius:14px;border:none;background:var(--qi-fill);margin-bottom:15px;outline:0}.btn{padding:9px 18px;border:none;border-radius:10px;background:#007aff;color:#fff;cursor:pointer}.store-item{padding:14px;border-radius:14px;background:var(--qi-fill);margin:10px 0;display:flex;justify-content:space-between;align-items:center}
+.timi-popup{width:240px;padding:25px 20px}
+.timi-confirm{width:100%;padding:10px 0;border:none;border-radius:10px;background:#007aff;color:#fff;font-size:15px;cursor:pointer}
+.switch{width:44px;height:24px;border-radius:12px;background:#007aff;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}.switch.off{background:var(--qi-line)}.switch::after{content:'';width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:22px;transition:left .2s}.switch.off::after{left:2px}.display-hint{font-size:12px;color:var(--qi-ink-2);margin:10px 0 5px;padding-left:5px}
+.screen.liquid-glass .modal-dialog{background:rgba(255,255,255,.055);border:1px solid var(--qi-modal-border)!important;box-shadow:0 8px 26px rgba(31,38,135,.06),inset 0 1px 1px rgba(255,255,255,.26)}
+.screen.liquid-glass .store-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow);transition:all .2s}.screen.liquid-glass .store-item:active{transform:scale(.97);background:rgba(255,255,255,.35)}.screen.liquid-glass .recorder-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow)}
+.screen.liquid-glass .common-alert-btn,.screen.liquid-glass .dialog-btn,.screen.liquid-glass .timi-confirm,.screen.liquid-glass .vip-confirm,.screen.liquid-glass .vip-go-btn{background:linear-gradient(135deg,rgba(0,122,255,.85),rgba(88,86,214,.85));border:1px solid rgba(255,255,255,.2);box-shadow:0 2px 8px rgba(0,122,255,.2),inset 0 1px 2px var(--qi-glow)}
+.screen #batteryNotify,.screen #islandDot,.screen .call-card,.screen .charge-card,.screen .clear-all-btn,.screen .ctrl-corner-btn,.screen .ctrl-reboot-btn,.screen .dock-bar,.screen .modal-dialog,.screen .notify-box,.screen .task-box,.screen .task-card{-webkit-backdrop-filter:blur(10px) saturate(1.06);backdrop-filter:blur(10px) saturate(1.06)}.screen .modal-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important}.screen .call-card,.screen .charge-card,.screen .modal-dialog{background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06)}.screen .ctrl-mask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.screen #islandDot{-webkit-backdrop-filter:none;backdrop-filter:none;background:#000!important;border:none!important}.screen .task-card{background:rgba(255,255,255,.26)}.screen.liquid-glass .task-box{background:rgba(245,240,255,.028)}.screen.no-glass #batteryNotify,.screen.no-glass .call-card,.screen.no-glass .charge-card,.screen.no-glass .clear-all-btn,.screen.no-glass .ctrl-corner-btn,.screen.no-glass .ctrl-reboot-btn,.screen.no-glass .dock-bar,.screen.no-glass .modal-dialog,.screen.no-glass .notify-box,.screen.no-glass .task-box,.screen.no-glass .task-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--qi-card)!important;border:1px solid var(--qi-line)!important}.screen.no-glass .modal-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important;border:none!important}.screen.no-glass #islandDot{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#000!important;border:none!important;border:none!important}
+@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}.modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}.modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}@keyframes qiTaskCardOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(72px) scale(.82)}}.task-card.qi-task-out{animation:qiTaskCardOut .26s cubic-bezier(.4,0,.9,.6) forwards!important;pointer-events:none!important}.haptic-intensity{display:flex;gap:8px;margin:12px 0 6px}.haptic-intensity-item{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--qi-fill);font-size:13px;color:var(--qi-ink);cursor:pointer;transition:background .2s,color .2s,transform .15s}.haptic-intensity-item:active{transform:scale(.96)}.haptic-intensity-item.active{background:#007aff;color:#fff}.screen.no-glass .haptic-intensity-item{background:var(--qi-fill)}.screen.no-glass .haptic-intensity-item.active{background:#007aff;color:#fff}.haptic-test-btn{width:100%;margin-top:18px;padding:12px 0;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}.haptic-test-btn:active{transform:scale(.97)}:root{--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;--qi-modal-bg:rgba(255, 255, 255, 0.16);--qi-modal-border:rgba(255, 255, 255, 0.34);--qi-modal-shadow:0 14px 36px rgba(31, 38, 135, 0.07);--qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:36px;--qi-modal-gap:10px}.screen .modal-dialog{width:var(--qi-modal-w)!important;padding:var(--qi-modal-pad)!important;border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;text-align:center!important;color:var(--qi-modal-text);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .modal-dialog .dialog-title{font-size:16px!important;font-weight:600!important;line-height:1.5;text-align:center!important;color:var(--qi-modal-title)!important;margin:0 0 18px!important;padding:0!important}.screen .modal-dialog p{font-size:15px!important;font-weight:500!important;line-height:1.5;color:var(--qi-modal-text)!important;margin:0 0 20px!important}.screen .modal-dialog .display-hint{font-size:12px!important;color:var(--qi-modal-sub)!important;line-height:1.5;text-align:center;margin:0 0 14px!important}.screen .modal-dialog .dialog-btn-wrap,.screen .modal-dialog .store-search-btns,.screen .modal-dialog .vip-dialog-buttons,.screen .modal-dialog>div[style*="display:flex"]{display:flex;gap:var(--qi-modal-gap)!important;justify-content:center}.screen .modal-dialog .common-alert-btn,.screen .modal-dialog .dialog-btn,.screen .modal-dialog .timi-confirm,.screen .modal-dialog .vip-confirm,.screen .modal-dialog .vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;border-radius:var(--qi-modal-btn-radius)!important;border:none!important;background:var(--qi-modal-accent)!important;color:#fff!important;font-size:14px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;transition:transform .15s}.screen .modal-dialog .common-alert-btn{width:100%}.screen .modal-dialog .common-alert-btn:active,.screen .modal-dialog .dialog-btn:active,.screen .modal-dialog .timi-confirm:active,.screen .modal-dialog .vip-confirm:active{transform:scale(.95)}.screen .modal-dialog .cancel-btn,.screen .modal-dialog [data-act=cancel]{background:var(--qi-card)!important;color:var(--qi-ink)!important;border:1px solid var(--qi-line)!important;font-weight:500!important}.screen .modal-dialog .danger-btn,.screen .modal-dialog .ok-btn,.screen .modal-dialog [data-act=ok]{background:var(--qi-modal-danger)!important;color:#fff!important}.screen .modal-dialog input.inp,.screen .modal-dialog input[type=text]{width:100%!important;height:40px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;color:var(--qi-ink)!important;font-size:15px!important;margin:0 0 14px!important;box-sizing:border-box!important;outline:0}.screen .modal-dialog #emojiInput{font-size:20px!important;text-align:center}.screen .call-card,.screen .charge-card{border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .call-card .charge-card-title,.screen .charge-card .charge-card-title{font-size:15px!important;font-weight:600!important}.screen .modal-overlay.qi-closing{animation:qiOverlayFadeOut .28s ease forwards!important}.screen .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}.screen.no-advanced-animations .call-card,.screen.no-advanced-animations .charge-card,.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .modal-overlay.qi-closing>:first-child{animation:none!important}.screen.no-advanced-animations .modal-overlay.qi-closing{animation:none!important}
+/* ===== 深色：质感描边的玻璃外框统一强制白色（压过 liquid-glass 段的半透明灰白描边） ===== */
+.screen.qi-dark :is(
+ .modal-dialog,.call-card,.charge-card,.dock-bar,.app-context-menu,.restore-app-icon,.app-icon,.dock-app-icon,
+ .task-card,.memo-fab,.slide-bar,.notify-box,.clear-all-btn,.btn,.inp,.calculator-display,
+ .calc-btn,.dial-key,.login-edit-avatar,.camera-shot-btn,.camera-side-btn,.memo-card,.memo-chip,.memo-icon-btn,
+ .memo-search,.system-box,.store-item,.recorder-item,.vip-price-btn,.login-bar,.store-search-inp,
+ .store-search-btn,.ios-slider-wrap,.ctrl-corner-btn,.ctrl-reboot-btn,.hang-btn-bottom,
+ .update-btn,.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn,.wallpaper-btn,
+ .haptic-intensity-item,.color-swatch,.preset-dot,.color-edit-btn,.memo-empty-btn,.task-box,
+ .restore-app-row,.settings-item,.br-list-item,.br-menu,.tab-card,.url-wrap,.engine-list-item,
+ .q-link .qic,.qi-cam-pro,.store-row .sr-ic,.qi-topbar-back,.qy-header-back,#batteryNotify
+){border-color:var(--qi-stroke)!important}
+.qi-appearance-seg,.qi-glass-seg{--qi-seg-i:0;--qi-seg-n:3;position:relative;display:flex;gap:0;margin:14px 0 8px;padding:4px;border-radius:14px;background:var(--qi-fill);border:1px solid var(--qi-stroke);box-shadow:inset 0 1px 0 var(--qi-glow);overflow:hidden}
+.qi-appearance-seg::before,.qi-glass-seg::before{content:'';position:absolute;top:4px;bottom:4px;box-sizing:border-box;left:calc(4px + var(--qi-seg-i) * (100% - 8px) / var(--qi-seg-n));width:calc((100% - 8px)/var(--qi-seg-n));border-radius:10px;background:var(--qi-card);border:1px solid var(--qi-stroke);box-shadow:inset 0 1px 0 var(--qi-glow),0 1px 4px rgba(0,0,0,.10);transition:left .34s cubic-bezier(.34,1.3,.64,1)}
+.qi-appearance-seg .haptic-intensity-item,.qi-glass-seg .haptic-intensity-item{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 0;border:none!important;border-radius:10px;background:transparent!important;color:var(--qi-ink-2)!important;font-size:13px;font-weight:500;cursor:pointer;transition:color .2s}
+.qi-appearance-seg .haptic-intensity-item.active,.qi-glass-seg .haptic-intensity-item.active{background:transparent!important;color:var(--qi-ink)!important;font-weight:600}
+.qi-appearance-seg .haptic-intensity-item:active,.qi-glass-seg .haptic-intensity-item:active{transform:none}
+.qi-seg-ic{font-size:13px;line-height:1;opacity:.85}
+.qi-appearance-seg .haptic-intensity-item.active .qi-seg-ic{opacity:1}
+.qi-glass-seg[data-seg-n="4"]{--qi-seg-n:4}.qi-glass-seg[data-seg-n="2"]{--qi-seg-n:2}.qi-charge-close-seg{margin:0;width:176px;flex:0 0 auto;border-radius:11px}.qi-charge-close-row{padding:10px 14px}.qi-charge-close-row .qi-glass-seg .haptic-intensity-item{font-size:12px;padding:7px 0}
+/* 液态玻璃：跟随系统栏的半透明卡面 */
+.screen.liquid-glass .qi-appearance-seg,.screen.liquid-glass .qi-glass-seg{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.15)}
+/* 深色：与系统玻璃卡同款（半透面 + 白描边 + 轻模糊） */
+.screen.qi-dark .qi-appearance-seg,.screen.qi-dark .qi-glass-seg{background:var(--qi-surface);border-color:var(--qi-stroke)!important;-webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06)}
+.screen.qi-dark .qi-appearance-seg::before,.screen.qi-dark .qi-glass-seg::before{border-color:var(--qi-stroke)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 1px 4px rgba(0,0,0,.30)}
+.screen.qi-dark .qi-appearance-seg .haptic-intensity-item,.screen.qi-dark .qi-glass-seg .haptic-intensity-item{border:0!important;background:transparent!important}
+/* 关闭沉浸光感：退到实心卡面，无模糊；覆盖系统对 haptic-intensity-item 的实心化 */
+.screen.qi-dark.no-glass .qi-appearance-seg,.screen.qi-dark.no-glass .qi-glass-seg{background:var(--qi-card)!important;border-color:var(--qi-stroke)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.screen.qi-dark.no-glass .qi-appearance-seg::before,.screen.qi-dark.no-glass .qi-glass-seg::before{background:var(--qi-card)!important;border-color:var(--qi-line)!important;box-shadow:none!important}
+.screen.qi-dark.no-glass .qi-appearance-seg .haptic-intensity-item,
+.screen.qi-dark.no-glass .qi-glass-seg .haptic-intensity-item{background:transparent!important;border:0!important}
+.screen.no-stroke-glass,.screen.qi-dark.no-stroke-glass{--qi-stroke:var(--qi-line);--qi-glow:transparent}
+/* 控制中心底：删除轮廓描边（含深色强制白描边与液态玻璃态） */
+.screen .control-center,.screen.qi-dark .control-center,.screen.qi-dark.no-glass .control-center,
+.screen.liquid-glass .control-center,.screen.no-glass .control-center{border:0!important}
+/* 依赖锁定：沉浸光感关闭时，「质感轮廓玻璃」开关变灰不可按 */
+.switch.qi-disabled{opacity:.38;pointer-events:none;filter:grayscale(1)}
+.store-item.qi-locked{opacity:.55}
+/* ===== 可滚动弹框：标题与关闭按键固定顶部 + 系统顶栏同款渐变高斯模糊（① 与 ② 同一份） =====
+   弹框自身的半透明玻璃底与模糊保持不动；滚动交给 .qi-topbar-body，
+   正文靠近顶栏时渐隐（与系统顶栏裙边吸收内容的原理一致），标题区不再叠字。 */
+.modal-dialog.qi-has-topbar{padding-top:0;
+ overflow:hidden!important;display:flex!important;flex-direction:column!important;
+ animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275)!important}
+.screen.no-advanced-animations .modal-dialog.qi-has-topbar,body.no-anim .modal-dialog.qi-has-topbar{animation:none!important}
+.modal-dialog .qi-topbar{position:relative;top:auto;z-index:10;display:flex;align-items:center;justify-content:center;
+ padding:12px var(--qi-modal-pad) 10px;
+ margin:0 calc(0px - var(--qi-modal-pad)) 0;
+ background:transparent;isolation:auto!important;flex-shrink:0;overflow-anchor:none;text-align:center;height:47px!important}
+/* 与系统 qy-header:before 同款单层高斯模糊，弹框顶栏略加强到 26px；
+   渐隐只在向下延伸的 22px 裙边发生，标题区由完整玻璃覆盖，不被正文穿透 */
+.modal-dialog .qi-topbar:before{content:'';position:absolute;
+ inset:0 0 calc(0px - var(--qi-top-veil)) 0;z-index:-1;pointer-events:none;
+ background:var(--qi-top-glass);
+ -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 22px),transparent 100%);
+ mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 22px),transparent 100%)}
+/* 不叠加辅助模糊层，避免顶栏被拉长、关闭沉浸光感时留下白色色块 */
+.modal-dialog .qi-topbar:after{display:none!important}
+.modal-dialog .qi-topbar-title{font-size:17px;font-weight:600;color:var(--qi-top-title-color);text-align:center!important;
+ flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;line-height:25px;
+ animation:none!important;opacity:1!important;transform:none!important}
+/* 关闭按键与标题同一水平中线；标题 flex:1 水平居中 */
+.modal-dialog .qi-topbar-close{position:absolute;right:var(--qi-modal-pad);top:50%;transform:translateY(-50%);
+ width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;line-height:1;
+ background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);color:var(--qi-top-title-color);cursor:pointer;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(0,0,0,.10);
+ -webkit-backdrop-filter:none;backdrop-filter:none}
+.modal-dialog .qi-topbar-close:active{transform:translateY(-50%) scale(.9)}
+.modal-dialog .qi-topbar-close svg{width:15px;height:15px;display:block}
+/* 正文独立滚动；顶部短渐隐，让内容进入标题区前被玻璃自然吸收，第一行仍清晰 */
+.modal-dialog .qi-topbar-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ position:relative;z-index:1;padding-bottom:4px;
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 18px,#000 100%);
+ mask-image:linear-gradient(to bottom,transparent 0%,#000 18px,#000 100%)}
+/* 带顶栏弹框：勾选与底部按键固定在弹框底部，不随正文列表滚动。
+   极淡玻璃底 + 半透白分隔，跟随深浅色与沉浸光感降级，不另起高斯模糊层。 */
+.modal-dialog.qi-has-topbar > .qi-dialog-footer{flex-shrink:0;position:relative;z-index:2;
+ margin:0 calc(0px - var(--qi-modal-pad)) calc(0px - var(--qi-modal-pad));
+ padding:10px var(--qi-modal-pad) var(--qi-modal-pad);
+ border-top:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);text-align:center}
+.modal-dialog.qi-has-topbar > .qi-dialog-footer .qi-check{margin:0 0 12px}
+.modal-dialog.qi-has-topbar > .qi-dialog-footer .dialog-btn-wrap{margin:0}
+.screen.qi-dark .modal-dialog.qi-has-topbar > .qi-dialog-footer,
+ body.dark-mode .modal-dialog.qi-has-topbar > .qi-dialog-footer{
+ border-top-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.screen.no-glass .modal-dialog.qi-has-topbar > .qi-dialog-footer,
+ body.no-glass .modal-dialog.qi-has-topbar > .qi-dialog-footer{
+ border-top-color:var(--qi-line);background:transparent}
+/* 深色：玻璃渐变由 --qi-top-glass 变量自动重定义，与系统顶栏一致；只提亮按键 */
+.screen.qi-dark .modal-dialog .qi-topbar-close,body.dark-mode .modal-dialog .qi-topbar-close{
+ border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.10);color:#fff}
+/* 关闭沉浸光感：缩短顶栏、取消向下延伸的裙边，退回紧凑实心条，避免白色色块 */
+.screen.no-glass .modal-dialog .qi-topbar,body.no-glass .modal-dialog .qi-topbar{
+ padding:12px var(--qi-modal-pad) 6px!important;
+ margin:0 calc(0px - var(--qi-modal-pad)) 0!important;
+ height:43px!important;transition:none}
+.screen.no-glass .modal-dialog .qi-topbar:before,body.no-glass .modal-dialog .qi-topbar:before{
+ inset:0 0 0 0!important;background:var(--qi-page,#f2f2f8)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ -webkit-mask-image:none!important;mask-image:none!important}
+.screen.qi-dark.no-glass .modal-dialog .qi-topbar:before,body.dark-mode.no-glass .modal-dialog .qi-topbar:before{background:rgba(28,28,30,.94)!important}
+.screen.no-glass.qi-translucent .modal-dialog .qi-topbar:before,body.no-glass.qi-translucent .modal-dialog .qi-topbar:before{background:rgba(255,255,255,.84)!important}
+.screen.qi-dark.no-glass.qi-translucent .modal-dialog .qi-topbar:before,body.dark-mode.no-glass.qi-translucent .modal-dialog .qi-topbar:before{background:rgba(44,44,46,.84)!important}
+.screen.no-glass .modal-dialog .qi-topbar-close,body.no-glass .modal-dialog .qi-topbar-close{
+ -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-color:var(--qi-line)}
+
+/* 更新公告 / 恢复出厂：完全复用系统 .modal-overlay + .modal-dialog */
+#qiNoticeOv .modal-dialog{overflow:hidden;overflow-x:hidden;max-height:78vh;padding-top:0!important}
+#qiNoticeOv .qi-notice-body{font-size:13px;line-height:1.7;color:var(--qi-modal-text);text-align:left;max-height:none;overflow:visible;margin:0 0 14px}
+#qiNoticeOv .log-date{display:none}
+#qiNoticeOv .qi-topbar-title{font-size:15px}
+#qiResetOv .qi-warn{font-size:13px;line-height:1.75;color:var(--qi-modal-text);text-align:left;margin:0 0 18px}
+.qi-check{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 16px;font-size:12.5px;color:var(--qi-modal-sub);cursor:pointer}
+.qi-check input{width:17px;height:17px;margin:0;accent-color:var(--qi-modal-accent)}
+#qiResetOv .dialog-title{color:var(--qi-modal-danger)!important}
+.dialog-btn:disabled{opacity:.45;cursor:not-allowed}
+#qiNoticeOv .log-ver{display:none}
+/* ===== 全局玻璃浮层：公告弹框同款「极透卡面 + 玻璃描边 + 顶部内高光 + backdrop 提亮」 =====
+   公告 / 恢复出厂 / 通用提示 / VIP / 商店搜索等弹框，与桌面长按菜单、Dock、
+   通知框、多任务卡、来电/充电卡、一键清除等玻璃浮层共用同一份材质（控制中心单独走压暗）；
+   brightness 只作用于 backdrop 采样（透出的底层内容更亮、黑字不发灰），不是给浮层整体加白曝光。 */
+.screen:not(.qi-dark):not(.no-glass) :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){
+  background:rgba(255,255,255,.04)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 var(--qi-glow),0 14px 36px rgba(31,38,135,.10)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important
+}
+.screen.qi-dark:not(.no-glass) :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){
+  background:var(--qi-surface)!important;
+  border:1px solid var(--qi-stroke)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important;
+  backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important
+}
+/* 关闭沉浸光感：退到实心卡面，不再有内高光与投影 */
+.screen.no-glass :is(
+ .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
+ .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
+ #batteryNotify,.clear-all-btn
+){box-shadow:none!important}
+/* ===== 弹框按键：与通话界面挂断键同源质感
+   1px 薄玻璃描边 + 单道顶部内高光 + 单层彩色柔光，无内嵌白圈、无多层阴影、无模糊 ===== */
+.screen .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){
+  border:1px solid rgba(255,255,255,.32)!important;outline:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(0,122,255,.26)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.screen .modal-dialog :is(.cancel-btn,[data-act=cancel]){
+  border:1px solid rgba(60,60,67,.12)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.90),0 4px 20px rgba(0,0,0,.08)!important
+}
+.screen .modal-dialog :is(.danger-btn,.ok-btn,[data-act=ok]){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(255,59,48,.32)!important
+}
+.screen.qi-dark .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){border-color:rgba(255,255,255,.55)!important}
+.screen.qi-dark .modal-dialog :is(.cancel-btn,[data-act=cancel]){border-color:rgba(255,255,255,.20)!important}
+/* ===== 通透元素质感 =====
+   仅在关闭沉浸光感（已移除高斯模糊层）后生效：给原本实心化的浮层加一点半透明；
+   设置列表栏 / 输入框 / 图标 / 分段栏等基础元素不参与，沉浸光感开启时完全不生效 */
+.screen.no-glass.qi-translucent :is(
+ .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
+ .app-context-menu,.task-box,.dock-bar,.system-box,
+ .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
+){background:rgba(255,255,255,.84)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.screen.qi-dark.no-glass.qi-translucent :is(
+ .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
+ .app-context-menu,.task-box,.dock-bar,.system-box,
+ .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
+){background:rgba(44,44,46,.84)!important}
+/* 通透元素质感：沉浸光感开启时被强制开启并锁定，保持蓝色半透，避免灰度误似关闭 */
+.switch.qi-disabled.qi-forced-on{opacity:.62;filter:none}
+.switch.qi-disabled.qi-forced-on .knob{opacity:1}
+/* ===== 设置弹框顶栏：参考 dami 6 公告栏 #qiNoticeOv（L326 / L329 逐字映射，仅换 id） =====
+   公告栏标题 15px，比通用 .modal-dialog .qi-topbar-title 的 17px 更收敛；
+   卡面 max-height:78vh + padding-top:0 沿用公告弹框的长内容机制。
+   玻璃条 / 47px / blur(26px) 裙边 / 深色与 no-glass 降级由上方照搬区块提供，与公告栏同源。
+   公告栏底部 footer / 确定按钮按本页既定裁剪不加回，右上角 × 保留。 */
+#settingsOverlay .modal-dialog{overflow:hidden;overflow-x:hidden;max-height:78vh;padding-top:0!important}
+#settingsOverlay .qi-topbar-title{font-size:15px}
+</style>
+<!-- 状态栏统一样式：与主系统同一套，文字与图标随深浅色反白 -->
+<style id="qiStatusBarUnify">
+:root{--qi-status-h:44px;--qi-topbar-fg:var(--qi-solid,#333)}
+:root.qi-dark,.screen.qi-dark,body.qi-dark,body.dark-mode,body.dark-pro,
+:root.qi-topbar-on-dark,.screen.qi-topbar-on-dark,body.qi-browser-dark{--qi-topbar-fg:#fff}
+.status-bar,.music-status-bar{
+  height:44px!important;display:flex!important;justify-content:space-between!important;
+  align-items:center!important;padding:0 22px!important;
+  font-size:14px!important;font-weight:500!important;
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  position:absolute!important;top:0!important;left:0!important;right:0!important;
+  color:var(--qi-topbar-fg)!important;
+}
+.status-bar{z-index:9999!important}
+.status-left,.music-status-left,.status-right,.music-status-right{color:var(--qi-topbar-fg)!important}
+.status-left,.music-status-left{font-size:15px!important;font-weight:600!important;display:flex!important;align-items:center!important;gap:6px!important;margin-top:1px!important}
+.status-right,.music-status-right{font-size:14px!important;display:flex!important;align-items:center!important;gap:4px!important}
+.status-bar .qi,.music-status-bar .qi,.status-right .qi,.music-status-right .qi{stroke:var(--qi-topbar-fg)!important}
+.wifi-icon svg,.music-wifi-icon svg{stroke:var(--qi-topbar-fg)!important}
+.cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
+.battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
+.battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+</head>
+<body>
+    <div class="phone">
+        <div class="screen">
+            <!-- 状态栏 -->
+            <div class="status-bar" id="statusBar">
+                <div class="status-left">
+                    <span id="statusTime">00:00</span>
+                </div>
+                <div class="status-right">
+                    <span class="wifi-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                            <circle cx="12" cy="20" r="1"></circle>
+                        </svg>
+                    </span>
+                    <span class="cellular-icon">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="1" y="18" width="4" height="4" rx="1"></rect>
+                            <rect x="7" y="14" width="4" height="8" rx="1"></rect>
+                            <rect x="13" y="10" width="4" height="12" rx="1"></rect>
+                            <rect x="19" y="6" width="4" height="16" rx="1"></rect>
+                        </svg>
+                    </span>
+                    <div class="battery-wrap">
+                        <div class="battery-icon" id="batteryIcon">
+                            <div class="battery-level" id="batteryLevel" style="width:22px;"></div>
+                            <span class="battery-text" id="batteryText" style="display:none;"></span>
+                        </div>
+                        <span class="charging-icon" id="chargingIcon" style="display:none;"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 12 28h11l-2 17 15-23H25l2-17Z"/></g></svg></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 设置面板：dami 6 可滚动弹框（固定顶栏 + 正文独立滚动） -->
+            <div class="modal-overlay" id="settingsOverlay">
+                <div class="modal-dialog qi-has-topbar">
+                    <div class="qi-topbar">
+                        <div class="qi-topbar-title">显示与动画效果</div>
+                        <button class="qi-topbar-close" id="settingsClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                    </div>
+                    <div class="qi-topbar-body">
+                        <div class="store-item"><span>沉浸光感视效</span><div class="switch" id="glassSwitch"></div></div>
+                        <div class="display-hint">关闭后将大幅度削弱系统部分显示效果，如果你感觉系统很卡，可尝试关闭此开关。</div>
+                        <div class="store-item"><span>通透元素质感</span><div class="switch" id="transSwitch"></div></div>
+                        <div class="display-hint">关闭沉浸光感后，浮层仍保留通透观感。</div>
+                        <div class="store-item"><span>质感轮廓玻璃</span><div class="switch" id="liquidGlassSwitch"></div></div>
+                        <div class="display-hint">开启后，界面元素增加轮廓描边与边缘高光。</div>
+                        <div class="store-item"><span>高级动画效果</span><div class="switch" id="animSwitch"></div></div>
+                        <div class="display-hint">关闭后将削弱系统部分动画效果，如果你感觉系统很卡，可尝试关闭此开关。</div>
+                        <div class="display-hint" style="margin-top:10px;">外观</div>
+                        <div class="qi-appearance-seg" id="themeSeg">
+                            <div class="haptic-intensity-item" data-m="auto"><span class="qi-seg-ic">◐</span> 自动</div>
+                            <div class="haptic-intensity-item" data-m="light"><span class="qi-seg-ic">☀</span> 浅色</div>
+                            <div class="haptic-intensity-item" data-m="dark"><span class="qi-seg-ic">☾</span> 深色</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主页系统顶部栏：照搬 dami .qy-header（动态渐变高斯模糊） -->
+            <div class="qy-header qi-topbar" id="mainHeader">
+                <div class="qy-header-back qi-topbar-back" onclick="qiSubClose()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></div>
+                <div class="qy-header-title qi-topbar-title">玩机技巧</div>
+                <div class="settings-btn" id="settingsBtn"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="6.5"/><path d="M24 8v5M24 35v5M40 24h-5M13 24H8M35.7 12.3l-3.5 3.6M15.8 32.1l-3.5 3.6M35.7 35.7l-3.5-3.6M15.8 15.9l-3.5-3.6"/></g></svg></div>
+            </div>
+
+            <!-- 子页面系统顶部栏 -->
+            <div class="qy-header qi-topbar" id="subHeader" style="display:none;">
+                <div class="qy-header-back qi-topbar-back" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></div>
+                <div class="qy-header-title qi-topbar-title" id="subTitle"></div>
+            </div>
+
+            <!-- 主页面 -->
+            <div class="page main-page active" id="mainPage">
+                <div class="main-title">玩机技巧</div>
+                <div class="main-subtitle">qiyuOS 拓展说明（部分功能需要新版本支持）</div>
+                
+                <div class="level-card level-basic" onclick="showPage('basicPage','基础玩法')">
+                    <div class="level-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="5" width="20" height="38" rx="5"/><path d="M21 38h6"/><path d="M22 20l-5 5 5 5M18 25h9"/></g></svg></div>
+                    <div class="level-info">
+                        <div class="level-name">基础玩法</div>
+                        <div class="level-desc">手势、灵动岛、控制中心这些</div>
+                    </div>
+                    <div class="level-arrow">›</div>
+                </div>
+                
+                <div class="level-card level-advanced" onclick="showPage('appPage','应用玩法')">
+                    <div class="level-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="3"/><rect x="26" y="9" width="13" height="13" rx="3"/><rect x="9" y="26" width="13" height="13" rx="3"/><rect x="26" y="26" width="13" height="13" rx="3"/></g></svg></div>
+                    <div class="level-info">
+                        <div class="level-name">应用玩法</div>
+                        <div class="level-desc">每个应用怎么用，逐个数给你</div>
+                    </div>
+                    <div class="level-arrow">›</div>
+                </div>
+                
+                <div class="level-card level-expert" onclick="showPage('expertPage','特色功能')">
+                    <div class="level-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7l5 11 12 1.5-9 8 2.5 12L24 33l-10.5 6.5L16 27.5 7 19.5 19 18 24 7Z"/></g></svg></div>
+                    <div class="level-info">
+                        <div class="level-name">特色功能</div>
+                        <div class="level-desc">深度定制和顺手的小细节</div>
+                    </div>
+                    <div class="level-arrow">›</div>
+                </div>
+            </div>
+
+            <!-- 基础玩法页面 -->
+            <div class="page" id="basicPage">
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13 10 24l10 11"/><path d="M12 24h27"/><path d="M16 39h16"/></g></svg></div>
+                            导航条与返回
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">这页是 qiyuOS 的拓展说明，底部手势条只管一件事：返回 DAMI 主界面</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>上滑 / 点一下 / 长按手势条：都直接回 DAMI 主界面</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>本页没有多任务，按住手势条也不会弹出后台卡片</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>本页也没有控制中心，顶部状态栏只是显示时间和电量，点它没反应</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>在帮助页的子页面里，点左上角「‹」可以退回上一页</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">想试上滑回桌面、长按进多任务这些手势，得先回到 dami 桌面；下面几张卡讲的就是桌面里的用法</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="21" width="22" height="17" rx="5"/><path d="M18 21v-5a6 6 0 0 1 12 0v5M24 27v5"/></g></svg></div>
+                            锁屏与解锁
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">桌面上的「一键锁屏」会把你带到锁屏页面</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>点桌面「一键锁屏」图标，跳转到锁屏页面</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点锁屏界面中央的时间区域</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>再点底部指纹图标完成解锁</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">关闭「高级动画效果」会削弱解锁动画；锁屏页的具体样式以实际显示为准</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="18" width="32" height="12" rx="6"/><circle cx="14" cy="24" r="2.2" fill="#fff" stroke="none"/><circle cx="34" cy="24" r="2.2" fill="#fff" stroke="none"/><path d="M24 6v5"/></g></svg></div>
+                            灵动岛交互
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">在 dami 桌面里，屏幕顶部那颗黑色小胶囊，只在通话和充电的时候冒出来</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>通话中：自动展开显示号码，超过 6 位会截断成前 6 位加省略号</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点一下灵动岛：弹出通话卡片；点卡片外面就收起</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>充电时：展开成充电岛，显示电量百分比</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>点一下充电岛：弹出充电卡片，能看到「当前电量 / 正在充电中」</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">充电岛展开 20 秒后会自动收起；通话时充电岛先让位，收起后通话岛再回来</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="3"/><rect x="26" y="9" width="13" height="13" rx="3"/><rect x="9" y="26" width="13" height="13" rx="3"/><rect x="26" y="26" width="13" height="13" rx="3"/><circle cx="15.5" cy="15.5" r="3" fill="#fff" stroke="none"/><circle cx="32.5" cy="32.5" r="3" fill="#fff" stroke="none"/></g></svg></div>
+                            控制中心
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">回到 dami 桌面后，点一下顶部状态栏，或者从状态栏往下划，就能拉出控制中心</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>亮度 / 音量：拖动对应滑块调节（改的是界面显示，部分设备不一定生效）</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>左上角重启图标：打开「系统操作」，可选关机 / 重启 / 取消</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>右上角齿轮：直接跳到「设置」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>通知区：默认「通知中心 暂无通知」，充电时会出现电池提醒</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">本页顶部状态栏点不动，也没有控制中心<br>点控制中心外面就能收起；打开后状态栏左边会显示「气宇移动网络」</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="11" width="22" height="26" rx="4"/><rect x="17" y="11" width="22" height="26" rx="4"/><path d="M13 18h10M21 18h10"/></g></svg></div>
+                            多任务管理
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">回到 dami 桌面后，后台应用都在这儿，切回去还是原来那个页面</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>上滑后定住不动，或长按手势条：进入多任务</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>左右横滑卡片：把单个应用划走关掉（滑过卡片约三分之一再松手）</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点一下卡片：回到这个应用，连二级菜单都给你留着</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>底部「一键清除」：清空所有后台</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">本页导航条长按不会进多任务，得先回 dami 桌面<br>没有后台时会显示「暂无后台应用」；开启「沉浸光感视效」看着更舒服</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 12 28h11l-2 17 15-23H25l2-17Z"/></g></svg></div>
+                            锁屏快捷按键
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">锁屏界面底部两个快捷入口，不用解锁也能用</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>右下角相机图标：轻触放大，长按约 1 秒打开相机</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>左下角手电筒图标：轻触放大，长按约 1 秒打开手电筒</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">长按时图标周围会有扩散的光晕；从锁屏进相机后，返回会直接回到锁屏</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M42 24h-5M11 24H6M36.7 11.3l-3.5 3.6M15.3 32.7l-3.6 3.6M36.7 36.7l-3.6-3.6M15.3 15.3l-3.6-3.6"/></g></svg></div>
+                            显示与动画效果
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">回到 dami 桌面后，设置 → 显示与动画效果，玻璃质感、动画、外观和电池百分比都在这儿，卡顿时就来这儿调</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>沉浸光感视效：管毛玻璃，关掉流畅度明显上来，代价是部分界面没那么通透</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>质感轮廓玻璃：液态玻璃风格，增强毛玻璃、折射和高光，最吃 CPU/GPU，部分应用不支持</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>高级动画效果：关掉会削减系统部分动画</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>动画速率：0.3x ~ 2.5x，数值越大，应用打开/关闭动画越快</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">建议</div>
+                            <div class="tip-note">卡了优先关「质感轮廓玻璃」，再关「沉浸光感视效」；设置会自动保存，下次打开不用重调</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="17" r="8"/><path d="M9 40c1.5-8 7.5-12 15-12s13.5 4 15 12"/></g></svg></div>
+                            DAMI账号
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">登录之后，这台手机就写上你的名字了</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>设置 → 点顶部登录栏，进入「DAMI账号」页</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点头像换一个（文字、数字或 emoji 都行）</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>输入昵称，最多 7 个字，点「保存」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>不想要了，点「注销登录」就能退出</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">效果</div>
+                            <div class="tip-note">登录后「关于本机」里的设备名会变成「你的昵称的 DAMI 2 Pro」</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 应用玩法页面 -->
+            <div class="page" id="appPage">
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="16"/><path d="M8 24h32M24 8c5 5 5 27 0 32M24 8c-5 5-5 27 0 32"/></g></svg></div>
+                            气宇浏览器
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">内置「气宇浏览器」，搜索、书签、历史、无痕都齐了</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>首页搜索框直接输关键词，默认走 360 搜索，也能在设置里换默认搜索引擎</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>菜单里可以新建标签页 / 新建无痕标签页 / 添加书签 / 看历史 / 刷新 / 分享</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>「添加快捷网站」能把常去的站放到桌面，图标还能自己换</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>常用网站、最近访问、我的书签都收在首页，找起来很快</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">⚠️ 注意</div>
+                            <div class="tip-note">浏览器里也能开深色模式、清除浏览数据；网页里想返回上一页，用页面内的返回按钮更稳</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 32V13l16-4v19"/><ellipse cx="15" cy="32.5" rx="4.2" ry="3.4"/><ellipse cx="31" cy="28.5" rx="4.2" ry="3.4"/></g></svg></div>
+                            气宇音乐
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">官方播放器，两个小按钮藏在标题右边</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>点歌单里的歌名就能播放，底部播放条显示当前状态</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点「切换音源」：内嵌打开网易云音乐</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点「新版本」：跳到独立的「气宇音乐」页面</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">歌单拉到底会看到「充值VIP可展示更多」；VIP 弹窗里点「现在就去」可以进 VIP 页面</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17h22l-2 22H15L13 17Z"/><path d="M18 17v-2a6 6 0 0 1 12 0v2"/><path d="M24 22v10m0 0-4-4m4 4 4-4"/></g></svg></div>
+                            应用商店
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">搜应用、逛「元服务」，都在这儿</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>搜索框输入名字，回车或点「搜索」，会直接用气宇浏览器搜</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>碰到「木有找到相关内容」的弹窗，点「继续搜」会用 360 搜索再找一遍</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点「元服务」进入程序服务，目前里面是「鸣潮」云游戏</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">商店列表里能翻到一堆常见应用，没找到就走「继续搜」</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="14" width="34" height="26" rx="5"/><circle cx="24" cy="27" r="7"/><path d="M17 14l2-5h10l2 5"/></g></svg></div>
+                            相机
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">真的调用摄像头拍照，拍完自动进相册</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>中间白色圆钮：拍照</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>右侧按钮：切换前后摄像头</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>左侧按钮：查看最近一张照片</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">第一次打开会要摄像头权限，没给权限就拍不了；从锁屏长按相机图标也能快速启动</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="32" height="28" rx="4"/><path d="M8 32l9-9 7 7 6-6 10 10"/><circle cx="17" cy="19" r="3" fill="#fff" stroke="none"/></g></svg></div>
+                            相册
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">管照片，加图、预览、删除都支持</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>右上角「+」：从本地挑一张加进来</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>右上角垃圾桶：进 / 退删除模式</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点照片看大图；删除模式下点照片会先弹确认框</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>预览时点一下图片就能关掉</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">相机拍的照片会自动出现在这里，不用手动导入</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 9c-2.5 0-4.5 2-4.5 4.5 0 13.5 10.5 24 24 24 2.5 0 4.5-2 4.5-4.5v-4l-7-3-3 4.5a24 24 0 0 1-9.5-9.5L24 18l-3-7h-6Z"/></g></svg></div>
+                            电话
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">拨号、通话、挂断一条龙</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>点数字键输入号码，「⌫」删掉最后一位</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点「拨打」进入通话页，页面上有「挂断」按钮</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>通话时灵动岛会显示号码，点一下展开通话卡片</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">号码太长时灵动岛只显示前 6 位加省略号，完整号码在通话卡片里</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="13"/><path d="M24 27V18M24 27l7 4M20 6h8M24 6v5"/></g></svg></div>
+                            计时器
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">精确到百分之一秒的秒表</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>「开始」：启动计时，显示格式是 00:00.00</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>「暂停」：停在当前时间，再点「开始」会接着走</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>「重置」：清零回到 00:00.00</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">想从头计时就点重置；暂停本身不会清空已计时间</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="7" width="24" height="34" rx="5"/><rect x="16.5" y="11.5" width="15" height="8" rx="2"/><path d="M17 25h.01M24 25h.01M31 25h.01M17 32h.01M24 32h.01M31 32h.01M17 38h14" stroke-width="3.4"/></g></svg></div>
+                            计算器
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">四则运算加括号，算式写完整就行</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>「C」：清空整个表达式</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>「⌫」：删掉最后一个字符</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>支持 ( ) 括号和 ÷ × − + 混合运算</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>「=」：出结果；算式写错会显示「错误」</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">括号记得配对，别留半个括号就按等号</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="8" width="12" height="20" rx="6"/><path d="M13 23a11 11 0 0 0 22 0M24 34v6M18 40h12"/></g></svg></div>
+                            录音机
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">录一段、听一段，随时能删</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>顶部「●」开始录音，录音中会变成「■」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>再点一下「■」：停止并保存这条录音</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点录音条目：播放 / 暂停</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>顶部垃圾桶进删除模式，点条目弹确认再删</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">录音途中想拉控制中心或离开，会先弹「是否停止录音」的确认框</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8h24a2 2 0 0 1 2 2v22l-8 8H12a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z"/><path d="M30 40v-8h8M17 17h14M17 23h14M17 29h9"/></g></svg></div>
+                            备忘录
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">记点东西，关掉再打开还在</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>右下角蓝色「+」：新建一条</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>填标题和内容，点「保存」；编辑页底部会显示时间</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点已有条目：继续编辑</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>点每条右边的「×」删除，会弹确认框</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">内容自动保存，重开应用不用重新写</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 33l9-9 7 7 12-14"/><path d="M28 17h7v7"/><path d="M9 41h32" stroke-width="2"/></g></svg></div>
+                            股市
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">模拟炒股，先进门再开市</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>打开是欢迎页，写着「实时行情 · 模拟交易」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点「进入股市」才进交易页面</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">跳转后会重新加载页面，持仓和资金留意一下有没有存住</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="28" height="22" rx="8"/><circle cx="19" cy="24" r="2.4" fill="#fff" stroke="none"/><circle cx="29" cy="24" r="2.4" fill="#fff" stroke="none"/><path d="M20 30c2.6 2.2 5.4 2.2 8 0M24 8v4M17 10l2 3.5M31 10l-2 3.5"/></g></svg></div>
+                            TIMI AI
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">两个入口，一个聊天，一个专属顾问</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>「TIMI AI」：打开 AI 对话页，可切换多个聊天模型</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>「TIMI AI助手」：DAMI 手机的专属顾问，跳到独立页面</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">对话页要加载一会儿，耐心等页面完全出来再提问</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10c5-2 10-2 14 1 4-3 9-3 14-1v28c-5-2-10-2-14 1-4-3-9-3-14-1V10Z"/><path d="M24 11v28"/></g></svg></div>
+                            答案之书
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">纠结的时候，让它替你抽一句</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>从「提米百宝箱」点「答案之书」进去</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>输入你想问的问题</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>点「揭晓」，等「翻页中…」走完</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>看完点「确定」，输入框会清空，可以接着问</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">答案是随机的，图个乐就好，别太当真</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="12" width="20" height="27" rx="4" transform="rotate(-9 19 25.5)"/><rect x="20" y="9" width="20" height="27" rx="4" transform="rotate(7 30 22.5)"/><path d="M25 18l1.8 3.8 4 0.6-2.9 2.8.7 4L25 27.6 21.4 29.2l.7-4-2.9-2.8 4-.6L25 18Z" fill="#fff" stroke="none"/></g></svg></div>
+                            抽卡模拟器
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">目前开了两个祈愿入口</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>「原神祈愿」→ 跳到原神抽卡模拟页面</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>「星穹铁道跃迁」→ 跳到崩铁抽卡模拟页面</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">跳转后会重新加载手机，这是底层限制导致的</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="17" r="6.5"/><path d="M18 5v3M18 26v3M6 17h3M27 17h3M9.5 8.5l2.2 2.2M26.3 25.3l2.2 2.2M9.5 25.5l2.2-2.2"/><path d="M22 37h13a5 5 0 0 0 .6-10 8 8 0 0 0-15-2.2A6 6 0 0 0 22 37Z"/></g></svg></div>
+                            天气
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">内嵌中国天气网，默认看广州</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>数据由中国天气网提供</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>页面里可以自己切换城市</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">属于内嵌网页，用页面里的返回更稳</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7c-7 0-12 5-12 11 0 8 12 22 12 22s12-14 12-22c0-6-5-11-12-11Z"/><circle cx="24" cy="18" r="4.2"/></g></svg></div>
+                            地图
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">内嵌百度地图，搜地点、看路线都行</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>数据由百度地图提供</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>支持搜索地点、查看路线等功能</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">属于内嵌网页，用页面里的返回更稳</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="14" width="34" height="24" rx="6"/><path d="M16 8l8 6 8-6M19 22v5M29 22v5"/></g></svg></div>
+                            哔哩哔哩
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">内嵌哔哩哔哩移动端，刷视频用</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>数据由哔哩哔哩提供</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>直接打开移动端页面浏览</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">属于内嵌网页，用页面里的返回更稳</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="6.5"/><path d="M24 8v5M24 35v5M40 24h-5M13 24H8M35.7 12.3l-3.5 3.6M15.8 32.1l-3.5 3.6M35.7 35.7l-3.5-3.6M15.8 15.9l-3.5-3.6"/></g></svg></div>
+                            设置
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">系统设置都在这儿，二级页一层层往里点</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>顶部登录栏：管理 DAMI 账号</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>显示与动画效果：五个开关和滑杆</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>桌面与个性化：换壁纸、渐变色、深色图标</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>通用：系统操作（关机 / 重启）、找回应用</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">5</span>
+                            <span>生物识别与密码：跳到密码页面</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">6</span>
+                            <span>关于本机：设备信息、检查更新、更新日志</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">「检查更新」会弹出网盘链接；点「更新日志」能看版本汇总</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="4"/><path d="M19 9v30M29 9v30M9 19h30M9 29h30" stroke-width="1.8"/><circle cx="19" cy="19" r="3.4" fill="#fff" stroke="none"/><circle cx="29" cy="29" r="3.4"/></g></svg></div>
+                            棋盘
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">两种棋，一个能玩一个还在做</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>「五子棋」→ 跳到独立的五子棋页面</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>「中国象棋」→ 目前点它会提示「敬请期待」</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">五子棋页面会重新加载，属于跨页面跳转</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 19h20l6 7-16 16L8 26l6-7Z"/><path d="M8 26h32M24 12v30M16 19l8 7 8-7M17 26l7 16m7-16-7 16"/></g></svg></div>
+                            货币战争
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">复刻「崩坏：星穹铁道」的货币战争玩法</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>从桌面点开图标即可进入</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">目前会提示「相关功能正在研发，敬请期待」</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="18" r="8"/><path d="M10 40c1.5-8 7-12 14-12s12.5 4 14 12"/></g></svg></div>
+                            我的DAMI
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">官方服务和帮助中心</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>点「玩机技巧」：就是你现在看的这页</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>点「DAMI PLUS VIP」：进入 VIP 页面</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">这两项跳过去都会重新加载手机</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 特色功能页面 -->
+            <div class="page" id="expertPage">
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="8" width="13" height="13" rx="3"/><rect x="27" y="8" width="13" height="13" rx="3"/><rect x="10" y="25" width="13" height="13" rx="3"/><path d="M27 31.5h13M33.5 25v13"/></g></svg></div>
+                            桌面图标长按菜单
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">在桌面按住应用图标不放，就会弹出菜单，整理桌面全靠它</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>按住图标别松手，手指尽量别滑动（一动就变成滚动桌面了）</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>约 0.5 秒后弹出菜单：移动图标、移除图标，最后一行显示应用名</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>选「移动图标」后，拖着图标走到想去的位置，松手就落位</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>自己加到桌面的网页快捷方式，才会多出「重命名」和「卸载」</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">「移除图标」只是把图标请下桌面，数据还在，去 设置 → 通用 → 找回应用 点「添加到桌面」就能请回来<br>Dock 里的应用常驻底栏，没有「移除图标」；网页快捷方式点「卸载」才彻底删掉，找不回来</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 8a16 16 0 1 0 0 32c2.5 0 4-2 4-4 0-2-1.5-3-1.5-4.5 0-1.5 1-2.5 3-2.5H34a6 6 0 0 0 6-6c0-8-7-15-16-15Z"/><circle cx="16" cy="20" r="2" fill="#fff" stroke="none"/><circle cx="22" cy="15" r="2" fill="#fff" stroke="none"/><circle cx="30" cy="18" r="2" fill="#fff" stroke="none"/></g></svg></div>
+                            换壁纸和图标配色
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">想让桌面换个心情？打开 设置 → 桌面与个性化</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>「从相册选择壁纸」挑一张图，不满意点「恢复默认壁纸」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>渐变色壁纸：自己加颜色、选方向，调好点「应用渐变色壁纸」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>觉得图标太亮？打开「深色图标」开关试试</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">壁纸换完不会丢，系统会记住；这页玩机技巧也会跟着用同一张壁纸</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M39 24a15 15 0 1 1-6-12"/><path d="M33 5v8h-8"/></g></svg></div>
+                            卡顿时怎么办
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">感觉手机变卡了，按下面顺序试一遍，基本都能救回来</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>回到 dami 桌面后，先上滑清掉后台不用的应用</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>还卡？设置 → 显示与动画效果，优先关「质感轮廓玻璃」，再关「沉浸光感视效」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>顺手把「动画速率」往上拉一点，动画能更利落</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>实在不行就重启：控制中心左上角重启图标 → 重启</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">这些开关和桌面是同一份设置，改完两边一起生效</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 16l7 6 8-12 8 12 7-6-3 21H12L9 16Z"/><path d="M12 40h24"/></g></svg></div>
+                            DAMI PLUS VIP
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">进阶服务入口在「我的DAMI」里</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>系统自定义图片壁纸、设置预制壁纸</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>棋盘 / 棋盘 APP 自定义图片壁纸和预制壁纸</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>优先采纳反馈意见</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>各种内测功能可以抢先体验</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">入口：我的DAMI → DAMI PLUS VIP；具体权益以 VIP 页面显示为准</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="4"/><rect x="16" y="9" width="16" height="11" rx="2"/><rect x="16" y="28" width="16" height="11" rx="2"/><path d="M20 9v8"/></g></svg></div>
+                            数据自动保存机制
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">这页自己只存三项显示开关；DAMI 桌面那边的数据会自动存好，关掉 APP 再打开还在</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>本地存储优先，浏览器不让存时会自动退回网址里的 #qiyuCfg 片段</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>桌面那边会保存：显示与动画设置、壁纸、桌面图标顺序与 Dock 顺序</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>会保存：DAMI 账号头像和昵称</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>会保存：备忘录、相册照片、录音文件</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">5</span>
+                            <span>会保存：后台任务栈、网页快捷方式、浏览器设置</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">清浏览器数据 / 卸载重装会清空；有些预览环境把配置写在网址后半段，别随手删掉</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="4"/><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M10 10a20 20 0 0 0 0 28M38 10a20 20 0 0 1 0 28"/></g></svg></div>
+                            「越」高级动画效果
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">应用从图标位置放大展开，看着更顺、更跟手</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>点应用图标时动画从图标位置开始，关闭时反向缩回图标</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>解锁时有桌面图标载入动画</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>应用进 / 出二级菜单有滑动翻页效果</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>多任务卡片是弹进来的，带放大过渡</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">5</span>
+                            <span>想调快慢：设置 → 显示与动画效果 → 动画速率（0.3x ~ 2.5x）</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">关掉「高级动画效果」会削减上面这些效果</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="16" width="26" height="16" rx="4"/><path d="M37 21v6" stroke-width="3.4"/><rect x="12" y="19" width="14" height="10" rx="1.6" fill="#fff" stroke="none"/></g></svg></div>
+                            电池状态监测
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">在 dami 桌面里，状态栏右边实时显示电量，控制中心也能看到提醒</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>电池图标里是电量百分比数字</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>电量低（≤20%）会变红，充电时变绿并出现闪电图标</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>充电会触发充电灵动岛，点开能看到「当前电量 / 正在充电中 / 已连接电源」</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>控制中心的通知区会出现电池提醒</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">浏览器不支持读取电池时会一直显示 100，属于正常现象；过充过放对电池不好</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7v17"/><path d="M14 12a15 15 0 1 0 20 0"/></g></svg></div>
+                            关机与重启机制
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">两条路都能关机 / 重启</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>控制中心左上角重启图标 → 系统操作 → 关机 / 重启 / 取消</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>设置 → 通用 → 系统操作 → 关机 / 重启</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>关机：点屏幕就能重新开机</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>重启：重新加载一遍系统，卡顿时可以先试试</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">效果</div>
+                            <div class="tip-note">关机 / 重启会清掉所有后台任务，灵动岛和充电状态也会重置</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tip-card" onclick="toggleTip(this)">
+                    <div class="tip-header">
+                        <div class="tip-name">
+                            <div class="tip-icon"><svg class="qi" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="5" width="20" height="38" rx="5"/><path d="M21 10h6M21 38h6"/></g></svg></div>
+                            关于这台手机
+                        </div>
+                        <div class="tip-toggle">▼</div>
+                    </div>
+                    <div class="tip-content">
+                        <div class="tip-desc">想看看自己用的是啥版本，去 设置 → 关于本机</div>
+                        <div class="tip-step">
+                            <span class="step-num">1</span>
+                            <span>设备名：DAMI 2 Pro（登录后变成「昵称的 DAMI 2 Pro」）</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">2</span>
+                            <span>系统：qiyuOS 5.0 beta bug巨多超前尝鲜版</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">3</span>
+                            <span>处理器：Qualcomm® Snapdragon™ 888；序列号：Aa000000</span>
+                        </div>
+                        <div class="tip-step">
+                            <span class="step-num">4</span>
+                            <span>Openqiyu V3.8.0，安全补丁标签 2026 年 10 月</span>
+                        </div>
+                        <div class="tip-demo">
+                            <div class="demo-label">提示</div>
+                            <div class="tip-note">点「检查更新」会弹出网盘链接；点「更新日志」能看版本功能汇总</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        <!-- 底部手势：全屏可点击穿透的侧滑层 + 小横条，均置于 .screen 内（dami L1227 同构） -->
+        <div class="qi-nav-swipe-layer" id="qiNavSwipeLayer"></div>
+        <div class="nav-bar" id="navBar"></div>
+        </div>
+    </div>
+
+    <script>
+        // ====== 统一持久化：与 dami.html 桌面共用一份数据（含 #qiyuCfg 回退） ======
+        const QStore = (function () {
+            var mem = {}, _ls = null, lsOK = false;
+            try { _ls = window.localStorage; if (_ls) { _ls.setItem('__qiyu_probe__', '1'); _ls.removeItem('__qiyu_probe__'); lsOK = true; } } catch (e) { lsOK = false; }
+            var PREFIX = '#qiyuCfg=';
+            function readHash() {
+                try {
+                    var h = location.hash || '';
+                    if (h.indexOf(PREFIX) !== 0) return null;
+                    var o = JSON.parse(decodeURIComponent(h.slice(PREFIX.length)));
+                    return (o && typeof o === 'object') ? o : null;
+                } catch (e) { return null; }
+            }
+            function writeHash(cfg) {
+                var frag = PREFIX + encodeURIComponent(JSON.stringify(cfg));
+                try { history.replaceState(null, '', location.pathname + location.search + frag); }
+                catch (e) { try { location.hash = frag; } catch (e2) {} }
+            }
+            return {
+                get: function (k) {
+                    if (lsOK) { try { return _ls.getItem(k); } catch (e) { lsOK = false; } }
+                    var cfg = readHash();
+                    if (cfg && Object.prototype.hasOwnProperty.call(cfg, k)) return cfg[k];
+                    return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+                },
+                set: function (k, v) {
+                    mem[k] = String(v);
+                    if (lsOK) { try { _ls.setItem(k, String(v)); return; } catch (e) { lsOK = false; } }
+                    var cfg = readHash() || {};
+                    cfg[k] = String(v);
+                    writeHash(cfg);
+                },
+                remove: function (k) {
+                    delete mem[k];
+                    if (lsOK) { try { _ls.removeItem(k); return; } catch (e) { lsOK = false; } }
+                    var cfg = readHash() || {};
+                    delete cfg[k];
+                    writeHash(cfg);
+                }
+            };
+        })();
+
+        /* ===== 触感反馈：逐字照搬 dami 6 Haptic 引擎 =====
+           与桌面共用 damiHaptics / damiSettings 一份配置：强度 soft/normal/strong、
+           等级 all/tap/standard/important、PATTERNS、110ms 去抖、70ms 滚动 tick、
+           全局分类点击（switch→toggle / 卡片→press / 分段→toggle）全部同源。 */
+const Haptic=function(store){var KEY="damiHaptics";var LEVELS={soft:.6,normal:1,strong:1.55};var PATTERNS={tap:[10],press:[16],key:[9],toggle:[12,22,12],switchOn:[16,20,16],switchOff:[10,26,10],nav:[14],panel:[12,18,12],open:[14,24,10],close:[10,18,8],dialog:[12,24,12],success:[12,34,18],warning:[24,45,24],error:[40,45,40],delete:[18,30,18],longPress:[18,26,22],drag:[12,20,12],tick:[7],slide:[6],shutter:[10,18,14],charge:[12,28,12],call:[26,60,26,60,26],callEnd:[18,34,18],notification:[14,46,14],lock:[18],unlock:[10,22,16],reboot:[22,60,60],test:[16,40,16,40,26]};var enabled=true,intensity="normal",hlevel="tap";var lastAt=0,lastSlideAt=0;
+var HIMP={call:1,callEnd:1,charge:1,notification:1,lock:1,unlock:1,reboot:1};
+var HSTD={panel:1,nav:1,open:1,close:1,dialog:1,longPress:1,drag:1,shutter:1};
+function hAllowed(n){return hlevel==="all"||hlevel==="tap"||(hlevel==="standard"?(HIMP[n]||HSTD[n]):HIMP[n])}function load(){var raw=null,cfg=null;try{raw=store.get(KEY)}catch(e){}if(raw){try{cfg=JSON.parse(raw)}catch(e){}}if(!cfg){try{var s=JSON.parse(store.get("damiSettings"));if(s)cfg={enabled:s.haptic,intensity:s.hapticIntensity,hlevel:s.hapticScope}}catch(e){}}if(cfg){enabled=cfg.enabled!==false;intensity=LEVELS[cfg.intensity]?cfg.intensity:"normal";if(cfg.hlevel)hlevel=cfg.hlevel}}function persist(){try{store.set(KEY,JSON.stringify({enabled:enabled,intensity:intensity,hlevel:hlevel}));var s={};try{s=JSON.parse(store.get("damiSettings"))||{}}catch(e){}s.haptic=enabled;s.hapticIntensity=intensity;s.hapticScope=hlevel;store.set("damiSettings",JSON.stringify(s))}catch(e){}}function scale(p,n){var f=LEVELS[intensity]||1;if(hlevel==="all")f*=(HIMP[n]?1.35:HSTD[n]?1.1:.7);return p.map(function(v){return Math.max(4,Math.round(v*f))})}function engine(pattern){var ok=false;try{var fn=navigator.vibrate||navigator.webkitVibrate||navigator.mozVibrate||navigator.msVibrate;if(fn)ok=!!fn.call(navigator,pattern)}catch(e){ok=false}return ok}function play(name,opt){opt=opt||{};if(!enabled||document.hidden)return false;if(!opt.force&&!hAllowed(name))return false;var now=Date.now();if(!opt.force&&now-lastAt<110)return false;lastAt=now;return engine(scale(PATTERNS[name]||PATTERNS.tap,name))}function slide(){if(!enabled||document.hidden||hlevel==="standard"||hlevel==="important")return;var now=Date.now();if(now-lastSlideAt<70)return;lastSlideAt=now;engine(scale(PATTERNS.slide,"slide"))}
+function setHlevel(v){if(["all","tap","standard","important"].indexOf(v)<0)return;hlevel=v;persist();syncUI();play("success",{force:true})}
+function getHlevel(){return hlevel}function setEnabled(v){var was=enabled;if(was&&!v)play("switchOff");enabled=!!v;persist();syncUI();lastAt=0;if(!was&&enabled)play("switchOn")}function setIntensity(v){if(!LEVELS[v])return;intensity=v;persist();syncUI();lastAt=0;play("success")}function isEnabled(){return enabled}function getIntensity(){return intensity}function syncUI(){try{var s1=document.getElementById("hapticSwitch");var s2=document.getElementById("ctrlHapticSwitch");if(s1)s1.classList.toggle("off",!enabled);if(s2)s2.classList.toggle("off",!enabled);var items=document.querySelectorAll(".haptic-intensity-item");Array.prototype.forEach.call(items,function(it){var l=it.getAttribute("data-level"),h=it.getAttribute("data-hlevel");it.classList.toggle("active",l?l===intensity:h===hlevel)});document.querySelectorAll(".qi-glass-seg").forEach(function(seg){var a=seg.querySelectorAll(".haptic-intensity-item"),i,k=0;for(i=0;i<a.length;i++)if(a[i].classList.contains("active"))k=i;seg.style.setProperty("--qi-seg-i",k)})}catch(e){}}function m(el,sel){return el&&el.closest?el.closest(sel):null}function classify(el){if(!el)return"tap";if(m(el,".switch, .haptic-intensity-item"))return"toggle";if(m(el,".dial-key, .calc-btn"))return"key";if(m(el,".nav-btn, .back-top-btn, .about-back"))return"nav";if(m(el,".clear-all-btn, .ctx-item"))return"delete";if(m(el,".task-card"))return"press";if(m(el,"#islandDot, .call-card, .charge-card, .notify-box, .status-bar"))return"panel";return"press"}var SEL='button, a, [role="button"], [onclick], .switch, .dial-key, .calc-btn, .store-item, .nav-btn, .task-card, .ctx-item, .clear-all-btn, .ctrl-corner-btn, .ctrl-reboot-btn, .camera-shot-btn, .camera-side-btn, .photo-add-btn, .photo-delete-btn, .wallpaper-btn, .update-btn, .store-search-btn, .common-alert-btn, .vip-confirm, .vip-go-btn, .dialog-btn, .haptic-test-btn, .haptic-intensity-item, #islandDot, .call-card, .charge-card, .notify-box, .status-bar, .back-top-btn, .about-back.color-swatch, .preset-dot, .color-edit-btn';function findTarget(e){var t=e.target;if(!t||t.nodeType!==1)return null;var node=t,depth=0;while(node&&depth<7&&node!==document.body){if(node.nodeType!==1)return null;if(node.matches&&node.matches(SEL))return node;var cs=null;try{cs=getComputedStyle(node).cursor}catch(err){}if(cs==="pointer")return node;node=node.parentElement;depth++}return null}function onDown(e){var node=findTarget(e);if(!node)return;if(m(node,".app, .dock-app"))return;if(m(node,'.slide-bar, .ios-slider, input[type="range"]')){slide();return}if(m(node,'input:not([type="range"]), textarea, select, iframe, video, canvas'))return;node.__qiHapticAt=Date.now();play(classify(node))}function onClick(e){var node=findTarget(e);if(!node)return;if(m(node,".app, .dock-app"))return;if(m(node,'.slide-bar, .ios-slider, input[type="range"]')){slide();return}if(m(node,"input, textarea, select, iframe, video, canvas"))return;if(Date.now()-(node.__qiHapticAt||0)<400)return;node.__qiHapticAt=Date.now();play(classify(node))}load();var downEvents=window.PointerEvent?["pointerdown"]:["mousedown","touchstart"];downEvents.forEach(function(t){document.addEventListener(t,onDown,true)});document.addEventListener("click",onClick,true);document.addEventListener("input",function(e){if(e.target&&(e.target.type==="range"||e.target.classList&&e.target.classList.contains("ios-slider")))slide()},true);
+document.addEventListener("scroll",function(){if(hlevel==="all"&&enabled){var now=Date.now();if(now-lastSlideAt<70)return;lastSlideAt=now;engine(scale(PATTERNS.tick,"tick"))}},true);syncUI();return{play:play,slide:slide,setEnabled:setEnabled,setIntensity:setIntensity,setHlevel:setHlevel,getHlevel:getHlevel,isEnabled:isEnabled,getIntensity:getIntensity,syncUI:syncUI,load:load}}(QStore);window.Haptic=Haptic;
+
+        const SETTINGS_KEY = 'damiSettings', WALLPAPER_KEY = 'damiWallpaper',
+              NAV_KEY = 'damiNavSettings', HAPTICS_KEY = 'damiHaptics';
+        const QI_PRESET_DEFAULT = ['#f0d9a8', '#e6d8ee', '#c3aede'];
+        const themeMQ = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+
+        const screenEl = document.querySelector('.screen');
+
+        // ====== 与 dami 同源的系统设置 ======
+        let glassEnabled = true, animationEnabled = true,
+            liquidGlassEnabled = true, translucentEnabled = true,
+            themeMode = 'auto', iconMode = 'light',
+            dimWallInDark = true, adaptiveDarkWall = true,
+            powerSave = false, showBatteryPercent = true;
+
+        function isDarkMode() {
+            return themeMode === 'dark' || (themeMode === 'auto' && !!(themeMQ && themeMQ.matches));
+        }
+        function applyGlassEffect(enable) { screenEl.classList.toggle('no-glass', !enable); }
+        function applyAnimationEffect(enable) { screenEl.classList.toggle('no-advanced-animations', !enable); }
+        function applyAppearance() {
+            screenEl.classList.toggle('qi-dark', isDarkMode());
+            screenEl.classList.toggle('liquid-glass', !!liquidGlassEnabled);
+            screenEl.classList.toggle('no-stroke-glass', !liquidGlassEnabled);
+            screenEl.classList.toggle('icons-dark', iconMode === 'dark');
+            screenEl.classList.toggle('qi-power-save', !!powerSave);
+            screenEl.classList.toggle('qi-translucent', !!translucentEnabled);
+        }
+        function qiSyncGlassDependency(){
+            var sw=document.getElementById("liquidGlassSwitch");
+            if(sw){var row=sw.closest?sw.closest(".store-item"):null,locked=!glassEnabled;sw.classList.toggle("qi-disabled",locked);sw.classList.toggle("off",!liquidGlassEnabled);if(row)row.classList.toggle("qi-locked",locked)}
+            var ts=document.getElementById("transSwitch");
+            if(ts){var trow=ts.closest?ts.closest(".store-item"):null,tlocked=!!glassEnabled;ts.classList.toggle("qi-disabled",tlocked);ts.classList.toggle("qi-forced-on",tlocked);ts.classList.toggle("off",!translucentEnabled);if(trow)trow.classList.toggle("qi-locked",tlocked)}
+        }
+
+        // ====== 壁纸：与 dami 同源渲染（预制 / 渐变 / 照片 / 系统默认），不写死 ======
+        function qiHexRgb(h) {
+            h = String(h || '').replace('#', '');
+            if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+            var n = parseInt(h, 16);
+            return isNaN(n) ? [240, 217, 168] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+        function qiRgba(h, a, k) {
+            var c = qiHexRgb(h);
+            if (k && k !== 1) c = c.map(function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); });
+            return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+        }
+        function qiMix(a, b, t) {
+            var x = qiHexRgb(a), y = qiHexRgb(b);
+            return '#' + x.map(function (v, i) {
+                return ('0' + Math.max(0, Math.min(255, Math.round(v + (y[i] - v) * t))).toString(16)).slice(-2);
+            }).join('');
+        }
+        function qiPresetWallCSS(colors, dark) {
+            var c0 = colors[0] || QI_PRESET_DEFAULT[0], c1 = colors[1] || QI_PRESET_DEFAULT[1], c2 = colors[2] || QI_PRESET_DEFAULT[2];
+            var k = dark ? .55 : 1;
+            var b1 = qiMix(c0, c1, .12), b2 = qiMix(c0, c1, .5), b3 = c2;
+            if (dark) { b1 = qiMix(b1, '#171426', .72); b2 = qiMix(b2, '#171426', .72); b3 = qiMix(c2, '#171426', .72); }
+            return [
+                'radial-gradient(130% 78% at 50% -12%,' + qiRgba(c0, dark ? .18 : .44, k) + ',' + qiRgba(c0, 0, k) + ' 62%)',
+                'radial-gradient(ellipse 76% 62% at 4% 2%,' + qiRgba(c0, dark ? .46 : .72, k) + ' 0 60%,' + qiRgba(c0, 0, k) + ' 66%)',
+                'radial-gradient(ellipse 58% 60% at 112% 48%,' + qiRgba(c1, dark ? .50 : .72, k) + ' 0 58%,' + qiRgba(c1, 0, k) + ' 64%)',
+                'radial-gradient(ellipse 78% 70% at 108% 116%,' + qiRgba(c2, dark ? .46 : .62, k) + ' 0 58%,' + qiRgba(c2, 0, k) + ' 64%)',
+                'radial-gradient(ellipse 62% 58% at 8% 116%,' + qiRgba(c1, dark ? .40 : .60, k) + ' 0 56%,' + qiRgba(c1, 0, k) + ' 62%)',
+                'linear-gradient(158deg,' + b1 + ' 0%,' + b2 + ' 46%,' + b3 + ' 100%)'
+            ].join(',');
+        }
+        function applyWallpaper() {
+            var dark = isDarkMode(), adapt = dark && adaptiveDarkWall, w = null;
+            try { w = JSON.parse(QStore.get(WALLPAPER_KEY) || 'null'); } catch (e) {}
+            if (!w || !w.value || w.type === 'default') screenEl.style.background = 'var(--qi-wall)';
+            else if (w.type === 'image') {
+                var dim = dark && dimWallInDark;
+                screenEl.style.background = (dim ? 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),' : '') + 'url(' + w.value + ') center/cover no-repeat';
+            } else if (w.type === 'gradient') {
+                screenEl.style.background = (adapt ? 'linear-gradient(rgba(16,14,28,.58),rgba(16,14,28,.58)),' : '') + w.value;
+            } else if (w.type === 'preset') {
+                var cs = (w.value && w.value.colors) || QI_PRESET_DEFAULT;
+                screenEl.style.background = qiPresetWallCSS(cs, adapt);
+            } else screenEl.style.background = 'var(--qi-wall)';
+        }
+
+        // ====== 状态栏：时间 / 电量 / 百分比 / 省电 / 充电闪电（与 dami 同源） ======
+        const statusTime = document.getElementById('statusTime');
+        function updateTime() {
+            var d = new Date();
+            statusTime.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        }
+        function scheduleUpdate() { updateTime(); setTimeout(scheduleUpdate, 1000 - (Date.now() % 1000)); }
+        scheduleUpdate();
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') scheduleUpdate(); });
+
+        function applyBatteryPercent() {
+            var t = document.getElementById('batteryText');
+            if (t) t.style.display = showBatteryPercent ? '' : 'none';
+        }
+        function updateBatteryUI(battery) {
+            var level = Math.round(battery.level * 100);
+            var bl = document.getElementById('batteryLevel'), bi = document.getElementById('batteryIcon');
+            var bt = document.getElementById('batteryText'), ci = document.getElementById('chargingIcon');
+            if (bl) {
+                bl.style.width = (level * 22 / 100) + 'px';
+                bl.classList.remove('low', 'charging', 'saver');
+                if (battery.charging) bl.classList.add('charging');
+                else if (level <= 20) bl.classList.add('low');
+                else if (powerSave) bl.classList.add('saver');
+            }
+            if (bi) bi.classList.toggle('low', level <= 20 && !battery.charging);
+            if (bt) { bt.textContent = level; bt.classList.toggle('low', level <= 20 && !battery.charging); }
+            if (ci) ci.style.display = battery.charging ? 'inline' : 'none';
+            applyBatteryPercent();
+        }
+        if (navigator.getBattery) {
+            navigator.getBattery().then(function (b) {
+                if(!b||typeof b.level!=="number"||!isFinite(b.level)){if(window.qiBatFallback)window.qiBatFallback();return}if(window.qiBatOk)window.qiBatOk();
+                updateBatteryUI(b);
+                b.addEventListener('levelchange', function () { updateBatteryUI(b); });
+                b.addEventListener('chargingchange', function () { updateBatteryUI(b); });
+            });
+        } else {
+            if(window.qiBatFallback)window.qiBatFallback();
+        }
+
+        // ====== 设置读写：共用 damiSettings，保留桌面其它字段 ======
+        function loadSettings() {
+            var s = null;
+            try { s = JSON.parse(QStore.get(SETTINGS_KEY) || 'null'); } catch (e) {}
+            if (s && typeof s === 'object') {
+                glassEnabled = s.glass !== false;
+                animationEnabled = s.animation !== false;
+                liquidGlassEnabled = s.liquidGlass !== false;
+                translucentEnabled = s.translucent !== false;
+                themeMode = ['auto', 'light', 'dark'].indexOf(s.theme) >= 0 ? s.theme : 'auto';
+                iconMode = s.iconMode === 'dark' ? 'dark' : 'light';
+                dimWallInDark = s.dimWallInDark !== false;
+                adaptiveDarkWall = s.adaptiveDarkWall !== false;
+                powerSave = !!s.powerSave;
+                showBatteryPercent = s.showBatteryPercent !== false;
+            }
+            if (!glassEnabled) liquidGlassEnabled = false;
+            if (glassEnabled) translucentEnabled = true;
+            applyGlassEffect(glassEnabled);
+            applyAnimationEffect(animationEnabled);
+            applyAppearance();
+            applyWallpaper();
+            applyBatteryPercent();
+            updateBatteryUI({ level: (document.getElementById('batteryText') ? parseInt(document.getElementById('batteryText').textContent, 10) : 100) / 100, charging: document.getElementById('chargingIcon').style.display !== 'none' });
+            qiSyncGlassDependency();
+            syncSettingsUI();
+        }
+        function saveSettings() {
+            try {
+                var cur = {};
+                try { cur = JSON.parse(QStore.get(SETTINGS_KEY)) || {}; } catch (e) {}
+                cur.glass = glassEnabled;
+                cur.animation = animationEnabled;
+                cur.liquidGlass = liquidGlassEnabled;
+                cur.translucent = translucentEnabled;
+                cur.theme = themeMode;
+                cur.iconMode = iconMode;
+                cur.powerSave = powerSave;
+                cur.showBatteryPercent = showBatteryPercent;
+                QStore.set(SETTINGS_KEY, JSON.stringify(cur));
+            } catch (e) {}
+        }
+        function syncSettingsUI() {
+            var map = {
+                glassSwitch: glassEnabled, animSwitch: animationEnabled,
+                liquidGlassSwitch: liquidGlassEnabled, transSwitch: translucentEnabled
+            };
+            Object.keys(map).forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.toggle('off', !map[id]);
+            });
+            var seg = document.getElementById('themeSeg');
+            if (seg) {
+                var idx = Math.max(0, ['auto', 'light', 'dark'].indexOf(themeMode));
+                seg.style.setProperty('--qi-seg-i', idx);
+                var items = seg.querySelectorAll('.haptic-intensity-item');
+                for (var i = 0; i < items.length; i++) items[i].classList.toggle('active', i === idx);
+            }
+            qiSyncGlassDependency();
+        }
+
+        // ====== 导航设置（damiNavSettings）：侧滑返回 / 点击 / 长按 / 上滑 / 热区 ======
+        const QI_NAV = { tap: true, swipe: true, longPress: true, hot: true, tapPx: 14, longPx: 48, upPx: 56, hotPx: 14 };
+        function loadNavSettings() {
+            try {
+                var raw = QStore.get(NAV_KEY);
+                if (raw) {
+                    var o = JSON.parse(raw), N = QI_NAV;
+                    N.tap = o.tap !== false; N.swipe = o.swipe !== false;
+                    N.longPress = o.longPress !== false; N.hot = o.hot !== false;
+                    N.tapPx = Math.max(8, Math.min(32, +o.tapPx || +o.hotPx || 14));
+                    N.longPx = Math.max(24, Math.min(96, +o.longPx || 48));
+                    N.upPx = Math.max(24, Math.min(120, +o.upPx || 56));
+                    N.hotPx = N.tapPx;
+                }
+            } catch (e) {}
+            applyNavSettings();
+        }
+        function applyNavSettings() {
+            var N = QI_NAV;
+            screenEl.style.setProperty('--qi-nav-tap-hot', N.tapPx + 'px');
+            screenEl.style.setProperty('--qi-nav-long-hot', N.longPx + 'px');
+            screenEl.style.setProperty('--qi-nav-up-hot', N.upPx + 'px');
+            screenEl.style.setProperty('--qi-nav-hot', N.hot ? N.tapPx + 'px' : '4px');
+            screenEl.classList.toggle('qi-nav-hot-off', !N.hot);
+            screenEl.classList.toggle('qi-nav-swipe-on', !!N.swipe);
+        }
+
+        // ====== 页面切换 ======
+        const mainHeader = document.getElementById('mainHeader');
+        const subHeader = document.getElementById('subHeader');
+        const subTitle = document.getElementById('subTitle');
+        const settingsBtn = document.getElementById('settingsBtn');
+        let currentPage = 'mainPage';
+        function showPage(pageId, title) {
+            if (window.Haptic) window.Haptic.play('nav');      /* dami navigateWithAnimation 同款 */
+            currentPage = pageId;
+            var pages = document.querySelectorAll('.page');
+            for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+            document.getElementById(pageId).classList.add('active');
+            if (pageId === 'mainPage') {
+                mainHeader.style.display = 'flex';
+                subHeader.style.display = 'none';
+                settingsBtn.style.display = 'flex';
+            } else {
+                mainHeader.style.display = 'none';
+                subHeader.style.display = 'flex';
+                settingsBtn.style.display = 'none';
+                subTitle.innerText = title;
+            }
+            /* 页面切换 / 从二级页返回后逐顶栏补齐二态初值（dami scan() 同款） */
+            var hs = document.querySelectorAll('.qy-header'), j;
+            for (j = 0; j < hs.length; j++) hs[j].classList.remove('expanded');
+            var pg = document.getElementById(pageId), hdr = qiVisibleHeader();
+            if (hdr) hdr.classList.toggle('expanded', pg.scrollTop > 2);
+        }
+        function navBarAction() { qiSubClose(); }
+        function goBack() {
+            if (window.Haptic) window.Haptic.play('nav');      /* dami goBackWithAnimation 同款 */
+            if (currentPage === 'mainPage') navBarAction(); else showPage('mainPage');
+        }
+
+        // ====== 侧滑返回：对齐 dami 6 主界面（L2171-2195 同源判定） ======
+        /* 全屏 .qi-nav-swipe-layer（inset:0 / pointer-events:none 点击穿透 / qi-nav-swipe-on 控制显隐）
+           配套全屏起手：只有距屏幕底部 30px 内、弹框内、SKIP 元素上不接管。
+           注意：左边缘 28px 是 dami iframe 转发桥接 qEdge() 的判定，不适用于本页。
+           dx>24 横向主导才 preventDefault（普通点击与纵向滚动照常透传）；
+           达标 70px 后 420ms 吞掉误触点击；返回时 Haptic.play('nav')。 */
+        const QI_SWIPE_SKIP = '.featured-scroll,.song-cover-scroll,.recommend-scroll,.store-cats,input[type=range],.slide-bar,.ios-slider,.qi-island,.control-center,.task-box,.app-context-menu,.modal-overlay,#qiBrowserFrame';
+        let swipe = null, lastTouchAt = 0, swipeGuardUntil = 0, swipeTransition = false;
+        function onEdgeStart(x, y, target) {
+            swipe = null;
+            if (!QI_NAV.swipe || swipeTransition) return;            /* 桌面开关 + 过渡防重复 */
+            var ov = document.getElementById('settingsOverlay');
+            if (ov && ov.style.display === 'flex') return;          /* 弹框打开时不接管 */
+            var sr = screenEl.getBoundingClientRect();
+            var bottom = sr.bottom || (window.innerHeight || document.documentElement.clientHeight);
+            if (bottom - y < 30) return;                            /* dami L2182：避开底部导航热区 */
+            if (target && target.closest && target.closest(QI_SWIPE_SKIP)) return;
+            var page = document.querySelector('.page.active');
+            if (!page) return;
+            swipe = { x: x, y: y, page: page, swiping: false };
+        }
+        function onEdgeMove(x, y, ev) {
+            if (!swipe) return;
+            var dx = x - swipe.x, dy = y - swipe.y;
+            if (!swipe.swiping) {
+                if (!(dx > 24 && dx > Math.abs(dy) * 1.25)) return;  /* dami 起滑判定 */
+                swipe.swiping = true;
+                if (currentPage !== 'mainPage') {
+                    var main = document.getElementById('mainPage');
+                    if (main && !main.classList.contains('swipe-behind')) main.classList.add('swipe-behind');
+                }
+                swipe.page.classList.add('swiping');
+            }
+            if (ev && ev.cancelable && typeof ev.preventDefault === 'function') ev.preventDefault();
+            swipe.page.style.transform = 'translateX(' + Math.min(dx, window.innerWidth) + 'px)';
+        }
+        function onEdgeEnd(x, y) {
+            if (!swipe) return;
+            var st = swipe; swipe = null;
+            var dx = x - st.x, dy = y - st.y, p = st.page;
+            var main = document.getElementById('mainPage');
+            if (main) main.classList.remove('swipe-behind');
+            p.classList.remove('swiping');
+            if (st.swiping && dx >= 70 && dx > Math.abs(dy) * 1.25) {
+                swipeGuardUntil = Date.now() + 420;                 /* dami __qiNavSwipeGuard */
+                if (window.Haptic) window.Haptic.play('nav');
+                if (currentPage === 'mainPage') navBarAction();
+                else {
+                    /* 横滑平移：二级页从松手位置继续滑到右侧 100%，一级页同时从右向左推入；
+                       过渡结束后清掉内联位移，元素停在 .page 的 100% 待命位，无跳变。 */
+                    p.style.transform = 'translateX(100%)';
+                    swipeTransition = true;
+                    showPage('mainPage');
+                    setTimeout(function () { p.style.transform = ''; swipeTransition = false; }, 400);
+                }
+            } else {
+                p.style.transform = '';   /* 未达标：回弹到 0 */
+            }
+        }
+        document.addEventListener('touchstart', function (e) {
+            lastTouchAt = Date.now();
+            var t = e.touches && e.touches[0];
+            if (t) onEdgeStart(t.clientX, t.clientY, e.target);
+        }, { capture: true, passive: true });
+        document.addEventListener('touchmove', function (e) {
+            var t = e.touches && e.touches[0];
+            if (t) onEdgeMove(t.clientX, t.clientY, e);
+        }, { capture: true, passive: false });
+        document.addEventListener('touchend', function (e) {
+            var t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+            onEdgeEnd(t ? t.clientX : 0, t ? t.clientY : 0);
+        }, { capture: true, passive: true });
+        document.addEventListener('touchcancel', function () { onEdgeEnd(0, 0); }, { capture: true, passive: true });
+        document.addEventListener('mousedown', function (e) {
+            if (Date.now() - lastTouchAt < 700) return;
+            onEdgeStart(e.clientX, e.clientY, e.target);
+        }, { capture: true, passive: true });
+        document.addEventListener('mousemove', function (e) {
+            if (Date.now() - lastTouchAt < 700) return;
+            onEdgeMove(e.clientX, e.clientY, null);
+        }, { capture: true, passive: true });
+        document.addEventListener('mouseup', function (e) {
+            if (Date.now() - lastTouchAt < 700) return;
+            onEdgeEnd(e.clientX, e.clientY);
+        }, { capture: true, passive: true });
+        /* 侧滑达标后 420ms 内吞掉误触点击（dami L2194 同款）
+           dami 用 appPage.contains(e.target)：只吞内容区，顶栏按钮照常可点 */
+        document.addEventListener('click', function (e) {
+            if (Date.now() < swipeGuardUntil && e.target && e.target.closest && e.target.closest('.page')) {
+                e.stopImmediatePropagation(); e.preventDefault();
+            }
+        }, true);
+
+        // ====== 底部手势条：遵循 dami 的点击 / 长按 / 上滑开关 ======
+        const navBar = document.getElementById('navBar');
+        let navStart = null, navHoldTimer = null, navFired = false;
+        function navStartFn(x, y) {
+            if (navFired) return;
+            navStart = { x: x, y: y }; navFired = false;
+            if (QI_NAV.longPress) {
+                navHoldTimer = setTimeout(function () {
+                    if (navStart && !navFired) { navFired = true; navBarAction(); }
+                }, 450);
+            }
+        }
+        function navMoveFn(x, y) {
+            if (!navStart) return;
+            var dx = Math.abs(x - navStart.x), dy = navStart.y - y;
+            if (dy > 14 && dy > dx * 1.15) {
+                if (navHoldTimer) { clearTimeout(navHoldTimer); navHoldTimer = null; }
+                navStart = null;
+                if (!navFired) { navFired = true; navBarAction(); }
+            } else if (dx > 10 || dy < -10) {
+                if (navHoldTimer) { clearTimeout(navHoldTimer); navHoldTimer = null; }
+                navStart = null;
+            }
+        }
+        function navEndFn() {
+            if (navHoldTimer) { clearTimeout(navHoldTimer); navHoldTimer = null; }
+            if (navStart && !navFired && QI_NAV.tap) navBarAction();
+            navStart = null; navFired = false;
+        }
+        navBar.addEventListener('mousedown', function (e) { e.stopPropagation(); navStartFn(e.clientX, e.clientY); });
+        navBar.addEventListener('touchstart', function (e) {
+            e.stopPropagation();
+            var t = e.touches && e.touches[0];
+            if (t) navStartFn(t.clientX, t.clientY);
+        }, { passive: true });
+        document.addEventListener('mousemove', function (e) { navMoveFn(e.clientX, e.clientY); });
+        document.addEventListener('touchmove', function (e) {
+            var t = e.touches && e.touches[0];
+            if (t) navMoveFn(t.clientX, t.clientY);
+        }, { passive: true });
+        document.addEventListener('mouseup', navEndFn);
+        document.addEventListener('touchend', navEndFn);
+        document.addEventListener('touchcancel', function () {
+            if (navHoldTimer) { clearTimeout(navHoldTimer); navHoldTimer = null; }
+            navStart = null; navFired = false;
+        });
+
+        // ====== 弹框：dami modal-overlay / modal-dialog 的显示与收起动画 ======
+        const settingsOverlay = document.getElementById('settingsOverlay');
+        function qiShowOverlay(ov) {
+            if (!ov) return;
+            if (window.Haptic) window.Haptic.play('dialog');   /* dami qiShowOverlay 同款 */
+            if (ov.__qiCloseTimer) { clearTimeout(ov.__qiCloseTimer); ov.__qiCloseTimer = 0; }
+            ov.classList.remove('qi-closing');
+            ov.style.pointerEvents = '';
+            ov.style.setProperty('display', 'flex');
+        }
+        function qiHideOverlay(ov) {
+            if (!ov || ov.classList.contains('qi-closing')) return;
+            if (getComputedStyle(ov).display === 'none') return;
+            ov.classList.add('qi-closing');
+            ov.style.pointerEvents = 'none';
+            ov.__qiCloseTimer = setTimeout(function () {
+                ov.__qiCloseTimer = 0;
+                ov.classList.remove('qi-closing');
+                ov.style.pointerEvents = '';
+                ov.style.setProperty('display', 'none');
+            }, animationEnabled ? 290 : 0);
+        }
+        settingsBtn.addEventListener('click', function (e) { e.stopPropagation(); qiShowOverlay(settingsOverlay); });
+        document.getElementById('settingsClose').addEventListener('click', function () { qiHideOverlay(settingsOverlay); });
+        settingsOverlay.addEventListener('click', function (e) { if (e.target === settingsOverlay) qiHideOverlay(settingsOverlay); });
+
+        // ====== 设置面板交互（写回同一份 damiSettings） ======
+        function bindSwitch(id, getter, setter) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('click', function (e) {
+                e.stopPropagation();
+                setter(!getter());
+                saveSettings();
+                syncSettingsUI();
+                applyAppearance();
+                applyWallpaper();
+                applyBatteryPercent();
+            });
+        }
+        bindSwitch('glassSwitch', function () { return glassEnabled; }, function (v) {
+            glassEnabled = v;
+            if (glassEnabled) translucentEnabled = true;
+            if (!glassEnabled) liquidGlassEnabled = false;
+            applyGlassEffect(glassEnabled);
+        });
+        bindSwitch('transSwitch', function () { return translucentEnabled; }, function (v) {
+            if (glassEnabled) return;
+            translucentEnabled = v;
+        });
+        bindSwitch('liquidGlassSwitch', function () { return liquidGlassEnabled; }, function (v) {
+            if (!glassEnabled) return;
+            liquidGlassEnabled = v;
+        });
+        bindSwitch('animSwitch', function () { return animationEnabled; }, function (v) {
+            animationEnabled = v; applyAnimationEffect(v);
+        });
+        var themeSeg = document.getElementById('themeSeg');
+        if (themeSeg) themeSeg.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var it = e.target.closest('.haptic-intensity-item');
+            if (!it) return;
+            themeMode = it.getAttribute('data-m');
+            applyAppearance(); applyWallpaper();
+            saveSettings(); syncSettingsUI();
+        });
+
+        // ====== 桌面换了壁纸 / 显示设置 / 导航设置，这边实时跟着变 ======
+        let lastWallpaperRaw = null, lastSettingsRaw = null, lastNavRaw = null, lastHapticsRaw = null;
+        function snapshot() {
+            lastWallpaperRaw = QStore.get(WALLPAPER_KEY);
+            lastSettingsRaw = QStore.get(SETTINGS_KEY);
+            lastNavRaw = QStore.get(NAV_KEY);
+            lastHapticsRaw = QStore.get(HAPTICS_KEY);
+        }
+        function syncSettingsFromDesktop() {
+            if (window.Haptic) window.Haptic.load();   /* 桌面改强度/等级/开关后实时跟随 */
+            loadSettings();
+            loadNavSettings();
+            snapshot();
+        }
+        window.addEventListener('storage', function (e) {
+            if (!e.key || e.key === WALLPAPER_KEY || e.key === SETTINGS_KEY || e.key === NAV_KEY || e.key === HAPTICS_KEY) syncSettingsFromDesktop();
+        });
+        window.addEventListener('hashchange', syncSettingsFromDesktop);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') syncSettingsFromDesktop();
+        });
+        if (themeMQ && themeMQ.addEventListener) themeMQ.addEventListener('change', function () {
+            if (themeMode === 'auto') { applyAppearance(); applyWallpaper(); }
+        });
+        setInterval(function () {
+            if (QStore.get(WALLPAPER_KEY) !== lastWallpaperRaw || QStore.get(SETTINGS_KEY) !== lastSettingsRaw || QStore.get(NAV_KEY) !== lastNavRaw || QStore.get(HAPTICS_KEY) !== lastHapticsRaw) syncSettingsFromDesktop();
+            else applyWallpaper();
+        }, 2000);
+
+        // ====== 顶栏动态机制：照搬 dami #qyHeaderPortScript ======
+        /* 状态栏真实高度作为唯一令牌（含刘海屏 safe-area） */
+        function qiSyncStatusHeight(){
+            var sb=document.getElementById("statusBar");
+            var h=sb?Math.round(sb.getBoundingClientRect().height):0;
+            var safe=0;
+            try{
+                var pr=document.createElement("div");
+                pr.style.cssText="position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+                document.body.appendChild(pr);
+                safe=parseFloat(getComputedStyle(pr).height)||0;
+                if(pr.parentNode)pr.parentNode.removeChild(pr);
+            }catch(e){}
+            h=Math.max(h,safe,44);
+            document.documentElement.style.setProperty("--qi-status-h",h+"px");
+            window.QI_STATUS_H=h;
+        }
+        qiSyncStatusHeight();
+        window.addEventListener("resize",qiSyncStatusHeight);
+        window.addEventListener("orientationchange",qiSyncStatusHeight);
+
+        /* 当前可见的系统顶栏（本页顶栏为独立浮层，等价 dami 的 .app-content > .qy-header） */
+        function qiVisibleHeader(){
+            var hs=document.querySelectorAll(".qy-header"),i;
+            for(i=0;i<hs.length;i++)if(getComputedStyle(hs[i]).display!=="none")return hs[i];
+            return null;
+        }
+        /* ↓↓↓ 气宇音乐原实现逐字照搬：scrollTop>2 → .expanded，rAF 节流，passive ↓↓↓ */
+        function setupDynamicHeaderExpand(container){
+            if(!container)return;
+            let ticking=false;
+            container.addEventListener("scroll",function(){
+                ticking||(ticking=true,requestAnimationFrame(function(){
+                    const header=qiVisibleHeader();
+                    header&&(container.scrollTop>2?header.classList.add("expanded"):header.classList.remove("expanded")),ticking=false;
+                }))
+            },{passive:true});
+        }
+        (function(){
+            var ps=document.querySelectorAll(".page"),i;
+            for(i=0;i<ps.length;i++)setupDynamicHeaderExpand(ps[i]);
+        })();
+        /* ↑↑↑ 动态展开结束 ↑↑↑ */
+
+        loadNavSettings();
+        loadSettings();
+        snapshot();
+
+        // ====== 展开/收起技巧详情 ======
+        function toggleTip(card) { card.classList.toggle('expanded'); }
+
+</script>
+<script src="qiao.js"></script>
+</body>
+</html>
