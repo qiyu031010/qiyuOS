@@ -247,7 +247,6 @@ body.dark-pro .subtitle{color:#8e8798}
 /* 星轨背景 */
 .starfield{display:none;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 body.dark-pro .starfield{display:block}
-body.no-anim .starfield{display:none}
 .starfield .layer{position:absolute;inset:-25%;background-repeat:repeat;background-size:240px 240px}
 .starfield .l1{background-image:radial-gradient(1.4px 1.4px at 30px 40px,rgba(232,196,106,.85),transparent),radial-gradient(1px 1px at 150px 90px,rgba(255,255,255,.6),transparent),radial-gradient(1.6px 1.6px at 90px 170px,rgba(154,123,224,.7),transparent),radial-gradient(1px 1px at 200px 200px,rgba(255,255,255,.45),transparent);animation:spinSlow 220s linear infinite}
 .starfield .l2{background-image:radial-gradient(1px 1px at 60px 120px,rgba(255,255,255,.5),transparent),radial-gradient(2px 2px at 180px 40px,rgba(232,196,106,.55),transparent),radial-gradient(1.2px 1.2px at 120px 210px,rgba(154,123,224,.5),transparent);animation:spinSlow 150s linear infinite reverse}
@@ -313,265 +312,8 @@ body.dark-pro .empty-result{color:#8e8798}
      B. 弹框整套 / 状态栏 / 图标 / 深色模式 / 页面转场逐字照搬 dami
      ============================================================ -->
 <style id="qyHeaderPortStyle">
-/* ===== 系统统一顶部栏：唯一视觉规范 =====
-   浏览器 iframe 会注入本 <style> 的全文，并给自己的头部加 .qi-topbar 等别名类，
-   所以 .qy-header / .qi-topbar 是同一套声明，父页面与浏览器（含设置界面）不再各写一份。 */
-:root{
-  --qi-status-h:44px;                 /* 由 JS 按 #statusBar 真实高度覆盖 */
-  --qi-top-side:20px;                  /* 所有顶部栏左右统一留白 */
-  --qi-top-pad:calc(var(--qi-status-h) + 4px);
-  --qi-top-title-color:var(--qi-ink);
-  --qi-top-glass:linear-gradient(to bottom,#ffffff73,#ffffff2e,#ffffff08 80%,#fff0);
-  --qi-top-glass-dark:linear-gradient(to bottom,rgba(0,0,0,.58),rgba(0,0,0,.30),rgba(0,0,0,.08) 80%,transparent);
-  /* ===== 系统令牌唯一来源：父页面与浏览器 iframe 共用（qiTopbarCSS 注入全文） ===== */
-  --qi-ink:#1a1a20;--qi-ink-2:#8a8a96;--qi-fill:rgba(0,0,0,.05);
-  --qi-solid:#333;--qi-line:#ccc;--qi-surface:#fff;--qi-card:#fff;
-  --qi-stroke:rgba(255,255,255,.34);--qi-glow:rgba(255,255,255,.6);   /* 质感描边 / 内高光 */
-  --qi-page:#f2f2f8;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(250,238,206,.44),rgba(252,242,214,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(238,208,140,.72) 0 60%,rgba(238,208,140,0) 66%),radial-gradient(ellipse 58% 60% at 112% 48%,rgba(178,156,214,.72) 0 58%,rgba(178,156,214,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(142,116,190,.62) 0 58%,rgba(142,116,190,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(206,182,216,.60) 0 56%,rgba(206,182,216,0) 62%),linear-gradient(158deg,#f6e9c6 0%,#f1e3c8 46%,#ded0ee 100%);
-  --qi-top-veil:22px;                  /* 玻璃向下延伸，扩大渐变模糊面积 */
-  --qi-top-fade:52px;                  /* 底部渐隐长度 */
-}
-.screen.qi-dark,:root.qi-dark{
-  --qi-ink:#fff;--qi-ink-2:rgba(255,255,255,.78);--qi-fill:rgba(255,255,255,.10);
-  --qi-solid:#fff;--qi-line:rgba(255,255,255,.32);--qi-surface:rgba(255,255,255,.16);--qi-card:#2c2c2e;
-  --qi-stroke:#fff;--qi-glow:#fff;   /* 深色：玻璃外框与质感描边强制纯白 */
-  --qi-page:#1c1c1e;--qi-wall:radial-gradient(130% 78% at 50% -12%,rgba(246,226,178,.10),rgba(246,226,178,0) 62%),radial-gradient(ellipse 76% 62% at 4% 2%,rgba(212,174,102,.34) 0 60%,rgba(212,174,102,0) 66%),radial-gradient(ellipse 58% 60% at 112% 44%,rgba(126,98,182,.62) 0 58%,rgba(126,98,182,0) 64%),radial-gradient(ellipse 78% 70% at 108% 116%,rgba(52,40,104,.86) 0 58%,rgba(52,40,104,0) 64%),radial-gradient(ellipse 62% 58% at 8% 116%,rgba(150,106,158,.56) 0 56%,rgba(150,106,158,0) 62%),linear-gradient(158deg,#3a3020 0%,#2e2740 48%,#382540 100%);
-  --qi-top-title-color:#fff;
-  --qi-top-glass:linear-gradient(to bottom,rgba(28,28,30,.86),rgba(28,28,30,.48) 65%,transparent);
-}
-.qy-header,.qi-topbar{
-  display:flex;align-items:center;
-  padding:var(--qi-top-pad) var(--qi-top-side) 10px;
-  position:sticky;top:0;z-index:10;
-  background:transparent;isolation:isolate;
-  transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),margin-bottom .3s cubic-bezier(.4,0,.2,1);
-  flex-shrink:0;margin-top:0;margin-bottom:0;overflow-anchor:none;
-}
-.qy-header:not(.qy-wrap){justify-content:flex-start;gap:12px}
-.qy-header.expanded,.qi-topbar.expanded{padding-bottom:44px;margin-bottom:-34px}
-.qy-header:before,.qi-topbar:before{
-  content:"";position:absolute;inset:0 0 calc(0px - var(--qi-top-veil)) 0;z-index:-1;pointer-events:none;
-  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
-  background:var(--qi-top-glass);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--qi-top-fade)),transparent 100%);
-}
-/* --qy-bleed 只负责抵消父级 .app-content 的真实左右内边距，让毛玻璃铺满屏幕 */
-.qy-header{
-  margin-left:calc(0px - var(--qy-bleed,20px));
-  margin-right:calc(0px - var(--qy-bleed,20px));
-}
-/* 标题：左对齐 17px/600 */
-.qy-header .qy-header-title,.qi-topbar .qi-topbar-title{
-  font-size:17px;font-weight:600;color:var(--qi-top-title-color);text-align:left;
-  flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  margin:0;animation:none!important;opacity:1!important;transform:none!important;
-}
-/* 返回：通透玻璃圆 + chevron.left（iOS 黑箭头） */
-.qy-header .qy-header-back,.qi-topbar .qi-topbar-back{
-  position:static;width:32px;height:32px;flex:0 0 32px;
-  display:flex;align-items:center;justify-content:center;
-  margin:0;padding:0;border-radius:50%;
-  font-size:0;line-height:0;color:var(--qi-top-title-color);
-  background:rgba(255,255,255,.30);
-  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
-  border:1px solid rgba(255,255,255,.62);
-  box-shadow:0 2px 10px rgba(31,38,135,.07),inset 0 1px 2px var(--qi-glow);
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s;
-}
-.qy-header .qy-header-back svg,.qi-topbar .qi-topbar-back svg{width:19px;height:19px;display:block}
-.qy-header .qy-header-back .icon,.qi-topbar .qi-topbar-back .icon{width:19px;height:19px;display:flex;align-items:center;justify-content:center}
-.qy-header .qy-header-back:active,.qi-topbar .qi-topbar-back:active{opacity:.6;transform:scale(.9)}
-/* 深色全屏页（相机）上的顶部栏与状态栏 */
-.qy-header.qi-on-dark:before,.qi-topbar.qi-on-dark:before{background:var(--qi-top-glass-dark)}
-.qy-header.qi-on-dark .qy-header-title,.qi-topbar.qi-on-dark .qi-topbar-title{color:#fff}
-.app-content.qi-topbar-overlay>.qy-header{position:absolute;top:0;left:0;right:0}
-/* iframe 内容不可控：覆盖式顶部栏上半段更实，避免外部页面文字透出干扰标题 */
-.app-content.qi-topbar-overlay>.qy-header:not(.qi-on-dark):before{
-  background:linear-gradient(to bottom,rgba(242,242,248,.96),rgba(242,242,248,.88) 62%,rgba(242,242,248,.42) 100%);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);
-}
-.qy-header.qi-topbar-synth{align-self:stretch;flex-shrink:0}
-/* 复用型标题栏（相册/录音机/备忘录/VIP）保留原内部布局，只接管机制 */
-.qy-header.qy-wrap{gap:8px}
-.qy-header.qy-wrap>*{flex-shrink:0}
-.recorder-header.qy-wrap .app-top-title,
-.photo-header.qy-wrap .app-top-title{font-size:17px;font-weight:600;color:var(--qi-ink);letter-spacing:0}
-/* 让标题栏自屏幕顶起：内容延伸到状态栏之下，不再留 44px 硬边 */
-.app-content.qy-has-header{padding-top:0!important;overflow-anchor:auto}
-.app-content.qy-has-header>:not(.qy-header){overflow-anchor:auto}
-.app-page.qy-header-mode{padding-top:0!important}
-.app-page.open .app-content>.qy-header{animation:none!important;opacity:1!important;transform:none!important}
-/* 无玻璃降级 */
-.screen.no-glass .qy-header,.screen.no-glass .qi-topbar,
-.screen.no-advanced-animations .qy-header,.screen.no-advanced-animations .qi-topbar{transition:none}
-/* 关闭沉浸光感：顶栏改紧凑实体条，取消向下 22px 延伸，避免实体块盖住页面顶部内容 */
-.screen.no-glass .qy-header,.screen.no-glass .qi-topbar{padding-top:var(--qi-status-h)!important;padding-bottom:6px!important}
-.screen.no-glass .qy-header.expanded,.screen.no-glass .qi-topbar.expanded{padding-bottom:6px!important;margin-bottom:0!important}
-.screen.no-glass .qy-header:before,.screen.no-glass .qi-topbar:before{
-  inset:0 0 0 0!important;
-  background:var(--qi-page)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  -webkit-mask-image:none!important;mask-image:none!important;
-}
-.screen.no-glass .qy-header.qi-on-dark:before,.screen.no-glass .qi-topbar.qi-on-dark:before{background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.5))!important}
-.screen.no-glass .qy-header .qy-header-back,.screen.no-glass .qi-topbar .qi-topbar-back{
-  background:var(--qi-fill);border-color:var(--qi-line);box-shadow:none;
-  -webkit-backdrop-filter:none;backdrop-filter:none;
-}
-/* 相机等深色页：状态栏文字与图标反白 */
-.screen.qi-topbar-on-dark .status-bar,.screen.qi-topbar-on-dark .status-left,.screen.qi-topbar-on-dark .status-right{color:#fff}
-.screen.qi-topbar-on-dark .status-bar .qi{stroke:#fff!important}
-.screen.qi-topbar-on-dark .wifi-icon svg{stroke:#fff}
-.screen.qi-topbar-on-dark .cellular-icon svg{fill:#fff}
-.screen.qi-topbar-on-dark .battery-icon{border-color:#fff}
-.screen.qi-topbar-on-dark .battery-icon::after{background:#fff}
-.screen.qi-topbar-on-dark .battery-level{background:#fff}
-.screen.qi-topbar-on-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
-.screen.qi-topbar-on-dark .nav-bar{background:rgba(255,255,255,.55)}
-/* 底部导航条沉浸：内容延伸到屏幕底，home indicator 悬浮其上 */
-.app-page.qy-header-mode{padding-bottom:0!important}
-.app-page.qy-header-mode>.app-content:not(.qi-topbar-overlay){padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
-/* ===== 全局玻璃浮层：公告弹框同款「极透卡面 + 玻璃描边 + 顶部内高光 + backdrop 提亮」 =====
-   公告 / 恢复出厂 / 通用提示 / VIP / 商店搜索等弹框，与桌面长按菜单、Dock、
-   通知框、多任务卡、来电/充电卡、一键清除等玻璃浮层共用同一份材质（控制中心单独走压暗）；
-   brightness 只作用于 backdrop 采样（透出的底层内容更亮、黑字不发灰），不是给浮层整体加白曝光。 */
-.screen:not(.qi-dark):not(.no-glass) :is(
- .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
- .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
- #batteryNotify,.clear-all-btn
-){
-  background:rgba(255,255,255,.04)!important;
-  border:1px solid var(--qi-stroke)!important;
-  box-shadow:inset 0 1px 0 var(--qi-glow),0 14px 36px rgba(31,38,135,.10)!important;
-  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
-  backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important
-}
-.screen.qi-dark:not(.no-glass) :is(
- .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
- .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
- #batteryNotify,.clear-all-btn
-){
-  background:var(--qi-surface)!important;
-  border:1px solid var(--qi-stroke)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
-  -webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important;
-  backdrop-filter:blur(13px) saturate(1.06) brightness(1.06)!important
-}
-/* 关闭沉浸光感：退到实心卡面，不再有内高光与投影 */
-.screen.no-glass :is(
- .modal-dialog,.common-alert,.vip-dialog,.store-search-dialog,.app-context-menu,
- .dock-bar,.notify-box,.task-card,.task-box,.call-card,.charge-card,
- #batteryNotify,.clear-all-btn
-){box-shadow:none!important}
-/* ===== 弹框按键：与通话界面挂断键同源质感
-   1px 薄玻璃描边 + 单道顶部内高光 + 单层彩色柔光，无内嵌白圈、无多层阴影、无模糊 ===== */
-.screen .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){
-  border:1px solid rgba(255,255,255,.32)!important;outline:0!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(0,122,255,.26)!important;
-  -webkit-backdrop-filter:none;backdrop-filter:none
-}
-.screen .modal-dialog :is(.cancel-btn,[data-act=cancel]){
-  border:1px solid rgba(60,60,67,.12)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.90),0 4px 20px rgba(0,0,0,.08)!important
-}
-.screen .modal-dialog :is(.danger-btn,.ok-btn,[data-act=ok]){
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 4px 20px rgba(255,59,48,.32)!important
-}
-.screen.qi-dark .modal-dialog :is(.common-alert-btn,.dialog-btn,.timi-confirm,.vip-confirm,.vip-go-btn){border-color:rgba(255,255,255,.55)!important}
-.screen.qi-dark .modal-dialog :is(.cancel-btn,[data-act=cancel]){border-color:rgba(255,255,255,.20)!important}
-/* ===== 控制中心左右顶部按键：不改底色，靠一层轻阴影把按钮衬出来 =====
-   浅玻璃圆底 + 单层柔光，白色图标加一层浅 drop-shadow，避免浅底白图标糊成一片 */
-.screen .ctrl-corner-btn,.screen .ctrl-reboot-btn{
-  opacity:1!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.45)!important;
-  box-shadow:0 3px 10px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.30)!important;
-  color:#fff
-}
-.screen .ctrl-corner-btn svg g,.screen .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-/* 关闭沉浸光感：控制中心变实心浅卡，白字与白图标改深色；深色主题仍用白色 */
-.screen.no-glass:not(.qi-dark) .ctrl-big-time{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.35)}
-.screen.no-glass:not(.qi-dark) .ctrl-corner-btn svg g,
-.screen.no-glass:not(.qi-dark) .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
-.screen.no-glass.qi-dark .ctrl-big-time{color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.18)}
-.screen.no-glass.qi-dark .ctrl-corner-btn svg g,
-.screen.no-glass.qi-dark .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
-/* no-glass 下按钮也保留同款轻阴影 */
-.screen.no-glass .ctrl-corner-btn,.screen.no-glass .ctrl-reboot-btn{box-shadow:0 3px 10px rgba(0,0,0,.10)!important}
-/* ===== 通透元素质感 =====
-   仅在关闭沉浸光感（已移除高斯模糊层）后生效：给原本实心化的浮层加一点半透明；
-   设置列表栏 / 输入框 / 图标 / 分段栏等基础元素不参与，沉浸光感开启时完全不生效 */
-.screen.no-glass.qi-translucent :is(
- .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
- .app-context-menu,.task-box,.dock-bar,.system-box,
- .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
-){background:rgba(255,255,255,.84)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.screen.qi-dark.no-glass.qi-translucent :is(
- .modal-dialog,.common-alert,.call-card,.charge-card,.notify-box,.task-card,
- .app-context-menu,.task-box,.dock-bar,.system-box,
- .vip-dialog,.store-search-dialog,#batteryNotify,.clear-all-btn
-){background:rgba(44,44,46,.84)!important}
-/* 通透元素质感：沉浸光感开启时被强制开启并锁定，保持蓝色半透，避免灰度误似关闭 */
-.switch.qi-disabled.qi-forced-on{opacity:.62;filter:none}
-.switch.qi-disabled.qi-forced-on .knob{opacity:1}
+/* 系统统一顶部栏规范：仅保留本页实际生效的规则（同源副本已精简） */
 
-/* ===== 控制中心：通透 + 微曝光，不过曝 =====
-   保留薄暗压底与低模糊（6px 不糊），面板/遮罩仍透出壁纸；
-   曝光只给一点点（浅色 1.07 / 深色 1.04），比纯压暗亮、比过曝暗，
-   backdrop 的提亮只作用于采样，不是给面板整体刷白。 */
-#ctrlMask{background:rgba(0,0,0,.055)!important}
-.screen.qi-dark #ctrlMask{background:rgba(0,0,0,.10)!important}
-.screen.no-glass #ctrlMask{background:rgba(0,0,0,.06)!important}
-#ctrlCenter{
-  background:rgba(18,18,28,.07)!important;
-  border:0!important;
-  box-shadow:0 14px 40px rgba(0,0,0,.10)!important;
-  -webkit-backdrop-filter:blur(6px) saturate(1.22) brightness(1.07)!important;
-  backdrop-filter:blur(6px) saturate(1.22) brightness(1.07)!important;
-  color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.62)
-}
-.screen.qi-dark #ctrlCenter{
-  background:rgba(0,0,0,.12)!important;
-  box-shadow:0 14px 40px rgba(0,0,0,.16)!important;
-  -webkit-backdrop-filter:blur(6px) saturate(1.15) brightness(1.04)!important;
-  backdrop-filter:blur(6px) saturate(1.15) brightness(1.04)!important
-}
-/* 关闭沉浸光感：没有模糊层，用更透的半透明暗卡保持通透 */
-.screen.no-glass #ctrlCenter{
-  background:rgba(30,30,40,.28)!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  box-shadow:0 14px 40px rgba(0,0,0,.12)!important
-}
-.screen.qi-dark.no-glass #ctrlCenter{background:rgba(12,12,18,.30)!important}
-.screen.no-glass.qi-translucent #ctrlCenter{background:rgba(30,30,40,.26)!important}
-.screen.qi-dark.no-glass.qi-translucent #ctrlCenter{background:rgba(12,12,18,.28)!important}
-/* 面板内：暗底统一白字白图标，曝光下靠轻阴影保证可读 */
-#ctrlCenter .ctrl-big-time{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.72)!important}
-#ctrlCenter .slide-label{color:rgba(255,255,255,.95)!important;text-shadow:0 1px 4px rgba(0,0,0,.62)}
-#ctrlCenter .slide-bar{background:rgba(255,255,255,.22)!important;border:0!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important}
-#ctrlCenter .ctrl-corner-btn,#ctrlCenter .ctrl-reboot-btn{
-  background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.30)!important;
-  box-shadow:0 2px 8px rgba(0,0,0,.16)!important;color:#fff
-}
-#ctrlCenter .ctrl-corner-btn svg g,#ctrlCenter .ctrl-reboot-btn svg g{stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))!important}
-#ctrlCenter #notifyBox{
-  background:rgba(0,0,0,.06)!important;border:1px solid rgba(255,255,255,.14)!important;
-  box-shadow:none!important;color:rgba(255,255,255,.92)!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important
-}
-#ctrlCenter #batteryNotify{
-  background:rgba(0,0,0,.07)!important;border:1px solid rgba(255,255,255,.16)!important;
-  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important
-}
-#ctrlCenter #batteryNotify span,#ctrlCenter #normalNotify{color:rgba(255,255,255,.95)!important;text-shadow:0 1px 5px rgba(0,0,0,.66)}
-/* 控制中心展开时，状态栏在亮背景上反白并加阴影，保持可读 */
-.screen.qi-ctrl-open .status-bar,.screen.qi-ctrl-open .status-left,.screen.qi-ctrl-open .status-right{color:#fff!important;text-shadow:0 1px 5px rgba(0,0,0,.85)!important}
-.screen.qi-ctrl-open .status-bar .qi{stroke:#fff!important}
-.screen.qi-ctrl-open .wifi-icon svg{stroke:#fff!important}
-.screen.qi-ctrl-open .cellular-icon svg{fill:#fff!important}
-.screen.qi-ctrl-open .battery-icon{border-color:#fff!important}
-.screen.qi-ctrl-open .battery-icon::after{background:#fff!important}
-.screen.qi-ctrl-open .battery-level:not(.low):not(.charging):not(.saver){background:#fff!important}
-.screen.qi-ctrl-open .battery-text{color:#fff!important;text-shadow:0 0 3px rgba(0,0,0,.9)!important}
 
 /* ===== 状态栏图标阴影：凡「反白 / 亮底」场景都自动带上 =====
    控制中心、深色浏览器、相机等深色全屏页、深色主题：
@@ -583,44 +325,41 @@ body.dark-pro .empty-result{color:#8e8798}
     .screen.qi-dark) :is(.status-bar .qi,.wifi-icon svg,.cellular-icon svg,.charging-icon){
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.68))
 }
+
 :is(.screen.qi-ctrl-open,
     .screen.qi-browser-dark:not(.qi-ctrl-open),
     .screen.qi-topbar-on-dark,
     .screen.qi-dark) .battery-icon{
   box-shadow:0 1px 3px rgba(0,0,0,.55)
 }
+
 :is(.screen.qi-ctrl-open,
     .screen.qi-browser-dark:not(.qi-ctrl-open),
     .screen.qi-topbar-on-dark,
     .screen.qi-dark) .battery-icon::after{
   box-shadow:0 1px 2px rgba(0,0,0,.60)
 }
+
 :is(.screen.qi-ctrl-open,
     .screen.qi-browser-dark:not(.qi-ctrl-open),
     .screen.qi-topbar-on-dark,
     .screen.qi-dark) .battery-level{
   box-shadow:0 1px 2px rgba(0,0,0,.45)
 }
+
 :is(.screen.qi-ctrl-open,
     .screen.qi-browser-dark:not(.qi-ctrl-open),
     .screen.qi-topbar-on-dark,
     .screen.qi-dark) .battery-text{
   text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.95)!important
 }
+
 :is(.screen.qi-ctrl-open,
     .screen.qi-browser-dark:not(.qi-ctrl-open),
     .screen.qi-topbar-on-dark,
     .screen.qi-dark) :is(.status-bar,.status-left,.status-right){
   text-shadow:0 1px 4px rgba(0,0,0,.78)
 }
-/* 控制中心内电池通知条里的图标同样补阴影 */
-#ctrlCenter #batteryNotify .battery-icon{box-shadow:0 1px 3px rgba(0,0,0,.52)!important}
-#ctrlCenter #batteryNotify .battery-icon::after{box-shadow:0 1px 2px rgba(0,0,0,.56)!important}
-#ctrlCenter #batteryNotify .qi,
-#ctrlCenter #batteryNotify .battery-icon svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.66))}
-
-
-
 </style>
 <style>
     /* ============================================================
@@ -637,7 +376,7 @@ body.dark-pro .empty-result{color:#8e8798}
             --qi-card-glass:rgba(255,255,255,.25);
             --qi-ic:#333;
             --qi-btn-stroke:rgba(255,255,255,.28);--qi-hero-stroke:rgba(255,255,255,.78);
-            --qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;
+            --qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:34px;
             --qi-modal-bg:rgba(255,255,255,.16);--qi-modal-border:rgba(255,255,255,.34);
             --qi-modal-shadow:0 14px 36px rgba(31,38,135,.07);
             --qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;
@@ -694,7 +433,7 @@ body.dark-pro .empty-result{color:#8e8798}
         .screen.qi-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px rgba(0,0,0,.95)}
         .screen.qi-dark .battery-text.low{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
         .screen.qi-dark .charging-icon{color:#fff}
-        /* 电池颜色优先级：充电绿 > 省电黄 > 低电量红（深色分支同样压过） */
+        /* 电池颜色优先级：省电黄 > 充电绿 > 低电量红（深色分支同样压过） */
         .screen .battery-level.charging,.screen.qi-dark .battery-level.charging{background:#34c759!important}
         .screen.qi-power-save .battery-level:not(.charging):not(.low),.screen.qi-dark.qi-power-save .battery-level:not(.charging):not(.low){background:#ffcc00!important}
         .battery-icon.low .battery-level,.screen.qi-dark .battery-icon.low .battery-level{background:#ff3b30!important}
@@ -820,7 +559,7 @@ body.dark-pro .empty-result{color:#8e8798}
 .screen.liquid-glass .recorder-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow)}
 .screen.liquid-glass .modal-dialog{background:rgba(255,255,255,.055);border:1px solid var(--qi-modal-border)!important;box-shadow:0 8px 26px rgba(31,38,135,.06),inset 0 1px 1px rgba(255,255,255,.26)}
 .screen.liquid-glass .common-alert-btn,.screen.liquid-glass .dialog-btn,.screen.liquid-glass .timi-confirm,.screen.liquid-glass .vip-confirm,.screen.liquid-glass .vip-go-btn{background:linear-gradient(135deg,rgba(0,122,255,.85),rgba(88,86,214,.85));border:1px solid rgba(255,255,255,.2);box-shadow:0 2px 8px rgba(0,122,255,.2),inset 0 1px 2px var(--qi-glow)}
-@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}.modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}.modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}@keyframes qiTaskCardOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(72px) scale(.82)}}.task-card.qi-task-out{animation:qiTaskCardOut .26s cubic-bezier(.4,0,.9,.6) forwards!important;pointer-events:none!important}.haptic-intensity{display:flex;gap:8px;margin:12px 0 6px}.haptic-intensity-item{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--qi-fill);font-size:13px;color:var(--qi-ink);cursor:pointer;transition:background .2s,color .2s,transform .15s}.haptic-intensity-item:active{transform:scale(.96)}.haptic-intensity-item.active{background:#007aff;color:#fff}.screen.no-glass .haptic-intensity-item{background:var(--qi-fill)}.screen.no-glass .haptic-intensity-item.active{background:#007aff;color:#fff}.haptic-test-btn{width:100%;margin-top:18px;padding:12px 0;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}.haptic-test-btn:active{transform:scale(.97)}:root{--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;--qi-modal-bg:rgba(255, 255, 255, 0.16);--qi-modal-border:rgba(255, 255, 255, 0.34);--qi-modal-shadow:0 14px 36px rgba(31, 38, 135, 0.07);--qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:44px;--qi-modal-gap:10px}.screen .modal-dialog{width:var(--qi-modal-w)!important;padding:var(--qi-modal-pad)!important;border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;text-align:center!important;color:var(--qi-modal-text);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .modal-dialog .dialog-title{font-size:16px!important;font-weight:600!important;line-height:1.5;text-align:center!important;color:var(--qi-modal-title)!important;margin:0 0 18px!important;padding:0!important}.screen .modal-dialog p{font-size:15px!important;font-weight:500!important;line-height:1.5;color:var(--qi-modal-text)!important;margin:0 0 20px!important}.screen .modal-dialog .display-hint{font-size:12px!important;color:var(--qi-modal-sub)!important;line-height:1.5;text-align:center;margin:0 0 14px!important}.screen .modal-dialog .dialog-btn-wrap,.screen .modal-dialog .store-search-btns,.screen .modal-dialog .vip-dialog-buttons,.screen .modal-dialog>div[style*="display:flex"]{display:flex;gap:var(--qi-modal-gap)!important;justify-content:center}.screen .modal-dialog .common-alert-btn,.screen .modal-dialog .dialog-btn,.screen .modal-dialog .timi-confirm,.screen .modal-dialog .vip-confirm,.screen .modal-dialog .vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;border-radius:var(--qi-modal-btn-radius)!important;border:none!important;background:var(--qi-modal-accent)!important;color:#fff!important;font-size:15px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;transition:transform .15s}.screen .modal-dialog .common-alert-btn{width:100%}.screen .modal-dialog .common-alert-btn:active,.screen .modal-dialog .dialog-btn:active,.screen .modal-dialog .timi-confirm:active,.screen .modal-dialog .vip-confirm:active{transform:scale(.95)}.screen .modal-dialog .cancel-btn,.screen .modal-dialog [data-act=cancel]{background:var(--qi-card)!important;color:var(--qi-ink)!important;border:1px solid var(--qi-line)!important;font-weight:500!important}.screen .modal-dialog .danger-btn,.screen .modal-dialog .ok-btn,.screen .modal-dialog [data-act=ok]{background:var(--qi-modal-danger)!important;color:#fff!important}.screen .modal-dialog input.inp,.screen .modal-dialog input[type=text]{width:100%!important;height:40px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;color:var(--qi-ink)!important;font-size:15px!important;margin:0 0 14px!important;box-sizing:border-box!important;outline:0}.screen .modal-dialog #emojiInput{font-size:20px!important;text-align:center}.screen .call-card,.screen .charge-card{border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .call-card .charge-card-title,.screen .charge-card .charge-card-title{font-size:15px!important;font-weight:600!important}.screen .modal-overlay.qi-closing{animation:qiOverlayFadeOut .28s ease forwards!important}.screen .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}.screen.no-advanced-animations .call-card,.screen.no-advanced-animations .charge-card,.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .modal-overlay.qi-closing>:first-child{animation:none!important}.screen.no-advanced-animations .modal-overlay.qi-closing{animation:none!important}
+@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}.modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}.modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}@keyframes qiTaskCardOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(72px) scale(.82)}}.task-card.qi-task-out{animation:qiTaskCardOut .26s cubic-bezier(.4,0,.9,.6) forwards!important;pointer-events:none!important}.haptic-intensity{display:flex;gap:8px;margin:12px 0 6px}.haptic-intensity-item{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--qi-fill);font-size:13px;color:var(--qi-ink);cursor:pointer;transition:background .2s,color .2s,transform .15s}.haptic-intensity-item:active{transform:scale(.96)}.haptic-intensity-item.active{background:#007aff;color:#fff}.screen.no-glass .haptic-intensity-item{background:var(--qi-fill)}.screen.no-glass .haptic-intensity-item.active{background:#007aff;color:#fff}.haptic-test-btn{width:100%;margin-top:18px;padding:12px 0;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}.haptic-test-btn:active{transform:scale(.97)}:root{--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:34px;--qi-modal-bg:rgba(255, 255, 255, 0.16);--qi-modal-border:rgba(255, 255, 255, 0.34);--qi-modal-shadow:0 14px 36px rgba(31, 38, 135, 0.07);--qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:44px;--qi-modal-gap:10px}.screen .modal-dialog{width:var(--qi-modal-w)!important;padding:var(--qi-modal-pad)!important;border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;text-align:center!important;color:var(--qi-modal-text);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .modal-dialog .dialog-title{font-size:16px!important;font-weight:600!important;line-height:1.5;text-align:center!important;color:var(--qi-modal-title)!important;margin:0 0 18px!important;padding:0!important}.screen .modal-dialog p{font-size:15px!important;font-weight:500!important;line-height:1.5;color:var(--qi-modal-text)!important;margin:0 0 20px!important}.screen .modal-dialog .display-hint{font-size:12px!important;color:var(--qi-modal-sub)!important;line-height:1.5;text-align:center;margin:0 0 14px!important}.screen .modal-dialog .dialog-btn-wrap,.screen .modal-dialog .store-search-btns,.screen .modal-dialog .vip-dialog-buttons,.screen .modal-dialog>div[style*="display:flex"]{display:flex;gap:var(--qi-modal-gap)!important;justify-content:center}.screen .modal-dialog .common-alert-btn,.screen .modal-dialog .dialog-btn,.screen .modal-dialog .timi-confirm,.screen .modal-dialog .vip-confirm,.screen .modal-dialog .vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;border-radius:var(--qi-modal-btn-radius)!important;border:none!important;background:var(--qi-modal-accent)!important;color:#fff!important;font-size:15px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;transition:transform .15s}.screen .modal-dialog .common-alert-btn{width:100%}.screen .modal-dialog .common-alert-btn:active,.screen .modal-dialog .dialog-btn:active,.screen .modal-dialog .timi-confirm:active,.screen .modal-dialog .vip-confirm:active{transform:scale(.95)}.screen .modal-dialog .cancel-btn,.screen .modal-dialog [data-act=cancel]{background:var(--qi-card)!important;color:var(--qi-ink)!important;border:1px solid var(--qi-line)!important;font-weight:500!important}.screen .modal-dialog .danger-btn,.screen .modal-dialog .ok-btn,.screen .modal-dialog [data-act=ok]{background:var(--qi-modal-danger)!important;color:#fff!important}.screen .modal-dialog input.inp,.screen .modal-dialog input[type=text]{width:100%!important;height:40px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;color:var(--qi-ink)!important;font-size:15px!important;margin:0 0 14px!important;box-sizing:border-box!important;outline:0}.screen .modal-dialog #emojiInput{font-size:20px!important;text-align:center}.screen .call-card,.screen .charge-card{border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .call-card .charge-card-title,.screen .charge-card .charge-card-title{font-size:15px!important;font-weight:600!important}.screen .modal-overlay.qi-closing{animation:qiOverlayFadeOut .28s ease forwards!important}.screen .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}.screen.no-advanced-animations .call-card,.screen.no-advanced-animations .charge-card,.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .modal-overlay.qi-closing>:first-child{animation:none!important}.screen.no-advanced-animations .modal-overlay.qi-closing{animation:none!important}
  .calc-btn,.dial-key,.login-edit-avatar,.camera-shot-btn,.camera-side-btn,.memo-card,.memo-chip,.memo-icon-btn,
  .memo-search,.system-box,.store-item,.recorder-item,.vip-price-btn,.login-bar,.store-search-inp,
  .store-search-btn,.ios-slider-wrap,.ctrl-corner-btn,.ctrl-reboot-btn,.hang-btn-bottom,
@@ -1290,6 +1029,64 @@ html body * {
 .battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
 .battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
 </style>
+<style id="qiNoScrollbar">
+html,body,*,*::before,*::after{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
+</style>
+<style id="qiDialogUnify">
+@keyframes qiUnifyPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes qiUnifyOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+:root,.screen{--qi-unify-w:280px;--qi-unify-pad:20px;--qi-unify-radius:34px;--qi-unify-bg:rgba(255,255,255,.04);--qi-unify-stroke:var(--qi-stroke,rgba(255,255,255,.34));--qi-unify-glow:var(--qi-glow,rgba(255,255,255,.6));--qi-unify-shadow:inset 0 1px 0 var(--qi-unify-glow),0 14px 36px rgba(31,38,135,.10)}
+.modal-dialog,.qy-modal-card,.common-alert,.common-alert-dialog,.vip-dialog,.store-search-dialog,.dialog-box,.declaration-box,.avatar-dialog-box,.egg-modal-card,.qy-dialog-card{
+  width:var(--qi-unify-w)!important;padding:var(--qi-unify-pad)!important;box-sizing:border-box!important;
+  border-radius:var(--qi-unify-radius)!important;border:1px solid var(--qi-unify-stroke)!important;
+  background:var(--qi-unify-bg)!important;box-shadow:var(--qi-unify-shadow)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  color:var(--qi-ink,#333)!important;text-align:center!important}
+.screen.qi-dark .modal-dialog,.screen.qi-dark .qy-modal-card,.screen.qi-dark .common-alert,.screen.qi-dark .dialog-box,.screen.qi-dark .declaration-box,.screen.qi-dark .avatar-dialog-box,
+.qi-dark .modal-dialog,.qi-dark .qy-modal-card,.qi-dark .common-alert{
+  background:var(--qi-surface,rgba(255,255,255,.16))!important;border-color:var(--qi-stroke,#fff)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.4)!important;backdrop-filter:blur(13px) saturate(1.4)!important;color:#fff!important}
+.screen.no-glass .modal-dialog,.screen.no-glass .qy-modal-card,.screen.no-glass .common-alert,.no-glass .modal-dialog{
+  background:var(--qi-card,#fff)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-overlay:not(.qi-closing):not(.closing) > .modal-dialog,
+.modal-overlay:not(.qi-closing):not(.closing) > .qy-modal-card,
+.modal-overlay:not(.qi-closing):not(.closing) > .common-alert,
+.modal-overlay.show > .modal-dialog,.modal-overlay.show > .qy-modal-card,
+.avatar-dialog-overlay.show .avatar-dialog-box,.declaration-overlay.show .declaration-box,.dialog-overlay.show .dialog-box,
+.qy-modal-card.modal-dialog{animation:qiUnifyPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog,.avatar-dialog-overlay:not(.show),.declaration-overlay:not(.show){animation:none}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog{animation:qiUnifyOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .qy-modal-card{animation:none!important}
+</style>
+<style id="qiRadiusBoostStyle">
+/* ===== r108：子 app 全局圆角放大（对齐 dami r100 口径，唯一覆盖层） =====
+   栏/行/分段轨道→28px；弹框/卡片/面板→34px；按钮/输入→20px；其余按 12/20/28/34/38 阶梯。
+   不动：50%/999px 胶囊、<=7px 细条波纹、图标/封面/开关/滑块/指示点/棋盘格/按键/
+   灵动岛/手机外壳。深浅色、no-glass、liquid-glass 各档共用。规则由本文件 CSS 自动生成。 */
+.btn{border-radius:20px!important}
+.card-row{border-radius:34px!important}
+.common-alert-btn{border-radius:20px!important}
+.dialog-btn{border-radius:20px!important}
+.haptic-intensity-item{border-radius:28px!important}
+.haptic-test-btn{border-radius:20px!important}
+.info-panel{border-radius:34px!important}
+.inp{border-radius:20px!important}
+.modal-dialog{border-radius:34px!important}
+.res-item{border-radius:28px!important}
+.result-panel{border-radius:34px!important}
+.settings-entry{border-radius:28px!important}
+.skin-opt{border-radius:20px!important}
+.sound-test-btn{border-radius:20px!important}
+.sound-vol-row{border-radius:28px!important}
+.stat-item{border-radius:28px!important}
+.stat-panel{border-radius:34px!important}
+.store-item{border-radius:28px!important}
+.timi-confirm{border-radius:20px!important}
+.vip-confirm,.vip-go-btn{border-radius:20px!important}
+button{border-radius:20px!important}
+</style>
 </head>
 
 <body class="dark-pro skin-stellar">
@@ -1655,9 +1452,7 @@ function qiUpdateBatteryUI(battery) {
            满电宽度必须按 22px 折算，用百分比反而会顶出电池外框 */
         bl.style.width = (level * 22 / 100) + 'px';
         bl.classList.remove('low', 'charging', 'saver');
-        if (battery.charging) bl.classList.add('charging');
-        else if (level <= 20) bl.classList.add('low');
-        else if (sysSettings.powerSave) bl.classList.add('saver');
+        if(sysSettings.powerSave)bl.classList.add('saver');else if(battery.charging)bl.classList.add('charging');else if(level<=20)bl.classList.add('low');
     }
     if (bi) bi.classList.toggle('low', level <= 20 && !battery.charging);
     if (bt) { bt.textContent = level; bt.classList.toggle('low', level <= 20 && !battery.charging); }
@@ -1830,7 +1625,7 @@ let swipe = null, lastTouchAt = 0;
 function onEdgeStart(x, y) {
     if (!QI_NAV.swipe) return;
     var h = window.innerHeight || document.documentElement.clientHeight;
-    if (x > 28 || y > h - 30) return;
+    if (y > h - 30) return;
     var page = isInSettings ? dom.settingsView : dom.mainView;
     if (!page) return;
     swipe = { x: x, y: y, page: page };
@@ -2866,6 +2661,7 @@ scheduleUpdate();
 
 })();
 </script>
-<script src="yq.js"></script>
+<script src="qs.js" onerror="void 0"></script>
+<script src="qj.js"></script><script src="bz.js"></script>
 </body>
 </html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DAMI GAMES · 游戏名称 × qiyuOS 启动动画</title>
+<style>
+:root{--qi-ink-2:#9c9a94;--dami-metal:linear-gradient(180deg,#FBF1D8 0%,#E8C88A 46%,#C9A468 100%);
+--dami-wall:radial-gradient(ellipse 95% 80% at 50% 46%,rgba(62,84,146,.34) 0%,rgba(34,50,100,.22) 40%,transparent 80%),radial-gradient(ellipse 62% 58% at 88% 96%,rgba(200,140,66,.14) 0%,transparent 72%),radial-gradient(ellipse 125% 110% at 50% 50%,#161e3d 0%,#0f1730 42%,#080d1e 76%,#05070f 100%);
+--dami-wall-dark:radial-gradient(ellipse 78% 92% at 0% 100%,rgba(108,120,140,.22) 0%,transparent 72%),radial-gradient(ellipse 72% 82% at 100% 0%,rgba(160,110,60,.20) 0%,transparent 74%),radial-gradient(ellipse 105% 105% at 50% 44%,#171614 0%,#0d0c0d 52%,#050506 100%)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:rgba(5,7,15,.32);overflow:hidden;user-select:none;font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#05070f}
+.grain{position:absolute;inset:-50%;z-index:29;pointer-events:none;opacity:.055;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");animation:grainShift .5s steps(4) infinite}
+@keyframes grainShift{0%{transform:translate(0,0)}25%{transform:translate(-1.5%,1%)}50%{transform:translate(1%,-1.5%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(0,0)}}
+.vignette{position:absolute;inset:0;z-index:30;pointer-events:none;background:radial-gradient(ellipse 88% 86% at 50% 48%,transparent 42%,rgba(0,0,0,.32) 78%,rgba(0,0,0,.60) 100%)}
+ /* 宿主嵌入（?host=1）：沿用原生实心 .stage / 两幕背景，品牌动画独占一层；
+    助手启动卡由宿主把游戏助手层提到最上层，盖在开场层之上同时播放 */
+ body.qi-boot-host .vignette{opacity:.42}
+ body.qi-boot-host .grain{opacity:.03}
+ body.qi-boot-host .particles{opacity:.7}
+.scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+.scene.active{opacity:1;visibility:visible;transition-delay:0s}
+.scene-fx{position:relative;z-index:2;transition:opacity .32s ease}
+.scene.switching .scene-fx{opacity:0}
+.scene.active .scene-fx{opacity:1}
+.particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.p{position:absolute;border-radius:50%;opacity:0}
+@keyframes floatUp{0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}20%{opacity:.32}75%{opacity:.18}100%{opacity:0;transform:translate3d(14px,-42vh,0) scale(1)}}
+.scene1{background:var(--dami-wall)}
+.scene1::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 60% at 50% 48%,rgba(96,126,196,.08),transparent 75%);animation:bgBreathe 7s ease-in-out infinite}
+@keyframes bgBreathe{0%,100%{opacity:.55}50%{opacity:1}}
+.brand{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:100%}
+.brand-text h1{font-size:clamp(24px,4.4vw,52px);font-weight:700;letter-spacing:.22em;line-height:1.14;white-space:nowrap;opacity:0;text-align:center;background:linear-gradient(180deg,#FBF1D8 0%,#E8C88A 46%,#C9A468 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-indent:.22em}
+.scene1.go .brand-text h1{animation:wordIn 1.05s cubic-bezier(.2,.75,.3,1) .3s forwards}
+@keyframes wordIn{0%{opacity:0;filter:blur(9px);transform:translate3d(0,5px,0)}100%{opacity:1;filter:blur(0);transform:translate3d(0,0,0)}}
+.scene2{background:var(--dami-wall-dark)}
+.credit{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:clamp(70px,12vh,120px)}
+/* ===== 游戏名接入位 =====
+1) 文字：YX_THEMES[game].name（也可 postMessage 传 name），不再改 GAME_NAME 常量
+2) 字体：主题 font 字段；内置栈见 YX_FONTS，需特殊字体先加 @font-face 再填名字
+3) 字号/字距：.gold-line 统一规格；长中文名由 JS 按字数写 --game-fs / --game-ls 自适应
+4) 颜色：.game-name 用 --game-metal（主题 metal），× 与 qiyuOS 仍共用 --dami-metal 香槟金属漆；
+   未配主题时 --game-metal 回落到 var(--dami-metal)，整行同色、版式不跳
+5) 光晕：主题 glow 写进 --game-glow，空则不加 text-shadow
+6) 空占位不占宽度，填入名字后整行仍自动居中 */
+.gold-line{display:flex;align-items:center;justify-content:center;gap:.34em;
+font-family:inherit;font-size:clamp(28px,5vw,56px);font-weight:700;letter-spacing:.10em;line-height:1.2;
+white-space:nowrap;background:var(--dami-metal);
+-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;opacity:0}
+.scene2.go .gold-line{animation:wordIn 1s cubic-bezier(.2,.8,.3,1) .2s forwards}
+/* 游戏专属：只作用于 xxx 这一段，× 与 qiyuOS 保持品牌统一 */
+.gold-line .game-name{
+  font-family:var(--game-font,inherit);
+  font-size:var(--game-fs,inherit);
+  letter-spacing:var(--game-ls,inherit);
+  background:var(--game-metal,var(--dami-metal));
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  text-shadow:var(--game-glow,none);
+  font-weight:var(--game-weight,700)
+}
+/* 底部灰色签名：恢复原来的「气宇工作室 · QIYU STUDIO」 */
+.by{font-size:clamp(9px,1.08vw,13px);letter-spacing:.30em;color:var(--qi-ink-2);white-space:nowrap;opacity:0}
+.scene2.go .by{animation:subIn .7s ease .45s forwards}
+@keyframes subIn{0%{opacity:0}100%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="grain"></div><div class="vignette"></div>
+<section class="scene scene1" id="scene1">
+<div class="particles"></div>
+<div class="brand scene-fx"><div class="brand-text"><h1>DAMI GAMES</h1></div></div>
+</section>
+<section class="scene scene2" id="scene2">
+<div class="particles"></div>
+<div class="credit scene-fx">
+<div class="gold-line"><span class="game-name" id="gameName"></span><span class="x">×</span><span class="os">qiyuOS</span></div>
+<div class="by">气宇工作室 · QIYU STUDIO</div>
+</div>
+</section>
+</div>
+<script>
+(function(){
+/* ============================================================================
+   YX_FONTS：内置字体栈，不引外部字体文件（避免壳内 assets 404）
+   要真·特色字体：先在本文件加 @font-face，再把主题 font 填成该 family 名
+   ============================================================================ */
+var YX_FONTS={
+  inherit:'inherit',
+  term:'"SFMono-Regular",Consolas,"Liberation Mono","WenQuanYi Micro Hei",monospace',
+  pixel:'"Press Start 2P","WenQuanYi Micro Hei",monospace',
+  round:'"Yuanti SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
+  serif:'"Songti SC","Noto Serif SC","Source Han Serif SC",serif'
+};
+/* ============================================================================
+   YX_THEMES：游戏特色配置表（以后并进 yx.js 垫片只需搬这张表）
+   key    与桌面 data-app / 子页文件名对应
+   name   中文游戏名（进 xxx 位，也进多任务卡 <title>）
+   font   YX_FONTS 的键或自定义 family 名
+   metal  游戏专属金属漆/纯色（CSS background 值）
+   glow   可选文字光晕（text-shadow 值）
+   tint   可选 scene1 背景微调（background 值，叠在 --dami-wall 之上）
+   weight 可选字重
+   未命中 → 空名 + 香槟金属回落，不报错、不闪
+   ============================================================================ */
+var YX_THEMES={
+  /* UNDERRUN：js13k 256 棕色调 + CRT 终端打字机 → 琥珀铜色 + 等宽终端字体 */
+  underrun:{
+    name:'地下突围', font:'term',
+    metal:'linear-gradient(180deg,#FFE7B0 0%,#D89B4A 45%,#8A4E22 100%)',
+    glow:'0 0 18px rgba(214,146,62,.45)',
+    tint:'radial-gradient(ellipse 70% 60% at 50% 48%,rgba(146,88,36,.14),transparent 76%)'
+  },
+  /* 五子棋：留作第二个配色示范，接真游戏时按同样字段改 */
+  wzq:{name:'五子棋',font:'serif',metal:'linear-gradient(180deg,#F7F3E8 0%,#CFC7B4 48%,#8C8778 100%)',weight:600}
+};
+var q=new URLSearchParams(location.search),FAST=q.get('fast')==='1';
+var A1=FAST?2050:2200,A2=FAST?2350:2500;   /* 内嵌档 4.4s：再慢一点点；+400ms 淡出=4.8s，仍留 6s 兜底余量 */
+var P1=['rgba(170,200,255,.5)','rgba(255,225,170,.4)','rgba(255,255,255,.35)'];
+var P2=['rgba(255,220,160,.4)','rgba(255,240,205,.35)','rgba(230,180,110,.3)'];
+var SFX1=[[523.25,.05,1.1,'sine',.14],[659.25,.5,1,'sine',.12],[783.99,.95,1.2,'triangle',.1],[1046.5,1.75,.7,'sine',.07]];
+var SFX2=[[392,.05,1,'sine',.12],[493.88,.45,1,'sine',.11],[587.33,.85,1.3,'triangle',.1],[880,1.1,.9,'sine',.07],[1174.7,1.8,.8,'sine',.05]];
+var s1=document.getElementById('scene1'),s2=document.getElementById('scene2'),gn=document.getElementById('gameName');
+var MUTE=q.get('mute')==='1',HOST=q.get('host')==='1';
+ if(HOST)document.body.classList.add('qi-boot-host');
+var actx=null,running=false,finished=false,theme=null;
+function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return actx}
+function tone(f,t0,d,ty,v){if(MUTE)return;const c=ac();if(!c)return;if(c.state==='suspended'&&c.resume)try{c.resume()}catch(e){}const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f,c.currentTime+t0);g.gain.setValueAtTime(.0001,c.currentTime+t0);g.gain.exponentialRampToValueAtTime(v,c.currentTime+t0+.04);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t0+d);o.connect(g);g.connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+d+.05)}
+function sfx(a){for(const x of a)tone(...x)}
+function dust(sel,n,c){const b=document.querySelector(sel+' .particles');b.innerHTML='';for(let i=0;i<n;i++){const e=document.createElement('div'),s=1+Math.random()*2;e.className='p';e.style.cssText=`width:${s}px;height:${s}px;left:${10+Math.random()*80}%;top:${58+Math.random()*38}%;background:${c[i%c.length]};animation:floatUp ${7+Math.random()*5}s ease-in ${Math.random()*3}s infinite`;b.appendChild(e)}}
+/* 主题应用：只改 .game-name 的 CSS 变量与文字，其余品牌段与两段式节奏不动 */
+function apply(t){
+  theme=t||{};
+  var name=String(theme.name||'');
+  gn.textContent=name;
+  gn.style.setProperty('--game-font',YX_FONTS[theme.font]||theme.font||'inherit');
+  gn.style.setProperty('--game-metal',theme.metal||'var(--dami-metal)');
+  gn.style.setProperty('--game-glow',theme.glow||'none');
+  if(theme.weight)gn.style.setProperty('--game-weight',theme.weight);
+  else gn.style.removeProperty('--game-weight');
+  /* 中文名长句不撑破 nowrap：按字数收字号与字距 */
+  var n=name.length;
+  if(n>8){gn.style.setProperty('--game-fs','clamp(19px,3.4vw,34px)');gn.style.setProperty('--game-ls','.02em')}
+  else if(n>5){gn.style.setProperty('--game-fs','clamp(23px,4.1vw,44px)');gn.style.setProperty('--game-ls','.05em')}
+  else{gn.style.removeProperty('--game-fs');gn.style.removeProperty('--game-ls')}
+  s1.style.setProperty('--game-tint',theme.tint||'transparent');
+  document.title=(name?name+' · ':'')+'DAMI GAMES × qiyuOS';
+}
+/* scene1 的游戏色微调：单独一层，不动原 ::after 呼吸层 */
+var tintLayer=null;
+function setTint(v){
+  if(!tintLayer){tintLayer=document.createElement('div');tintLayer.id='qiGameTint';
+    tintLayer.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none';s1.insertBefore(tintLayer,s1.firstChild)}
+  tintLayer.style.background=v||'transparent';
+}
+function act1(){s1.classList.remove('go');void s1.offsetWidth;s1.classList.add('go','active');s2.classList.remove('active','go');dust('#scene1',8,P1);sfx(SFX1)}
+function act2(){s1.classList.remove('active');s1.classList.add('switching');s2.classList.remove('go');void s2.offsetWidth;s2.classList.add('go','active');s2.classList.remove('switching');dust('#scene2',7,P2);sfx(SFX2)}
+function play(t){if(running)return;if(t!==undefined)apply(t);setTint(theme&&theme.tint);running=true;finished=false;
+  if(!actx)ac();if(actx&&actx.state==='suspended')actx.resume();   /* 宿主嵌入时手势不在本 iframe，开场起就解锁音频 */act1();setTimeout(act2,A1);
+  /* 两段场景播完即通知宿主收层；游戏助手启动卡片动画独立成区放在 qj.js，
+     由 boot-done 触发，本页时长不参与、也不再画任何加载卡。 */
+  setTimeout(function(){running=false;finished=true;try{parent.postMessage({qiBoot:'done'},'*')}catch(e){}},A1+A2)}
+function replay(){if(!HOST&&!running&&finished)play()}
+function unlock(){if(actx&&actx.state==='suspended')actx.resume()}
+document.addEventListener('pointerdown',replay,{passive:true});
+document.addEventListener('keydown',replay);
+document.addEventListener('pointerdown',unlock,{once:true,passive:true});
+document.addEventListener('keydown',unlock,{once:true});
+/* 宿主嵌入时（?host=1）：不因 iframe 隐藏/显示重播，节奏由 qiOpenSub 唯一控制 */
+if(!HOST)document.addEventListener('visibilitychange',function(){if(!document.hidden&&!running&&finished)play()});
+/* 宿主下发主题：postMessage({qiBoot:'play',game:'underrun'}) 或 {qiBoot:'play',theme:{...}} */
+window.addEventListener('message',function(e){
+  var d=e.data||{};
+  if(d.qiBoot==='unlock'){if(!actx)ac();unlock();return}
+  if(d.qiBoot!=='play')return;
+  play(d.theme!==undefined?d.theme:YX_THEMES[d.game||'']);
+});
+window.YX_THEMES=YX_THEMES;window.QiBootPlay=play;
+ /* ===== 开场动画期间：从两侧（旋转态含上下）内滑直接退出 =====
+    开场层接管全部指针，误点不会穿透到游戏；任意一侧边缘起手、向屏内滑过阈值
+    即通知宿主收层回桌面（不播完、不启动游戏）。屏幕四边在 iframe 局部系里
+    仍是四边，旋转 90° 后自动覆盖用户看到的左右两侧。 */
+ if(HOST){
+   var EX=null,EDGE=34,TH=62;
+   document.addEventListener('pointerdown',function(e){EX={x:e.clientX,y:e.clientY}},{passive:true});
+   document.addEventListener('pointermove',function(e){
+     if(!EX)return;var dx=e.clientX-EX.x,dy=e.clientY-EX.y,W=innerWidth,H=innerHeight;
+     var ok=(EX.x<=EDGE&&dx>TH&&Math.abs(dx)>Math.abs(dy)*1.1)
+          ||(EX.x>=W-EDGE&&-dx>TH&&Math.abs(dx)>Math.abs(dy)*1.1)
+          ||(EX.y<=EDGE&&dy>TH&&Math.abs(dy)>Math.abs(dx)*1.1)
+          ||(EX.y>=H-EDGE&&-dy>TH&&Math.abs(dy)>Math.abs(dx)*1.1);
+     if(ok){EX=null;try{parent.postMessage({qiBoot:'edge-exit'},'*')}catch(er){}}
+   },{passive:true});
+   document.addEventListener('pointerup',function(){EX=null},{passive:true});
+   document.addEventListener('pointercancel',function(){EX=null},{passive:true});
+ }
+if(!HOST){
+  var t=YX_THEMES[q.get('game')||'']||null;
+  var start=function(){play(t)};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+}
+})();
+</script>
+<script src="qs.js" onerror="void 0"></script>
+</body>
+</html>

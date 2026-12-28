@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" class="qi-bat-unavailable">
 <head>
+<link rel="icon" href="data:,">
 <style id="qiBatStateStyle">
 html.qi-bat-unavailable .battery-text,
 html.qi-bat-unavailable .music-battery-text,
@@ -73,7 +74,7 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
             --qi-ic:#333;
             --qi-note:#666;                 /* 卡片内辅助说明：深色下自动反白 */
             --qi-btn-stroke:rgba(255,255,255,.28);--qi-hero-stroke:rgba(255,255,255,.78);
-            --qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;
+            --qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:34px;
             --qi-modal-bg:rgba(255,255,255,.16);--qi-modal-border:rgba(255,255,255,.34);
             --qi-modal-shadow:0 14px 36px rgba(31,38,135,.07);
             --qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;
@@ -138,7 +139,7 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
         .screen.qi-dark .battery-text{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px rgba(0,0,0,.95)}
         .screen.qi-dark .battery-text.low{color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9)}
         .screen.qi-dark .charging-icon{color:#fff}
-        /* 电池颜色优先级：充电绿 > 省电黄 > 低电量红（深色分支同样压过） */
+        /* 电池颜色优先级：省电黄 > 充电绿 > 低电量红（深色分支同样压过） */
         .screen .battery-level.charging,.screen.qi-dark .battery-level.charging{background:#34c759!important}
         .screen.qi-power-save .battery-level:not(.charging):not(.low),.screen.qi-dark.qi-power-save .battery-level:not(.charging):not(.low){background:#ffcc00!important}
         .battery-icon.low .battery-level,.screen.qi-dark .battery-icon.low .battery-level{background:#ff3b30!important}
@@ -341,7 +342,7 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
         .modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}
         .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
 
-/* ===== 弹框整套：逐字照搬 dami 6.2.2（qiyuOS 6.2.2）=====
+/* ===== 弹框整套：逐字照搬 dami 6.5（qiyuOS 6.5）=====
      来源：主样式表 L11-16 / L23 / L109 / L167 / L189 / L195 / L202-213 /
      L229-254 / L256-335，以及 #qyHeaderPortStyle L781-828 / L846-861。
      层叠顺序与 dami 一致：主样式表在前，#qyHeaderPortStyle 在后。 ===== */
@@ -350,7 +351,6 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
 /* 关闭沉浸光感：深色卡片改用实心灰黑卡面（浏览器 --surface-bg 同款），避免半透无模糊 */
 .screen.qi-dark.no-glass :is(.store-item,.call-card,.charge-card,.modal-dialog,.common-alert,.notify-box,.task-card,.app-context-menu,.task-box,.dock-bar,.system-box,.ios-slider-wrap,.memo-card,.memo-search,.memo-chip,.inp,.recorder-item,.wallpaper-btn,.vip-dialog,.store-search-dialog,.app-icon,.haptic-intensity-item){background:var(--qi-card)!important;border-color:var(--qi-stroke)!important;color:var(--qi-ink)}
 .screen.qi-dark .call-card,.screen.qi-dark .charge-card,.screen.qi-dark .task-card,.screen.qi-dark .dialog-title,.screen.qi-dark .login-name,.screen.qi-dark .vip-price-btn{color:var(--qi-ink)}
-.screen.qi-dark .battery-level,.screen.qi-dark .battery-icon::after{background:var(--qi-solid)}
 @keyframes modalPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}.modal-overlay{position:absolute;inset:0;z-index:99998;display:none;align-items:center;justify-content:center}.modal-dialog{background:rgba(255,255,255,.16);border-radius:22px;overflow:hidden;text-align:center;box-shadow:0 14px 36px rgba(31,38,135,.07);border:1px solid rgba(255,255,255,.34)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards}.call-card,.charge-card{animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 20px 50px rgba(0,0,0,.1)}
 .screen.no-glass .call-card,.screen.no-glass .charge-card,.screen.no-glass .modal-dialog{background:var(--qi-card)!important}
 .common-alert,.store-search-dialog,.vip-dialog{width:260px;padding:25px 20px}.common-alert p,.store-search-dialog p,.vip-dialog p{font-size:15px;color:var(--qi-ink);margin-bottom:20px}.vip-dialog-buttons{display:flex;gap:12px;justify-content:center}.vip-confirm,.vip-go-btn{flex:1;padding:10px 0;background:#007aff;color:#fff;border-radius:10px;border:none;font-size:15px;cursor:pointer}.common-alert-btn{width:100%;padding:10px 0;background:#007aff;color:#fff;border-radius:10px;border:none;font-size:15px;cursor:pointer}.store-search-btns{display:flex;gap:10px;justify-content:center}
@@ -359,11 +359,10 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
 .timi-popup{width:240px;padding:25px 20px}
 .timi-confirm{width:100%;padding:10px 0;border:none;border-radius:10px;background:#007aff;color:#fff;font-size:15px;cursor:pointer}
 .switch{width:44px;height:24px;border-radius:12px;background:#007aff;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}.switch.off{background:var(--qi-line)}.switch::after{content:'';width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:22px;transition:left .2s}.switch.off::after{left:2px}.display-hint{font-size:12px;color:var(--qi-ink-2);margin:10px 0 5px;padding-left:5px}
-.screen.liquid-glass .modal-dialog{background:rgba(255,255,255,.055);border:1px solid var(--qi-modal-border)!important;box-shadow:0 8px 26px rgba(31,38,135,.06),inset 0 1px 1px rgba(255,255,255,.26)}
 .screen.liquid-glass .store-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow);transition:all .2s}.screen.liquid-glass .store-item:active{transform:scale(.97);background:rgba(255,255,255,.35)}.screen.liquid-glass .recorder-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);box-shadow:0 2px 8px rgba(0,0,0,.04),inset 0 1px 2px var(--qi-glow)}
 .screen.liquid-glass .common-alert-btn,.screen.liquid-glass .dialog-btn,.screen.liquid-glass .timi-confirm,.screen.liquid-glass .vip-confirm,.screen.liquid-glass .vip-go-btn{background:linear-gradient(135deg,rgba(0,122,255,.85),rgba(88,86,214,.85));border:1px solid rgba(255,255,255,.2);box-shadow:0 2px 8px rgba(0,122,255,.2),inset 0 1px 2px var(--qi-glow)}
 .screen #batteryNotify,.screen #islandDot,.screen .call-card,.screen .charge-card,.screen .clear-all-btn,.screen .ctrl-corner-btn,.screen .ctrl-reboot-btn,.screen .dock-bar,.screen .modal-dialog,.screen .notify-box,.screen .task-box,.screen .task-card{-webkit-backdrop-filter:blur(10px) saturate(1.06);backdrop-filter:blur(10px) saturate(1.06)}.screen .modal-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important}.screen .call-card,.screen .charge-card,.screen .modal-dialog{background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(13px) saturate(1.06);backdrop-filter:blur(13px) saturate(1.06)}.screen .ctrl-mask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.screen #islandDot{-webkit-backdrop-filter:none;backdrop-filter:none;background:#000!important;border:none!important}.screen .task-card{background:rgba(255,255,255,.26)}.screen.liquid-glass .task-box{background:rgba(245,240,255,.028)}.screen.no-glass #batteryNotify,.screen.no-glass .call-card,.screen.no-glass .charge-card,.screen.no-glass .clear-all-btn,.screen.no-glass .ctrl-corner-btn,.screen.no-glass .ctrl-reboot-btn,.screen.no-glass .dock-bar,.screen.no-glass .modal-dialog,.screen.no-glass .notify-box,.screen.no-glass .task-box,.screen.no-glass .task-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--qi-card)!important;border:1px solid var(--qi-line)!important}.screen.no-glass .modal-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important;border:none!important}.screen.no-glass #islandDot{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#000!important;border:none!important;border:none!important}
-@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}.modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}.modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}@keyframes qiTaskCardOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(72px) scale(.82)}}.task-card.qi-task-out{animation:qiTaskCardOut .26s cubic-bezier(.4,0,.9,.6) forwards!important;pointer-events:none!important}.haptic-intensity{display:flex;gap:8px;margin:12px 0 6px}.haptic-intensity-item{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--qi-fill);font-size:13px;color:var(--qi-ink);cursor:pointer;transition:background .2s,color .2s,transform .15s}.haptic-intensity-item:active{transform:scale(.96)}.haptic-intensity-item.active{background:#007aff;color:#fff}.screen.no-glass .haptic-intensity-item{background:var(--qi-fill)}.screen.no-glass .haptic-intensity-item.active{background:#007aff;color:#fff}.haptic-test-btn{width:100%;margin-top:18px;padding:12px 0;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}.haptic-test-btn:active{transform:scale(.97)}:root{--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:22px;--qi-modal-bg:rgba(255, 255, 255, 0.16);--qi-modal-border:rgba(255, 255, 255, 0.34);--qi-modal-shadow:0 14px 36px rgba(31, 38, 135, 0.07);--qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:36px;--qi-modal-gap:10px}.screen .modal-dialog{width:var(--qi-modal-w)!important;padding:var(--qi-modal-pad)!important;border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;text-align:center!important;color:var(--qi-modal-text);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .modal-dialog .dialog-title{font-size:16px!important;font-weight:600!important;line-height:1.5;text-align:center!important;color:var(--qi-modal-title)!important;margin:0 0 18px!important;padding:0!important}.screen .modal-dialog p{font-size:15px!important;font-weight:500!important;line-height:1.5;color:var(--qi-modal-text)!important;margin:0 0 20px!important}.screen .modal-dialog .display-hint{font-size:12px!important;color:var(--qi-modal-sub)!important;line-height:1.5;text-align:center;margin:0 0 14px!important}.screen .modal-dialog .dialog-btn-wrap,.screen .modal-dialog .store-search-btns,.screen .modal-dialog .vip-dialog-buttons,.screen .modal-dialog>div[style*="display:flex"]{display:flex;gap:var(--qi-modal-gap)!important;justify-content:center}.screen .modal-dialog .common-alert-btn,.screen .modal-dialog .dialog-btn,.screen .modal-dialog .timi-confirm,.screen .modal-dialog .vip-confirm,.screen .modal-dialog .vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;border-radius:var(--qi-modal-btn-radius)!important;border:none!important;background:var(--qi-modal-accent)!important;color:#fff!important;font-size:14px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;transition:transform .15s}.screen .modal-dialog .common-alert-btn{width:100%}.screen .modal-dialog .common-alert-btn:active,.screen .modal-dialog .dialog-btn:active,.screen .modal-dialog .timi-confirm:active,.screen .modal-dialog .vip-confirm:active{transform:scale(.95)}.screen .modal-dialog .cancel-btn,.screen .modal-dialog [data-act=cancel]{background:var(--qi-card)!important;color:var(--qi-ink)!important;border:1px solid var(--qi-line)!important;font-weight:500!important}.screen .modal-dialog .danger-btn,.screen .modal-dialog .ok-btn,.screen .modal-dialog [data-act=ok]{background:var(--qi-modal-danger)!important;color:#fff!important}.screen .modal-dialog input.inp,.screen .modal-dialog input[type=text]{width:100%!important;height:40px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;color:var(--qi-ink)!important;font-size:15px!important;margin:0 0 14px!important;box-sizing:border-box!important;outline:0}.screen .modal-dialog #emojiInput{font-size:20px!important;text-align:center}.screen .call-card,.screen .charge-card{border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .call-card .charge-card-title,.screen .charge-card .charge-card-title{font-size:15px!important;font-weight:600!important}.screen .modal-overlay.qi-closing{animation:qiOverlayFadeOut .28s ease forwards!important}.screen .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}.screen.no-advanced-animations .call-card,.screen.no-advanced-animations .charge-card,.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .modal-overlay.qi-closing>:first-child{animation:none!important}.screen.no-advanced-animations .modal-overlay.qi-closing{animation:none!important}
+@keyframes qiDialogOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}@keyframes qiOverlayFadeOut{from{opacity:1}to{opacity:0}}.modal-overlay.qi-closing{pointer-events:none!important;animation:qiOverlayFadeOut .28s ease forwards!important}.modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}@keyframes qiTaskCardOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(72px) scale(.82)}}.task-card.qi-task-out{animation:qiTaskCardOut .26s cubic-bezier(.4,0,.9,.6) forwards!important;pointer-events:none!important}.haptic-intensity{display:flex;gap:8px;margin:12px 0 6px}.haptic-intensity-item{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--qi-fill);font-size:13px;color:var(--qi-ink);cursor:pointer;transition:background .2s,color .2s,transform .15s}.haptic-intensity-item:active{transform:scale(.96)}.haptic-intensity-item.active{background:#007aff;color:#fff}.screen.no-glass .haptic-intensity-item{background:var(--qi-fill)}.screen.no-glass .haptic-intensity-item.active{background:#007aff;color:#fff}.haptic-test-btn{width:100%;margin-top:18px;padding:12px 0;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}.haptic-test-btn:active{transform:scale(.97)}:root{--qi-modal-w:280px;--qi-modal-pad:20px;--qi-modal-radius:34px;--qi-modal-bg:rgba(255, 255, 255, 0.16);--qi-modal-border:rgba(255, 255, 255, 0.34);--qi-modal-shadow:0 14px 36px rgba(31, 38, 135, 0.07);--qi-modal-title:#333;--qi-modal-text:#333;--qi-modal-sub:#888;--qi-modal-accent:#007aff;--qi-modal-danger:#ff3b30;--qi-modal-btn-radius:999px;--qi-modal-btn-h:36px;--qi-modal-gap:10px}.screen .modal-dialog{width:var(--qi-modal-w)!important;padding:var(--qi-modal-pad)!important;border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;text-align:center!important;color:var(--qi-modal-text);animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .modal-dialog .dialog-title{font-size:16px!important;font-weight:600!important;line-height:1.5;text-align:center!important;color:var(--qi-modal-title)!important;margin:0 0 18px!important;padding:0!important}.screen .modal-dialog p{font-size:15px!important;font-weight:500!important;line-height:1.5;color:var(--qi-modal-text)!important;margin:0 0 20px!important}.screen .modal-dialog .display-hint{font-size:12px!important;color:var(--qi-modal-sub)!important;line-height:1.5;text-align:center;margin:0 0 14px!important}.screen .modal-dialog .dialog-btn-wrap,.screen .modal-dialog .store-search-btns,.screen .modal-dialog .vip-dialog-buttons,.screen .modal-dialog>div[style*="display:flex"]{display:flex;gap:var(--qi-modal-gap)!important;justify-content:center}.screen .modal-dialog .common-alert-btn,.screen .modal-dialog .dialog-btn,.screen .modal-dialog .timi-confirm,.screen .modal-dialog .vip-confirm,.screen .modal-dialog .vip-go-btn{flex:1 1 0;min-width:0;height:var(--qi-modal-btn-h)!important;padding:0 10px!important;border-radius:var(--qi-modal-btn-radius)!important;border:none!important;background:var(--qi-modal-accent)!important;color:#fff!important;font-size:14px!important;font-weight:600!important;box-shadow:none!important;cursor:pointer;transition:transform .15s}.screen .modal-dialog .common-alert-btn{width:100%}.screen .modal-dialog .common-alert-btn:active,.screen .modal-dialog .dialog-btn:active,.screen .modal-dialog .timi-confirm:active,.screen .modal-dialog .vip-confirm:active{transform:scale(.95)}.screen .modal-dialog .cancel-btn,.screen .modal-dialog [data-act=cancel]{background:var(--qi-card)!important;color:var(--qi-ink)!important;border:1px solid var(--qi-line)!important;font-weight:500!important}.screen .modal-dialog .danger-btn,.screen .modal-dialog .ok-btn,.screen .modal-dialog [data-act=ok]{background:var(--qi-modal-danger)!important;color:#fff!important}.screen .modal-dialog input.inp,.screen .modal-dialog input[type=text]{width:100%!important;height:40px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(0,0,0,.1)!important;background:rgba(0,0,0,.03)!important;color:var(--qi-ink)!important;font-size:15px!important;margin:0 0 14px!important;box-sizing:border-box!important;outline:0}.screen .modal-dialog #emojiInput{font-size:20px!important;text-align:center}.screen .call-card,.screen .charge-card{border-radius:var(--qi-modal-radius)!important;border:1px solid var(--qi-modal-border)!important;box-shadow:var(--qi-modal-shadow)!important;animation:modalPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}.screen .call-card .charge-card-title,.screen .charge-card .charge-card-title{font-size:15px!important;font-weight:600!important}.screen .modal-overlay.qi-closing{animation:qiOverlayFadeOut .28s ease forwards!important}.screen .modal-overlay.qi-closing>:first-child{animation:qiDialogOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}.screen.no-advanced-animations .call-card,.screen.no-advanced-animations .charge-card,.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .modal-overlay.qi-closing>:first-child{animation:none!important}.screen.no-advanced-animations .modal-overlay.qi-closing{animation:none!important}
 /* ===== 深色：质感描边的玻璃外框统一强制白色（压过 liquid-glass 段的半透明灰白描边） ===== */
 .screen.qi-dark :is(
  .modal-dialog,.call-card,.charge-card,.dock-bar,.app-context-menu,.restore-app-icon,.app-icon,.dock-app-icon,
@@ -576,6 +575,59 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
 .cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
 .battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
 .battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+<style id="qiNoScrollbar">
+html,body,*,*::before,*::after{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
+</style>
+<style id="qiDialogUnify">
+@keyframes qiUnifyPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes qiUnifyOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+:root,.screen{--qi-unify-w:280px;--qi-unify-pad:20px;--qi-unify-radius:34px;--qi-unify-bg:rgba(255,255,255,.04);--qi-unify-stroke:var(--qi-stroke,rgba(255,255,255,.34));--qi-unify-glow:var(--qi-glow,rgba(255,255,255,.6));--qi-unify-shadow:inset 0 1px 0 var(--qi-unify-glow),0 14px 36px rgba(31,38,135,.10)}
+.modal-dialog,.qy-modal-card,.common-alert,.common-alert-dialog,.vip-dialog,.store-search-dialog,.dialog-box,.declaration-box,.avatar-dialog-box,.egg-modal-card,.qy-dialog-card{
+  width:var(--qi-unify-w)!important;padding:var(--qi-unify-pad)!important;box-sizing:border-box!important;
+  border-radius:var(--qi-unify-radius)!important;border:1px solid var(--qi-unify-stroke)!important;
+  background:var(--qi-unify-bg)!important;box-shadow:var(--qi-unify-shadow)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  color:var(--qi-ink,#333)!important;text-align:center!important}
+.screen.qi-dark .modal-dialog,.screen.qi-dark .qy-modal-card,.screen.qi-dark .common-alert,.screen.qi-dark .dialog-box,.screen.qi-dark .declaration-box,.screen.qi-dark .avatar-dialog-box,
+.qi-dark .modal-dialog,.qi-dark .qy-modal-card,.qi-dark .common-alert{
+  background:var(--qi-surface,rgba(255,255,255,.16))!important;border-color:var(--qi-stroke,#fff)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.4)!important;backdrop-filter:blur(13px) saturate(1.4)!important;color:#fff!important}
+.screen.no-glass .modal-dialog,.screen.no-glass .qy-modal-card,.screen.no-glass .common-alert,.no-glass .modal-dialog{
+  background:var(--qi-card,#fff)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-overlay:not(.qi-closing):not(.closing) > .modal-dialog,
+.modal-overlay:not(.qi-closing):not(.closing) > .qy-modal-card,
+.modal-overlay:not(.qi-closing):not(.closing) > .common-alert,
+.modal-overlay.show > .modal-dialog,.modal-overlay.show > .qy-modal-card,
+.avatar-dialog-overlay.show .avatar-dialog-box,.declaration-overlay.show .declaration-box,.dialog-overlay.show .dialog-box,
+.qy-modal-card.modal-dialog{animation:qiUnifyPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog,.avatar-dialog-overlay:not(.show),.declaration-overlay:not(.show){animation:none}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog{animation:qiUnifyOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .qy-modal-card{animation:none!important}
+</style>
+<style id="qiRadiusBoostStyle">
+/* ===== r108：子 app 全局圆角放大（对齐 dami r100 口径，唯一覆盖层） =====
+   栏/行/分段轨道→28px；弹框/卡片/面板→34px；按钮/输入→20px；其余按 12/20/28/34/38 阶梯。
+   不动：50%/999px 胶囊、<=7px 细条波纹、图标/封面/开关/滑块/指示点/棋盘格/按键/
+   灵动岛/手机外壳。深浅色、no-glass、liquid-glass 各档共用。规则由本文件 CSS 自动生成。 */
+.btn{border-radius:20px!important}
+.common-alert-btn{border-radius:20px!important}
+.dialog-btn{border-radius:20px!important}
+.haptic-intensity-item{border-radius:28px!important}
+.haptic-test-btn{border-radius:20px!important}
+.inp{border-radius:20px!important}
+.level-card,.tip-card{border-radius:34px!important}
+.modal-dialog{border-radius:34px!important}
+.qi-appearance-seg .haptic-intensity-item,.qi-glass-seg .haptic-intensity-item{border-radius:28px!important}
+.qi-appearance-seg,.qi-glass-seg{border-radius:28px!important}
+.qi-charge-close-seg{border-radius:28px!important}
+.store-item{border-radius:28px!important}
+.timi-confirm{border-radius:20px!important}
+.tip-card{border-radius:34px!important}
+.tip-demo{border-radius:20px!important}
+.vip-confirm,.vip-go-btn{border-radius:20px!important}
 </style>
 </head>
 <body>
@@ -2017,9 +2069,7 @@ document.addEventListener("scroll",function(){if(hlevel==="all"&&enabled){var no
             if (bl) {
                 bl.style.width = (level * 22 / 100) + 'px';
                 bl.classList.remove('low', 'charging', 'saver');
-                if (battery.charging) bl.classList.add('charging');
-                else if (level <= 20) bl.classList.add('low');
-                else if (powerSave) bl.classList.add('saver');
+                if(powerSave)bl.classList.add('saver');else if(battery.charging)bl.classList.add('charging');else if(level<=20)bl.classList.add('low');
             }
             if (bi) bi.classList.toggle('low', level <= 20 && !battery.charging);
             if (bt) { bt.textContent = level; bt.classList.toggle('low', level <= 20 && !battery.charging); }
@@ -2447,6 +2497,7 @@ document.addEventListener("scroll",function(){if(hlevel==="all"&&enabled){var no
         function toggleTip(card) { card.classList.toggle('expanded'); }
 
 </script>
-<script src="yq.js"></script>
+<script src="qs.js" onerror="void 0"></script>
+<script src="qj.js"></script><script src="bz.js"></script>
 </body>
 </html>

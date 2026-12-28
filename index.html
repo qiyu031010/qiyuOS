@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101018">
-<title>qiyuOS 6.2.2</title>
+<title>qiyuOS 6.5</title>
 <link rel="icon" href="data:,">
 <style>
 :root { --qi-icon-radius: 13.5%; }
@@ -229,7 +229,6 @@ body{font:400 15px system-ui,-apple-system,sans-serif;background:var(--qi-wall);
 .page.active { transform: translateX(0); }
 :root { --flow-dur: 0.5s; }
 /* ===================== 激活向导 · 完善版补充样式 ===================== */
-:root { --flow-dur: 0.5s; }
 .page { transition: transform var(--flow-dur) cubic-bezier(0.32, 0.72, 0, 1); padding: calc(94px + env(safe-area-inset-top)) 26px calc(24px + env(safe-area-inset-bottom)); }
 .page#page-welcome, .page#page-loading, .page#page-done { padding-top: calc(70px + env(safe-area-inset-top)); }
 .status-bar { cursor: default; }
@@ -312,6 +311,45 @@ html.no-advanced-animations *, .screen.no-advanced-animations *{animation-durati
 .page#page-welcome{padding-bottom:calc(24px + env(safe-area-inset-bottom) + var(--qi-bottom-lift))}
 .welcome-actions{margin-top:max(24px, calc(29vh - var(--qi-bottom-lift)))}
 .nav-bar{bottom:calc(8px + var(--qi-nav-lift))}
+</style>
+<style id="qiNoScrollbar">
+html,body,*,*::before,*::after{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
+</style>
+<style id="qiDialogUnify">
+@keyframes qiUnifyPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes qiUnifyOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+:root,.screen{--qi-unify-w:280px;--qi-unify-pad:20px;--qi-unify-radius:34px;--qi-unify-bg:rgba(255,255,255,.04);--qi-unify-stroke:var(--qi-stroke,rgba(255,255,255,.34));--qi-unify-glow:var(--qi-glow,rgba(255,255,255,.6));--qi-unify-shadow:inset 0 1px 0 var(--qi-unify-glow),0 14px 36px rgba(31,38,135,.10)}
+.modal-dialog,.qy-modal-card,.common-alert,.common-alert-dialog,.vip-dialog,.store-search-dialog,.dialog-box,.declaration-box,.avatar-dialog-box,.egg-modal-card,.qy-dialog-card{
+  width:var(--qi-unify-w)!important;padding:var(--qi-unify-pad)!important;box-sizing:border-box!important;
+  border-radius:var(--qi-unify-radius)!important;border:1px solid var(--qi-unify-stroke)!important;
+  background:var(--qi-unify-bg)!important;box-shadow:var(--qi-unify-shadow)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  color:var(--qi-ink,#333)!important;text-align:center!important}
+.screen.qi-dark .modal-dialog,.screen.qi-dark .qy-modal-card,.screen.qi-dark .common-alert,.screen.qi-dark .dialog-box,.screen.qi-dark .declaration-box,.screen.qi-dark .avatar-dialog-box,
+.qi-dark .modal-dialog,.qi-dark .qy-modal-card,.qi-dark .common-alert{
+  background:var(--qi-surface,rgba(255,255,255,.16))!important;border-color:var(--qi-stroke,#fff)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.4)!important;backdrop-filter:blur(13px) saturate(1.4)!important;color:#fff!important}
+.screen.no-glass .modal-dialog,.screen.no-glass .qy-modal-card,.screen.no-glass .common-alert,.no-glass .modal-dialog{
+  background:var(--qi-card,#fff)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-overlay:not(.qi-closing):not(.closing) > .modal-dialog,
+.modal-overlay:not(.qi-closing):not(.closing) > .qy-modal-card,
+.modal-overlay:not(.qi-closing):not(.closing) > .common-alert,
+.modal-overlay.show > .modal-dialog,.modal-overlay.show > .qy-modal-card,
+.avatar-dialog-overlay.show .avatar-dialog-box,.declaration-overlay.show .declaration-box,.dialog-overlay.show .dialog-box,
+.qy-modal-card.modal-dialog{animation:qiUnifyPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog,.avatar-dialog-overlay:not(.show),.declaration-overlay:not(.show){animation:none}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog{animation:qiUnifyOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .qy-modal-card{animation:none!important}
+</style>
+<style id="qiRadiusBoostStyle">
+/* ===== r108：子 app 全局圆角放大（对齐 dami r100 口径，唯一覆盖层） =====
+   栏/行/分段轨道→28px；弹框/卡片/面板→34px；按钮/输入→20px；其余按 12/20/28/34/38 阶梯。
+   不动：50%/999px 胶囊、<=7px 细条波纹、图标/封面/开关/滑块/指示点/棋盘格/按键/
+   灵动岛/手机外壳。深浅色、no-glass、liquid-glass 各档共用。规则由本文件 CSS 自动生成。 */
+.btn-primary{border-radius:20px!important}
+.btn-secondary{border-radius:20px!important}
 </style>
 </head>
 <body class="qi-booting">
@@ -433,9 +471,9 @@ html.no-advanced-animations *, .screen.no-advanced-animations *{animation-durati
     var level=Math.round(lvl*100);
     levelEl.style.width=(level*22/100)+'px';
     levelEl.classList.remove('low','charging','saver');
-    if(charging)levelEl.classList.add('charging');
+    if(settings().powerSave)levelEl.classList.add('saver');
+    else if(charging)levelEl.classList.add('charging');
     else if(level<=20)levelEl.classList.add('low');
-    else if(settings().powerSave)levelEl.classList.add('saver');
     bIcon.classList.toggle('low',level<=20&&!charging);
     textEl.textContent=level;
     textEl.classList.toggle('low',level<=20&&!charging);
@@ -469,13 +507,17 @@ html.no-advanced-animations *, .screen.no-advanced-animations *{animation-durati
     if(e.target.closest&&e.target.closest('.enter-btn'))return;enter();
   });
   var sy=0;
-  document.addEventListener('touchstart',function(e){sy=e.changedTouches[0].clientY},{passive:true});
-  document.addEventListener('touchend',function(e){
+  document.addEventListener('touchstart',function(e){mt=Date.now();sy=e.changedTouches[0].clientY},{passive:true});
+  document.addEventListener('touchend',function(e){mt=Date.now();
     if(sy-e.changedTouches[0].clientY>=56)enter();
   },{passive:true});
+  var msy=0,md=false,mt=0;
+  document.addEventListener('mousedown',function(e){if(Date.now()-mt<700)return;msy=e.clientY;md=true},{passive:true});
+  document.addEventListener('mouseup',function(e){if(md&&msy-e.clientY>=56)enter();md=false},{passive:true});
 
   document.documentElement.classList.remove('qi-booting');
 })();
 </script>
-</body>
+<script src="qs.js" onerror="void 0"></script>
+<script src="bz.js"></script></body>
 </html>

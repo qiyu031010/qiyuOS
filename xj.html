@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" class="qi-bat-unavailable">
 <head>
+<link rel="icon" href="data:,">
 <style id="qiBatStateStyle">
 html.qi-bat-unavailable .battery-text,
 html.qi-bat-unavailable .music-battery-text,
@@ -1106,6 +1107,51 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
 .cellular-icon svg,.music-cellular-icon svg{fill:var(--qi-topbar-fg)!important}
 .battery-icon,.music-battery-icon{border-color:var(--qi-topbar-fg)!important}
 .battery-icon:after,.music-battery-icon:after{background:var(--qi-topbar-fg)!important}
+</style>
+<style id="qiNoScrollbar">
+html,body,*,*::before,*::after{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
+</style>
+<style id="qiDialogUnify">
+@keyframes qiUnifyPop{0%{opacity:0;transform:scale(.8) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes qiUnifyOut{0%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(.86) translateY(16px)}}
+:root,.screen{--qi-unify-w:280px;--qi-unify-pad:20px;--qi-unify-radius:34px;--qi-unify-bg:rgba(255,255,255,.04);--qi-unify-stroke:var(--qi-stroke,rgba(255,255,255,.34));--qi-unify-glow:var(--qi-glow,rgba(255,255,255,.6));--qi-unify-shadow:inset 0 1px 0 var(--qi-unify-glow),0 14px 36px rgba(31,38,135,.10)}
+.modal-dialog,.qy-modal-card,.common-alert,.common-alert-dialog,.vip-dialog,.store-search-dialog,.dialog-box,.declaration-box,.avatar-dialog-box,.egg-modal-card,.qy-dialog-card{
+  width:var(--qi-unify-w)!important;padding:var(--qi-unify-pad)!important;box-sizing:border-box!important;
+  border-radius:var(--qi-unify-radius)!important;border:1px solid var(--qi-unify-stroke)!important;
+  background:var(--qi-unify-bg)!important;box-shadow:var(--qi-unify-shadow)!important;
+  -webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;backdrop-filter:blur(4px) saturate(1.4) brightness(1.08)!important;
+  color:var(--qi-ink,#333)!important;text-align:center!important}
+.screen.qi-dark .modal-dialog,.screen.qi-dark .qy-modal-card,.screen.qi-dark .common-alert,.screen.qi-dark .dialog-box,.screen.qi-dark .declaration-box,.screen.qi-dark .avatar-dialog-box,
+.qi-dark .modal-dialog,.qi-dark .qy-modal-card,.qi-dark .common-alert{
+  background:var(--qi-surface,rgba(255,255,255,.16))!important;border-color:var(--qi-stroke,#fff)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.34)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.4)!important;backdrop-filter:blur(13px) saturate(1.4)!important;color:#fff!important}
+.screen.no-glass .modal-dialog,.screen.no-glass .qy-modal-card,.screen.no-glass .common-alert,.no-glass .modal-dialog{
+  background:var(--qi-card,#fff)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-overlay:not(.qi-closing):not(.closing) > .modal-dialog,
+.modal-overlay:not(.qi-closing):not(.closing) > .qy-modal-card,
+.modal-overlay:not(.qi-closing):not(.closing) > .common-alert,
+.modal-overlay.show > .modal-dialog,.modal-overlay.show > .qy-modal-card,
+.avatar-dialog-overlay.show .avatar-dialog-box,.declaration-overlay.show .declaration-box,.dialog-overlay.show .dialog-box,
+.qy-modal-card.modal-dialog{animation:qiUnifyPop .4s cubic-bezier(.175,.885,.32,1.275) forwards!important}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog,.avatar-dialog-overlay:not(.show),.declaration-overlay:not(.show){animation:none}
+.modal-overlay.qi-closing>:first-child,.modal-overlay.closing .modal-dialog{animation:qiUnifyOut .28s cubic-bezier(.4,0,.9,.6) forwards!important}
+.screen.no-advanced-animations .modal-dialog,.screen.no-advanced-animations .qy-modal-card{animation:none!important}
+</style>
+<style id="qiRadiusBoostStyle">
+/* ===== r108：子 app 全局圆角放大（对齐 dami r100 口径，唯一覆盖层） =====
+   栏/行/分段轨道→28px；弹框/卡片/面板→34px；按钮/输入→20px；其余按 12/20/28/34/38 阶梯。
+   不动：50%/999px 胶囊、<=7px 细条波纹、图标/封面/开关/滑块/指示点/棋盘格/按键/
+   灵动岛/手机外壳。深浅色、no-glass、liquid-glass 各档共用。规则由本文件 CSS 自动生成。 */
+.about-card{border-radius:34px!important}
+.about-logo{border-radius:28px!important}
+.picker-item{border-radius:28px!important}
+.picker-sheet, .filter-sheet{border-radius:34px!important}
+.setting-row.tappable{border-radius:28px!important}
+.settings-group{border-radius:28px!important}
+.settings-sheet{border-radius:34px!important}
+.shutter.recording .shutter-core{border-radius:20px!important}
 </style>
 </head>
 <body>
@@ -3329,6 +3375,7 @@ html.qi-bat-unavailable .qi-bat-hero-text small{color:inherit}
 
 })();
 </script>
-<script src="yq.js"></script>
+<script src="qs.js" onerror="void 0"></script>
+<script src="qj.js"></script><script src="bz.js"></script>
 </body>
 </html>
