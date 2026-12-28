@@ -14,9 +14,9 @@ window.__QI_QIAO_V1__ = 1;
      每行一个文件名；加了就显示侧边栏，删了就不显示。
      当前已收齐：game1~game10、彩蛋页、dami 宿主全部 qiOpenSub 子页
      （抽卡模拟器 / 五子棋 / 提米 / 相册 / 股市 / VIP / 玩机技巧）。
-     匹配前先 decodeURIComponent，所以中文文件名（抽卡原神.html 等）也能命中；
+     匹配前先 decodeURIComponent，所以中文文件名（ckys.html 等）也能命中；
      容器页 index.html?page=game3.html、file:///android_asset/game3.html?v=1
-     /assets/games/game3.html 同样能命中。dami.html / 开机.html 不在名单内，宿主不出侧边栏。
+     /assets/games/game3.html 同样能命中。dami.html / kj.html 不在名单内，宿主不出侧边栏。
     未命中时静默 return：不加 DOM、不加样式、不挂事件，游戏按钮照常可点。
     ========================================================================== */
 
@@ -25,9 +25,9 @@ var SIDEBAR_PAGES = [
   'game1.html','game2.html','game3.html','game4.html','game5.html',
   'game6.html','game7.html','game8.html','game9.html','game10.html','damiegg.html',
   /* dami 宿主：抽卡模拟器 / 游戏类 */
-  '抽卡原神.html','抽卡崩铁.html','五子棋.html','提米.html',
+  'ckys.html','ckbt.html','wzq.html','timi.html',
   /* dami 宿主：其它子页（不想要侧边栏就删掉对应行） */
-  'VIP.html','玩机技巧.html','相册.html','股市.html'
+  'vip.html','wjjq.html','xc.html','gs.html'
 ];
 
 var ALLOW = new RegExp('(?:' + SIDEBAR_PAGES.map(function(n){

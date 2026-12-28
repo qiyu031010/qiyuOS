@@ -306,6 +306,12 @@ input, textarea { -webkit-user-select: text !important; user-select: text !impor
 .screen.qi-dark .nav-bar{background:#fff}
 html.qi-booting .status-bar,html.qi-booting .page,html.qi-booting .nav-bar{visibility:hidden}
 html.no-advanced-animations *, .screen.no-advanced-animations *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+:root{--qi-bottom-lift:0px;--qi-nav-lift:0px}
+@media (min-aspect-ratio: 3/4){:root{--qi-bottom-lift:88px;--qi-nav-lift:48px}}
+@media (max-aspect-ratio: 3/4) and (max-height: 680px){:root{--qi-bottom-lift:56px;--qi-nav-lift:24px}}
+.page#page-welcome{padding-bottom:calc(24px + env(safe-area-inset-bottom) + var(--qi-bottom-lift))}
+.welcome-actions{margin-top:max(24px, calc(29vh - var(--qi-bottom-lift)))}
+.nav-bar{bottom:calc(8px + var(--qi-nav-lift))}
 </style>
 </head>
 <body class="qi-booting">
